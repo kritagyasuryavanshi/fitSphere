@@ -1,14 +1,17 @@
 'use client';
 
 import { Button, Input } from '@fitsphere/ui';
-import { useActionState } from 'react';
-import { Turnstile } from '@/components/turnstile';
+import { useActionState, useState } from 'react';
+import { Turnstile, turnstileOn } from '@/components/turnstile';
 import { useHydrated } from '@/lib/use-hydrated';
 import { requestLink, signInWithGoogle } from './actions';
 
 export function SignInForm() {
   const [state, action, pending] = useActionState(requestLink, {});
   const hydrated = useHydrated();
+  // The invisible check takes a second or two; a send before its token arrives fails in Supabase.
+  const [token, setToken] = useState<string>();
+  const waiting = turnstileOn && !token;
 
   return (
     <>
@@ -16,9 +19,9 @@ export function SignInForm() {
       <form action={action} noValidate className="flex flex-col gap-6">
         <Input label="Email" name="email" type="email" autoComplete="email" inputMode="email" defaultValue={state.email} error={state.error} required />
         {/* A token works once: a refused send gets a fresh check. */}
-        <Turnstile resetKey={state} />
-        <Button type="submit" disabled={pending || !hydrated}>
-          {pending ? 'Sending…' : 'Email me a link'}
+        <Turnstile resetKey={state} onToken={setToken} />
+        <Button type="submit" disabled={pending || !hydrated || waiting}>
+          {pending ? 'Sending…' : waiting ? 'Checking…' : 'Email me a link'}
         </Button>
       </form>
       <div className="flex items-center gap-3 text-[14px] text-muted">

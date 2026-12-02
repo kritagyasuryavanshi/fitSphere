@@ -10,6 +10,8 @@ declare global {
 }
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+/** True when the check runs, so a form should wait for its token before sending. */
+export const turnstileOn = Boolean(SITE_KEY);
 const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
 function loadScript(): Promise<TurnstileApi> {
