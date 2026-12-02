@@ -43,7 +43,7 @@ jobs:
         run: test -n "$SUPABASE_DB_URL" && test -n "$BACKUP_PASSPHRASE"
       - uses: supabase/setup-cli@v1
         with:
-          version: 3.0.0
+          version: latest # the restore test needs auth tables as new as hosted Supabase
       - name: Dump production, with the row count of every table
         run: |
           mkdir -p "$RUNNER_TEMP/backup" && cd "$RUNNER_TEMP/backup"
@@ -63,9 +63,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/restore" && cd "$RUNNER_TEMP/restore"
           supabase init --force >/dev/null
           supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,storage-api,inbucket
-          LOCAL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          # supabase_admin owns the storage and auth tables, as the hosted restore does; postgres may not write them.
+          LOCAL=postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres
           B="$RUNNER_TEMP/backup"
-          psql "$LOCAL" -v ON_ERROR_STOP=1 --single-transaction -f "$B/roles.sql" -f "$B/schema.sql" -c 'set session_replication_role = replica' -f "$B/data.sql"
+          # Hosted Supabase sets a pg_attver column option that plain Postgres rejects. It holds no data, so only the test copy drops it.
+          grep -v 'SET (pg_attver=' "$B/schema.sql" > schema.restore.sql
+          psql "$LOCAL" -v ON_ERROR_STOP=1 --single-transaction -f "$B/roles.sql" -f schema.restore.sql -c 'set session_replication_role = replica' -f "$B/data.sql"
           psql "$LOCAL" -At -F ' ' -f "$RUNNER_TEMP/counts.sql" | sort > restored.txt
           diff "$B/counts.txt" restored.txt
           test "$(psql "$LOCAL" -At -c 'select count(*) from public.money_invariants()')" = 0
