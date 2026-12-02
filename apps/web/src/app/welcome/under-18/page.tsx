@@ -19,7 +19,7 @@ export default function UnderEighteenPage() {
       <Link href="/account/delete" className={buttonClass()}>
         Delete my account
       </Link>
-      <Link href="/welcome/1" className={buttonClass({ variant: 'ghost' })}>
+      <Link href="/welcome/1" className={buttonClass({ variant: 'light' })}>
         I typed the wrong date
       </Link>
     </AuthShell>
