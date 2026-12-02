@@ -1,0 +1,27 @@
+---
+name: session-19
+type: session
+description: 2026-12-02: owner setup day: Gmail email, Turnstile, Sentry, Google sign-in, key rotation; PRs #90 to #92
+updated: 2026-12-02
+date: 2026-12-02
+pc: lenovo
+---
+
+Follows [[session-18]]. Touched: [[env-production]], [[lesson-invite-gate-owner]].
+
+## Owner setup, all live on production
+- **Email:** Gmail SMTP in Vercel and in Supabase Auth. The first try failed with Gmail error 534: the browser had autofilled the normal Google password. An app password fixed it. Emails land in spam until a domain and Resend exist.
+- **Turnstile:** the site key is in Vercel, and captcha is on in Supabase Auth. The first test failed with "no captcha_token found": the invisible check takes a second or two, and the form could send first. PR #90 makes the sign-in button wait for the token ("Checking…").
+- **Sentry:** set up through the Sentry CLI handoff. Org `fitsphere-wr`, project `fitsphere-web`, EU. A test error thrown on the live site arrived as FITSPHERE-WEB-1. Source maps are not uploaded, so production frames are minified.
+- **Google sign-in:** a Google Cloud OAuth client (consent screen published) and the Google provider in Supabase. It works; Supabase links it to the same user by email.
+- **Keys rotated:** the GitHub CLI token (revoked and logged in again here; the WELCOME PC must run `gh auth login` again) and the Gemini key (new one in `apps/web/.env.local` here; the WELCOME PC still has the old one).
+- **Razorpay:** parked. Signup asks for business documents the owner does not have yet. It waits on company registration (M6-14).
+
+## Code
+- PR #90: the sign-in button waits for the Turnstile token.
+- PR #91: the check-email button now reads "Signed in? Continue to FitSphere".
+- PR #92: three ghost buttons sat on white panels and were invisible (Today, not-invited, under-18). They use the light style now.
+
+## Found
+- The owner hit the invite gate on their own account. See [[lesson-invite-gate-owner]].
+- `/doctor` turned off unused plugins and context7 on this PC. Backups of both settings files: `~/.claude/settings.json.bak-doctor`, `~/.claude.json.bak-doctor`.

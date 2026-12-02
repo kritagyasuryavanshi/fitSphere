@@ -5,7 +5,7 @@ Read `docs/memory/INDEX.md` next, then open only the notes the task needs.
 How the graph works: `docs/memory/memory-system.md`. See the graph in the board's Memory tab: https://claude.ai/artifact/BPCG8ghatzZkV7v1haJ1z1
 
 ## Current state
-- **Latest (2026-11-25):** PRs #84 to #86 merged; no open PRs. Email works without a domain through Gmail SMTP (PR #86). The owner is adding the Gmail, Turnstile and Sentry keys; then test sign-in live. Details: `docs/memory/session-16.md`.
+- **Latest (2026-12-02):** sign-in is live and tested on production: Gmail email (lands in spam until a domain), Turnstile, Google sign-in, and Sentry error alerts. PRs #90 to #92 are merged; no open PRs. The owner is on the invite list and is admin. Razorpay is parked until the company is registered. Next owner step: the `fitsphere-ops` backups repo (M6-12), then invite testers. Details: `docs/memory/session-19.md`.
 - **LENOVO PC (2026-11-25):** on main, `npm ci` and `npm run verify` pass. The local Supabase works again since 2026-11-27 (link pins moved to `.temp.off`): `docs/memory/lesson-lenovo-local-storage.md`. The owner said: delete nothing on this PC.
 - **Phase:** building. Every build task in the plan is merged; what is left waits on the owner (keys, accounts, lawyer, CA).
 - **Current milestone:** M6 launch, step 1 (18+ invite beta). M3 to M5 builds are merged; M4-09b, M4-11b, M4-13 phase b and M4-16 wait for Razorpay (O-04), and M5-05 waits for the judge run.
@@ -41,5 +41,6 @@ How the graph works: `docs/memory/memory-system.md`. See the graph in the board'
 - **Open owner decisions:** see `docs/memory/owner-decisions.md`.
 - **M6 plan (2026-11-21):** `docs/plans/m6-plan.html`. The owner chose the defaults on 2026-11-22 (see the M6 line above).
 - **2026-11-22, WELCOME PC:** CI is green on PR #58 head c553725, e2e included. The Codex second review found one medium issue, which belongs to M4-18: a suspended coach keeps a cancelling engagement to the paid date but cannot coach. Codex works here on `gpt-6-luna`; this ChatGPT account refuses `gpt-6-astra`.
-- **Vercel production variables (checked 2026-11-27):** only `CRON_SECRET`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`. No email, Turnstile, Sentry or `NEXT_PUBLIC_SITE_URL` yet, so no emails send. The LENOVO PC is now linked (`vercel link`, repo root).
-- **Last session:** `docs/memory/session-18.md`.
+- **Vercel production variables (2026-12-02):** the Supabase pair, `SUPABASE_SECRET_KEY`, `CRON_SECRET`, `SMTP_USER`, `SMTP_PASS`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_DSN`. See `docs/memory/env-production.md`. The LENOVO PC is linked (`vercel link`, repo root).
+- **WELCOME PC to-do:** run `gh auth login` again (the GitHub CLI token was revoked) and put the new `GEMINI_API_KEY` in `apps/web/.env.local`.
+- **Last session:** `docs/memory/session-19.md`.
