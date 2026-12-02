@@ -197,13 +197,15 @@
       "priority": "P0",
       "size": "S",
       "deps": [],
-      "status": "todo",
+      "status": "done",
       "owner": "owner",
       "test": "manual",
       "ac": [
         "Each question in docs/architecture/risks-and-gaps.md has an answer or accepts the stated default",
-        "Answers recorded in MEMORY.md decisions"
-      ]
+        "Answers recorded in MEMORY.md decisions",
+        "2026-12-02: the owner accepted the defaults (decision-o09-defaults)"
+      ],
+      "done_on": "2026-12-02"
     },
     {
       "id": "O-10",

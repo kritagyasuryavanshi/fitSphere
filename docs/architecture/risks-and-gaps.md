@@ -27,6 +27,8 @@ Likelihood and impact: High, Medium, Low.
 
 ## 2. Missing requirements (owner answers needed)
 
+**2026-12-02: the owner accepted every default below (O-09).** Where a later decision already answered a question, that decision stands: see `docs/memory/decision-o09-defaults.md`.
+
 | ID | Question | Why it matters | Blocks | Default if no answer |
 |---|---|---|---|---|
 | Q-01 | Do we run a private beta after M3, before the marketplace ships? | Gets real users months earlier (R1) | Release plan | Yes, with founding coaches only |

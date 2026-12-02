@@ -9,7 +9,6 @@ Build tasks live on the board: `docs/plans/board.json` (rendered at https://clau
 - [ ] Owner: buy a domain, then Resend replaces Gmail so emails reach the inbox.
 - [ ] Owner: Razorpay test keys (O-04). Parked 2026-12-02: signup asks for business documents. Do it after the CA registers the company (M6-14).
 - [ ] Owner: on the WELCOME PC, run `gh auth login` again and put the new `GEMINI_API_KEY` in `apps/web/.env.local`.
-- [ ] Owner: answer Q-01 to Q-15 in `docs/architecture/risks-and-gaps.md`, or accept the defaults (O-09).
 - [ ] Owner: decide on branch protection for `main`. It needs GitHub Pro (paid) or a public repo. Until then, merge only on a green CI run.
 - [ ] Owner: meet one boxing coach and one S&C coach this week (the assignment in the design doc).
 
@@ -21,6 +20,7 @@ Build tasks live on the board: `docs/plans/board.json` (rendered at https://clau
 - [ ] Owner: decide on Mobbin (optional).
 
 ## Done
+- [x] 2026-12-02: O-09: accepted the defaults for Q-01 to Q-15 (`docs/memory/decision-o09-defaults.md`).
 - [x] 2026-12-02: Backups and the daily health alert live in `fitsphere-ops` (M6-12); invalid Vercel secret key found and replaced; auth rate limit and Confirm email set.
 - [x] 2026-12-02: Owner setup: Gmail email, Turnstile, Sentry, Google sign-in, GitHub token and Gemini key rotated (session 19). PRs #90 to #92.
 - [x] 2026-11-19: M3 Coach-Led Training done: milestone check and live-site QA (PR #39).

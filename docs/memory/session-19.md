@@ -7,7 +7,7 @@ date: 2026-12-02
 pc: lenovo
 ---
 
-Follows [[session-18]]. Touched: [[env-production]], [[lesson-invite-gate-owner]], [[lesson-silent-job-failures]].
+Follows [[session-18]]. Touched: [[env-production]], [[lesson-invite-gate-owner]], [[lesson-silent-job-failures]], [[decision-o09-defaults]].
 
 ## Owner setup, all live on production
 - **Email:** Gmail SMTP in Vercel and in Supabase Auth. The first try failed with Gmail error 534: the browser had autofilled the normal Google password. An app password fixed it. Emails land in spam until a domain and Resend exist.
@@ -32,6 +32,10 @@ Follows [[session-18]]. Touched: [[env-production]], [[lesson-invite-gate-owner]
 ## Board
 - M6-11 (sign-in release gate) and S0-08 (Sentry) are done. O-02 and O-11 are in progress, and O-04 is blocked on the company registration.
 - The S0-08 hand check found Sentry storing the visitor's IP and city, taken from the connection. "Prevent storing IP addresses" is now on in the project. The test issue still holds the owner's IP; the owner deletes it in Sentry.
+
+## Decisions
+- O-09: the owner accepted the defaults for Q-01 to Q-15: [[decision-o09-defaults]].
+- PR #93 merged: functions run in Mumbai.
 
 ## Found
 - The owner hit the invite gate on their own account. See [[lesson-invite-gate-owner]].
