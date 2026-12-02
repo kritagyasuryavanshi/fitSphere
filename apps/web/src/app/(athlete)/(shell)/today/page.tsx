@@ -110,7 +110,7 @@ async function Today() {
             <Link href={sport ? `/learn/${sport.id}` : '/learn'} className={buttonClass({ variant: 'light' })}>
               {sport ? `Browse ${sport.name} ${itemNoun(sport.id, 2)}` : 'Browse the library'}
             </Link>
-            <Link href="/search" className={buttonClass({ variant: 'ghost' })}>
+            <Link href="/search" className={buttonClass({ variant: 'light' })}>
               Search lessons
             </Link>
           </div>

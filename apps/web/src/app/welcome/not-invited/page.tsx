@@ -19,7 +19,7 @@ export default function NotInvitedPage() {
       <Link href="/account/delete" className={buttonClass()}>
         Delete my account
       </Link>
-      <Link href="/learn" className={buttonClass({ variant: 'ghost' })}>
+      <Link href="/learn" className={buttonClass({ variant: 'light' })}>
         Browse lessons
       </Link>
     </AuthShell>
