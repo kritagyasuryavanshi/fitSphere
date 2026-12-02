@@ -37,6 +37,11 @@ Follows [[session-18]]. Touched: [[env-production]], [[lesson-invite-gate-owner]
 - O-09: the owner accepted the defaults for Q-01 to Q-15: [[decision-o09-defaults]].
 - PR #93 merged: functions run in Mumbai.
 
+## Readable Sentry errors
+- PR #94 wraps `next.config.ts` in `withSentryConfig`; PR #95 adds `SENTRY_AUTH_TOKEN` to `passThroughEnv` in `turbo.json`. Turborepo's strict env mode hid the token from the Vercel build until then: the build log lists every variable missing from `turbo.json`.
+- Checked: the build log says "Successfully uploaded source maps", Sentry holds 2 artifact bundles, the live JS carries debug IDs, and the `.map` files are not public (403).
+- The build warns that `onRouterTransitionStart` is missing. That hook only serves navigation tracing, which is off on purpose.
+
 ## Found
 - The owner hit the invite gate on their own account. See [[lesson-invite-gate-owner]].
 - `/doctor` turned off unused plugins and context7 on this PC. Backups of both settings files: `~/.claude/settings.json.bak-doctor`, `~/.claude.json.bak-doctor`.
