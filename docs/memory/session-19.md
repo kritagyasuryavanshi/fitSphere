@@ -7,7 +7,7 @@ date: 2026-12-02
 pc: lenovo
 ---
 
-Follows [[session-18]]. Touched: [[env-production]], [[lesson-invite-gate-owner]].
+Follows [[session-18]]. Touched: [[env-production]], [[lesson-invite-gate-owner]], [[lesson-silent-job-failures]].
 
 ## Owner setup, all live on production
 - **Email:** Gmail SMTP in Vercel and in Supabase Auth. The first try failed with Gmail error 534: the browser had autofilled the normal Google password. An app password fixed it. Emails land in spam until a domain and Resend exist.
@@ -21,6 +21,13 @@ Follows [[session-18]]. Touched: [[env-production]], [[lesson-invite-gate-owner]
 - PR #90: the sign-in button waits for the Turnstile token.
 - PR #91: the check-email button now reads "Signed in? Continue to FitSphere".
 - PR #92: three ghost buttons sat on white panels and were invisible (Today, not-invited, under-18). They use the light style now.
+
+## Ops (M6-12), done
+- The private repo `kritagyasuryavanshi/fitsphere-ops` holds the workflow, with the secrets `SUPABASE_DB_URL`, `BACKUP_PASSPHRASE` and `CRON_SECRET`. The owner reset the database password and rotated `CRON_SECRET` (in Vercel too).
+- The test restore needed three fixes, now in `docs/ops/ops.yml`: drop the hosted-only `pg_attver` column option in the test copy, use the latest Supabase CLI (newer auth tables), and restore as `supabase_admin` (storage tables). Run 4 restored all 61 tables with the money invariants holding.
+- The health check found the invalid secret key: [[lesson-silent-job-failures]]. After the fix it answers 200.
+- Supabase Auth: email rate limit 30 per hour, Confirm email on.
+- PR #93 pins Vercel functions to Mumbai (`bom1`).
 
 ## Found
 - The owner hit the invite gate on their own account. See [[lesson-invite-gate-owner]].

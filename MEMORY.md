@@ -5,7 +5,7 @@ Read `docs/memory/INDEX.md` next, then open only the notes the task needs.
 How the graph works: `docs/memory/memory-system.md`. See the graph in the board's Memory tab: https://claude.ai/artifact/BPCG8ghatzZkV7v1haJ1z1
 
 ## Current state
-- **Latest (2026-12-02):** sign-in is live and tested on production: Gmail email (lands in spam until a domain), Turnstile, Google sign-in, and Sentry error alerts. PRs #90 to #92 are merged; no open PRs. The owner is on the invite list and is admin. Razorpay is parked until the company is registered. Next owner step: the `fitsphere-ops` backups repo (M6-12), then invite testers. Details: `docs/memory/session-19.md`.
+- **Latest (2026-12-02):** sign-in is live and tested on production: Gmail email (lands in spam until a domain), Turnstile, Google sign-in, and Sentry error alerts. PRs #90 to #92 are merged; no open PRs. The owner is on the invite list and is admin. Backups (weekly, restore-tested) and the daily job health alert run in `fitsphere-ops` (M6-12 done). The Vercel secret key was invalid until today, so the daily jobs had never worked: `docs/memory/lesson-silent-job-failures.md`. Razorpay is parked until the company is registered. Next owner step: invite the first testers on `/admin/people`. Details: `docs/memory/session-19.md`.
 - **LENOVO PC (2026-11-25):** on main, `npm ci` and `npm run verify` pass. The local Supabase works again since 2026-11-27 (link pins moved to `.temp.off`): `docs/memory/lesson-lenovo-local-storage.md`. The owner said: delete nothing on this PC.
 - **Phase:** building. Every build task in the plan is merged; what is left waits on the owner (keys, accounts, lawyer, CA).
 - **Current milestone:** M6 launch, step 1 (18+ invite beta). M3 to M5 builds are merged; M4-09b, M4-11b, M4-13 phase b and M4-16 wait for Razorpay (O-04), and M5-05 waits for the judge run.
@@ -37,7 +37,7 @@ How the graph works: `docs/memory/memory-system.md`. See the graph in the board'
 - **2026-11-24, later:** M4-17 booking (PR #82) is merged. Production has 63 of 63 migrations.
 - **2026-11-24, end:** M6-05 is merged (#83). Lighthouse medians: landing 88, library 90, Today 98. The gh token now has the `workflow` scope.
 - **Demo data (2026-11-24):** production has a demo coach, "Arjun Mehta (demo)". Remove it before real launch with `docs/ops/demo-data-remove.sql` (an M6-08 release step).
-- **Next step for the next session:** every build task in the plan is merged. Left for the owner: the private `fitsphere-ops` repo and its secrets (M6-12 backups), M4-16 (live Razorpay keys), M6-02 (lawyer), M6-14 (CA), and M6-08 (release approval after O-11).
+- **Next step for the next session:** every build task in the plan is merged, and the invite beta is ready. Left for the owner: invite testers, a domain (then Resend), M4-16 (Razorpay keys, after the CA), M6-02 (lawyer), M6-14 (CA), and M6-08 (release approval after O-11). A few days after testers start, read Sentry and the Ops runs.
 - **Open owner decisions:** see `docs/memory/owner-decisions.md`.
 - **M6 plan (2026-11-21):** `docs/plans/m6-plan.html`. The owner chose the defaults on 2026-11-22 (see the M6 line above).
 - **2026-11-22, WELCOME PC:** CI is green on PR #58 head c553725, e2e included. The Codex second review found one medium issue, which belongs to M4-18: a suspended coach keeps a cancelling engagement to the paid date but cannot coach. Codex works here on `gpt-6-luna`; this ChatGPT account refuses `gpt-6-astra`.

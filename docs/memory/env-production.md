@@ -8,7 +8,8 @@ updated: 2026-12-02
 Set up in [[session-13]].
 
 - **Site:** https://fit-sphere-xi.vercel.app. Vercel project `fitsphere` in team `kritagyasuryavanshis-projects`, Root Directory `apps/web`, Git `kritagyasuryavanshi/fitSphere`, production branch `main`. **Every merge or push to `main` deploys production.**
-- **Functions:** run in `bom1` (Mumbai), next to the database.
+- **Functions:** pinned to `bom1` (Mumbai) in `apps/web/vercel.json` since PR #93 (2026-12-02). Before that they ran in `iad1` and `sfo1` ([[lesson-silent-job-failures]]).
+- **Ops:** the private repo `kritagyasuryavanshi/fitsphere-ops` runs a daily job health check and a weekly encrypted, restore-tested backup (M6-12). Secrets there: `SUPABASE_DB_URL`, `BACKUP_PASSPHRASE`, `CRON_SECRET`.
 - **Database:** Supabase `fitSphere`, ref `mxrwjhdqglozdxsgtjgw`, Mumbai, Free plan. Migrations go with `npx supabase db push --remote` from `packages/db` ([[lesson-supabase-remote-flag]]).
 - **Vercel variables:** `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Production, Preview); `SUPABASE_SECRET_KEY` and `CRON_SECRET` (Production, sensitive). Since 2026-12-02 ([[session-19]]), Production also has `SMTP_USER`, `SMTP_PASS`, `NEXT_PUBLIC_SITE_URL` (`https://fit-sphere-xi.vercel.app`), `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `NEXT_PUBLIC_SENTRY_DSN` and `SENTRY_DSN`.
 - **Supabase Auth (2026-12-02):** custom SMTP through Gmail (`smtp.gmail.com`, port 465, app password), Turnstile captcha on, Google sign-in on, Site URL and redirect allow-list set to the Vercel domain only.

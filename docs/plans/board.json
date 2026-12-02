@@ -2172,7 +2172,7 @@
       "priority": "P0",
       "size": "M",
       "deps": [],
-      "status": "in_progress",
+      "status": "done",
       "owner": "claude",
       "test": "manual",
       "ac": [
@@ -2183,7 +2183,8 @@
         "2026-11-23: built on local branch m6-12-operations (job_runs, health endpoint, Ops workflow with weekly tested backup, outbox pruning, runbook). The push is refused: the gh token lacks the workflow scope. Owner: gh auth refresh -s workflow, then add SUPABASE_DB_URL and BACKUP_PASSPHRASE secrets",
         "2026-11-23: plan agreed with Codex in docs/plans/remaining-tasks-plan.md",
         "2026-11-23: PR #73 merged, 20261223 pushed first (production 57 of 57). Left for the owner: create private repo fitsphere-ops, gh auth refresh -s workflow, copy docs/ops/ops.yml there, add CRON_SECRET, SUPABASE_DB_URL, BACKUP_PASSPHRASE, run Ops backup once (the tested restore)"
-      ]
+      ],
+      "done_on": "2026-12-02"
     },
     {
       "id": "M6-13",

@@ -5,7 +5,8 @@ Build tasks live on the board: `docs/plans/board.json` (rendered at https://clau
 ## Now
 - [ ] Owner: push the `suryavanshi-claude` rulebook commit that brings Codex back (the push from LENOVO gets 403).
 - [ ] Owner: push the rulebook, and switch off unused plugins. The tooling audit lists the steps: https://claude.ai/artifact/NAWsRxJUah4godqxBrXA6T.
-- [ ] Owner: set up the private `fitsphere-ops` repo and its 3 secrets for nightly backups (M6-12), then invite the first testers on `/admin/people`.
+- [ ] Owner: invite the first 3 to 5 testers on `/admin/people` and send them the site link.
+- [ ] Owner: buy a domain, then Resend replaces Gmail so emails reach the inbox.
 - [ ] Owner: Razorpay test keys (O-04). Parked 2026-12-02: signup asks for business documents. Do it after the CA registers the company (M6-14).
 - [ ] Owner: on the WELCOME PC, run `gh auth login` again and put the new `GEMINI_API_KEY` in `apps/web/.env.local`.
 - [ ] Owner: answer Q-01 to Q-15 in `docs/architecture/risks-and-gaps.md`, or accept the defaults (O-09).
@@ -13,8 +14,6 @@ Build tasks live on the board: `docs/plans/board.json` (rendered at https://clau
 - [ ] Owner: meet one boxing coach and one S&C coach this week (the assignment in the design doc).
 
 ## Next
-- [ ] Release gate, rest: check "Confirm email" is on in the hosted Supabase project, and set auth rate limits in the dashboard (local config raises them for tests). SMTP, Turnstile, the site URL and the redirect allow-list are done (2026-12-02).
-- [ ] Owner: check that the 2 daily jobs (`/api/cron/check-videos`, `/api/cron/send-emails`) show in Vercel → fitsphere → Settings → Cron Jobs. `CRON_SECRET` and `SUPABASE_SECRET_KEY` are already set.
 - [ ] Owner, before M4 (marketplace): confirm the payment provider (recommended Razorpay), set the fee %, refund and cancel terms, register the business and GST, and sign a coach agreement.
 - [ ] Owner: decide on nutrition for fat-loss users (meal plans or calorie targets are out of v1 for now).
 
@@ -22,6 +21,7 @@ Build tasks live on the board: `docs/plans/board.json` (rendered at https://clau
 - [ ] Owner: decide on Mobbin (optional).
 
 ## Done
+- [x] 2026-12-02: Backups and the daily health alert live in `fitsphere-ops` (M6-12); invalid Vercel secret key found and replaced; auth rate limit and Confirm email set.
 - [x] 2026-12-02: Owner setup: Gmail email, Turnstile, Sentry, Google sign-in, GitHub token and Gemini key rotated (session 19). PRs #90 to #92.
 - [x] 2026-11-19: M3 Coach-Led Training done: milestone check and live-site QA (PR #39).
 - [x] 2026-11-19: M3-16 in-app notifications and email switches (PR #38), live on production.
