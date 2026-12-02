@@ -20,7 +20,7 @@ async function SentTo({ searchParams }: { searchParams: PageProps<'/check-email'
         We sent a sign-in link to <strong className="text-ink">{email}</strong>. It works for 15 minutes. Open it on this phone or computer.
       </p>
       <Link href="/" className={buttonClass()}>
-        I opened the link
+        Signed in? Continue to FitSphere
       </Link>
       <ResendButton email={email} />
     </>
