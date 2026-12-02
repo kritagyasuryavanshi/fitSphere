@@ -75,12 +75,13 @@
       "deps": [
         "O-01"
       ],
-      "status": "todo",
+      "status": "in_progress",
       "owner": "owner",
       "test": "manual",
       "ac": [
         "Keys shared through a password manager or Vercel and GitHub secrets, never in chat or the repo",
-        "Google OAuth client has the preview and production callback URLs"
+        "Google OAuth client has the preview and production callback URLs",
+        "2026-12-02: Supabase, Vercel and Google OAuth done (Google sign-in live). Left: the Anthropic API account, needed only when Ask AI goes live"
       ]
     },
     {
@@ -107,13 +108,14 @@
       "deps": [
         "O-01"
       ],
-      "status": "todo",
+      "status": "blocked",
       "owner": "owner",
       "test": "manual",
       "ac": [
         "Test-mode keys available before M4-09",
         "Route (split payouts) enabled before M4-12",
-        "Live mode stays off until M4-16 passes"
+        "Live mode stays off until M4-16 passes",
+        "2026-12-02: blocked: Razorpay signup asks for business documents the owner does not have yet. Waits on company registration (M6-14 / CA)"
       ]
     },
     {
@@ -226,13 +228,14 @@
       "priority": "P0",
       "size": "S",
       "deps": [],
-      "status": "todo",
+      "status": "in_progress",
       "owner": "owner",
       "test": "manual",
       "ac": [
         "Domain bought (about ₹800 a year) and its DNS reachable",
         "Resend verifies the sending domain; the key goes into Vercel, never chat",
-        "A free Sentry project exists; its DSN goes into Vercel"
+        "A free Sentry project exists; its DSN goes into Vercel",
+        "2026-12-02: Sentry done. Gmail SMTP stands in for Resend; emails land in spam. Left: buy the domain, then Resend"
       ]
     },
     {
@@ -406,15 +409,17 @@
       "deps": [
         "O-11"
       ],
-      "status": "in_progress",
+      "status": "done",
       "owner": "claude",
       "test": "manual",
       "ac": [
         "Server and browser errors reach Sentry (free tier) with no personal data",
         "Usage analytics are cut (decision-m6-launch); weekly returners come from SQL",
         "2026-11-23: plan agreed with Codex in docs/plans/remaining-tasks-plan.md",
-        "2026-11-23: PR #76 merged: Sentry (errors only, scrubbed) off until SENTRY_DSN; admin_weekly_training(). Left: the DSN (O-11) and one hand check in Sentry for personal data"
-      ]
+        "2026-11-23: PR #76 merged: Sentry (errors only, scrubbed) off until SENTRY_DSN; admin_weekly_training(). Left: the DSN (O-11) and one hand check in Sentry for personal data",
+        "2026-12-02: Sentry org fitsphere-wr, project fitsphere-web (EU), DSN in Vercel. A test error from the live site arrived. The hand check found Sentry storing the IP from the connection; \"Prevent storing IP addresses\" is now on (session-19)"
+      ],
+      "done_on": "2026-12-02"
     },
     {
       "id": "M1-01",
@@ -2155,15 +2160,17 @@
       "deps": [
         "O-11"
       ],
-      "status": "in_progress",
+      "status": "done",
       "owner": "claude",
       "test": "manual",
       "ac": [
         "Every release-gate item in TASKS.md is done: confirm email, custom SMTP, Turnstile on sign-in, NEXT_PUBLIC_SITE_URL, our own domains only in the redirect allow-list, auth rate limits",
         "A magic link reaches an outside Gmail inbox",
         "2026-11-23: plan agreed with Codex in docs/plans/remaining-tasks-plan.md",
-        "2026-11-23: PR #75 merged: Turnstile wired into sign-in and resend, off until NEXT_PUBLIC_TURNSTILE_SITE_KEY. docs/ops/release-gate.md lists the hosted settings. Left: O-11 (domain, Resend, Turnstile keys, captcha on in Supabase) and the Gmail test"
-      ]
+        "2026-11-23: PR #75 merged: Turnstile wired into sign-in and resend, off until NEXT_PUBLIC_TURNSTILE_SITE_KEY. docs/ops/release-gate.md lists the hosted settings. Left: O-11 (domain, Resend, Turnstile keys, captcha on in Supabase) and the Gmail test",
+        "2026-12-02: done on production: Gmail SMTP, Turnstile (PR #90: the button waits for the token), Confirm email, site URL, redirect allow-list, email rate limit 30/hour. The magic link reaches Gmail, in spam until a domain (session-19)"
+      ],
+      "done_on": "2026-12-02"
     },
     {
       "id": "M6-12",

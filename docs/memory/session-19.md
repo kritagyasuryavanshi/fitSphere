@@ -29,6 +29,10 @@ Follows [[session-18]]. Touched: [[env-production]], [[lesson-invite-gate-owner]
 - Supabase Auth: email rate limit 30 per hour, Confirm email on.
 - PR #93 pins Vercel functions to Mumbai (`bom1`).
 
+## Board
+- M6-11 (sign-in release gate) and S0-08 (Sentry) are done. O-02 and O-11 are in progress, and O-04 is blocked on the company registration.
+- The S0-08 hand check found Sentry storing the visitor's IP and city, taken from the connection. "Prevent storing IP addresses" is now on in the project. The test issue still holds the owner's IP; the owner deletes it in Sentry.
+
 ## Found
 - The owner hit the invite gate on their own account. See [[lesson-invite-gate-owner]].
 - `/doctor` turned off unused plugins and context7 on this PC. Backups of both settings files: `~/.claude/settings.json.bak-doctor`, `~/.claude.json.bak-doctor`.
