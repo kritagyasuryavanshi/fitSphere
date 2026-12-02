@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -27,4 +28,12 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Readable production stack traces: the build uploads source maps to Sentry, then removes the browser copies.
+// Without SENTRY_AUTH_TOKEN (local and CI builds) nothing is uploaded and the build carries on.
+export default withSentryConfig(nextConfig, {
+  org: "fitsphere-wr",
+  project: "fitsphere-web",
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.SENTRY_AUTH_TOKEN,
+  telemetry: false,
+});
