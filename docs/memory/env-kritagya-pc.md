@@ -10,7 +10,9 @@ updated: 2026-12-07
 - Installed with winget on 2026-12-07: Node 22.23.5 (npm 10.9), GitHub CLI 2.106, Python 3.13 (user scope; `python` works, not the Store stub), Docker Desktop 4.101 (WSL 2 backend, license accepted, the user is in `docker-users`). WSL was installed with `wsl --install --no-distribution`, and a restart was needed before WSL 2 and Docker could start.
 - Git author set globally to the owner ([[decision-git-author]]).
 - `npm ci` and `npm run verify` pass (13 of 13 tasks). Playwright Chromium is installed.
-- Not on this PC yet: Codex CLI, Bun, the Vercel CLI and a Supabase CLI login. `gh` needs `gh auth login` (with the `workflow` scope) before pushing ([[lesson-gh-workflow-scope]]).
-- `apps/web/.env.local` is made from `npx supabase status` once Docker runs ([[db]]).
+- After the restart ([[session-21]]): Docker runs; `db:start`, `test:db` (1133 tests) and e2e (262 of 264; see [[lesson-e2e-port]]) pass. `apps/web/.env.local` holds the three local Supabase values ([[db]]). Port 3000 is free here, so run e2e without `E2E_PORT`, with `--workers=2`.
+- Codex CLI 0.174.0, signed in with ChatGPT. Supabase CLI signed in and linked to production; the link's version pins sit in `supabase/.temp.off` ([[lesson-lenovo-local-storage]]). `gh` is signed in with the `workflow` scope ([[lesson-gh-workflow-scope]]).
+- PowerShell blocks `npx`/`npm` scripts (execution policy); use `npx.cmd` there, or Git Bash. Run `supabase login` in a normal terminal, not the `!` prompt (not a TTY).
+- Not on this PC: Bun and the Vercel CLI.
 
 Hub: [[project-overview]]. Working across PCs: [[multi-pc-workflow]].
