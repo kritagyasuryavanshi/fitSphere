@@ -15,6 +15,7 @@ Follows [[session-20]]. Touched: [[env-kritagya-pc]], [[lesson-e2e-port]], [[les
 - e2e: 262 of 264 pass (22 skipped by design). The 2 failures are the styleguide test, which only passes on a production build ([[lesson-e2e-port]]).
 - Codex CLI 0.174.0 installed and signed in with ChatGPT.
 - Supabase CLI signed in and linked to production (`mxrwjhdqglozdxsgtjgw`). The three version pins the link writes are moved to `supabase/.temp.off` ([[lesson-lenovo-local-storage]]).
+- PR #96 merged (CI green): the styleguide test skips on local dev-server runs and still runs in CI ([[lesson-e2e-port]]).
 - Claude Code status line on this PC shows context use, the 5-hour and weekly plan limits and the session cost (`~/.claude/statusline.js`; not part of the repo).
 
 ## Bugs and errors
