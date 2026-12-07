@@ -16,7 +16,7 @@ Start on any PC:
 
 Before leaving a PC:
 1. Write the session note, rebuild the board, commit and push. Unfinished work goes on its branch as a `WIP:` commit, pushed. Never leave work only on one PC.
-2. Note PC-specific facts in that PC's environment note: [[env-lenovo-pc]], [[env-welcome-pc]].
+2. Note PC-specific facts in that PC's environment note: [[env-lenovo-pc]], [[env-welcome-pc]], [[env-kritagya-pc]] (third PC, from 2026-12-07).
 
 Rules:
 - Work on one PC at a time. Do not edit the same branch on both PCs.

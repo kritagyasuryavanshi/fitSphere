@@ -51,7 +51,7 @@ for t in tasks:
 # memory graph: one note per file, YAML-ish frontmatter, [[slug]] links to notes or task ids
 MEM = os.path.join(HERE, '..', 'memory')
 TYPES = ['area', 'decision', 'constraint', 'lesson', 'environment', 'session', 'bug']
-PCS = ['lenovo', 'welcome']
+PCS = ['lenovo', 'welcome', 'kritagya']
 def parse(text):
     m = re.match(r'---\n(.*?)\n---\n(.*)', text.replace('\r', ''), re.S)
     if not m:

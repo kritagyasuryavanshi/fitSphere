@@ -6,6 +6,7 @@ How the graph works: `docs/memory/memory-system.md`. See the graph in the board'
 
 ## Current state
 - **Latest (2026-12-02):** sign-in is live and tested on production: Gmail email (lands in spam until a domain), Turnstile, Google sign-in, and Sentry error alerts. PRs #90 to #92 are merged; no open PRs. The owner is on the invite list and is admin. Backups (weekly, restore-tested) and the daily job health alert run in `fitsphere-ops` (M6-12 done). The Vercel secret key was invalid until today, so the daily jobs had never worked: `docs/memory/lesson-silent-job-failures.md`. Razorpay is parked until the company is registered. Next owner step: invite the first testers on `/admin/people`. Details: `docs/memory/session-19.md`.
+- **KRITAGYA PC (third PC, 2026-12-07):** set up from scratch at `C:\Users\kritagya\fitSphere`; `npm run verify` passes; `gh` signed in. Docker and WSL are installed but wait for a restart; then `db:start`, `.env.local` and Codex. `docs/memory/env-kritagya-pc.md`, `docs/memory/session-20.md`.
 - **LENOVO PC (2026-11-25):** on main, `npm ci` and `npm run verify` pass. The local Supabase works again since 2026-11-27 (link pins moved to `.temp.off`): `docs/memory/lesson-lenovo-local-storage.md`. The owner said: delete nothing on this PC.
 - **Phase:** building. Every build task in the plan is merged; what is left waits on the owner (keys, accounts, lawyer, CA).
 - **Current milestone:** M6 launch, step 1 (18+ invite beta). M3 to M5 builds are merged; M4-09b, M4-11b, M4-13 phase b and M4-16 wait for Razorpay (O-04), and M5-05 waits for the judge run.
@@ -43,4 +44,4 @@ How the graph works: `docs/memory/memory-system.md`. See the graph in the board'
 - **2026-11-22, WELCOME PC:** CI is green on PR #58 head c553725, e2e included. The Codex second review found one medium issue, which belongs to M4-18: a suspended coach keeps a cancelling engagement to the paid date but cannot coach. Codex works here on `gpt-6-luna`; this ChatGPT account refuses `gpt-6-astra`.
 - **Vercel production variables (2026-12-02):** the Supabase pair, `SUPABASE_SECRET_KEY`, `CRON_SECRET`, `SMTP_USER`, `SMTP_PASS`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_DSN`. See `docs/memory/env-production.md`. The LENOVO PC is linked (`vercel link`, repo root).
 - **WELCOME PC to-do:** run `gh auth login` again (the GitHub CLI token was revoked) and put the new `GEMINI_API_KEY` in `apps/web/.env.local`.
-- **Last session:** `docs/memory/session-19.md`.
+- **Last session:** `docs/memory/session-20.md`.
