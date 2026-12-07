@@ -133,13 +133,13 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
                 <li key={i} className="grid gap-px bg-line sm:grid-cols-2">
                   {f.wrong ? (
                     <p className="m-0 flex gap-3 bg-danger-soft p-4 text-[15px] leading-[1.45]">
-                      <span className="font-semibold text-danger">✕ Don&apos;t</span>
+                      <span className="flex-none whitespace-nowrap font-semibold text-danger">✕ Don&apos;t</span>
                       <span>{f.wrong}</span>
                     </p>
                   ) : null}
                   {f.right ? (
                     <p className="m-0 flex gap-3 bg-success-soft p-4 text-[15px] leading-[1.45]">
-                      <span className="font-semibold text-success">✓ Do</span>
+                      <span className="flex-none whitespace-nowrap font-semibold text-success">✓ Do</span>
                       <span>{f.right}</span>
                     </p>
                   ) : null}
