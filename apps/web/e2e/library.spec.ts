@@ -20,7 +20,7 @@ test.describe('library', () => {
     await page.goto('/learn/boxing');
     await expect(page.getByRole('heading', { level: 1, name: 'Boxing' })).toBeVisible();
     const tiles = page.getByRole('region', { name: 'Boxing lessons' }).locator('a[href^="/learn/boxing/"]');
-    await expect(tiles.filter({ hasText: /^The Jab/ })).toHaveCount(1);
+    await expect(tiles.filter({ hasText: /The Jab/ })).toHaveCount(1);
     await expect(page.getByText(/^\d+ lessons shown/)).toBeVisible();
 
     await (await filterBox(page)).getByRole('checkbox', { name: /Heavy bag/ }).check();
@@ -36,7 +36,7 @@ test.describe('library', () => {
 
     await page.getByRole('link', { name: /Heavy bag.*Remove filter/ }).click();
     await expect(page).toHaveURL(/\/learn\/boxing$/);
-    await expect(tiles.filter({ hasText: /^The Jab/ })).toHaveCount(1);
+    await expect(tiles.filter({ hasText: /The Jab/ })).toHaveCount(1);
   });
 
   test('samples say Sample, never Coach-verified', async ({ page }) => {

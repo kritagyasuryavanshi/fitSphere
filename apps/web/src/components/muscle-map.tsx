@@ -38,7 +38,7 @@ function Outline() {
   );
 }
 
-function Body({ view, primary, secondary }: { view: View; primary: Set<string>; secondary: Set<string> }) {
+function Body({ view, primary, secondary, bare }: { view: View; primary: Set<string>; secondary: Set<string>; bare?: boolean }) {
   const shapes = Object.entries(regions).flatMap(([id, r]) =>
     (r[view] ?? []).flatMap((s, i) => {
       const tone = primary.has(id) ? 'fill-volt stroke-ink' : secondary.has(id) ? 'fill-volt/45 stroke-ink/40' : 'fill-line stroke-line-strong';
@@ -57,13 +57,30 @@ function Body({ view, primary, secondary }: { view: View; primary: Set<string>; 
     }),
   );
   return (
-    <figure className="m-0 flex flex-col items-center gap-1">
-      <svg viewBox="0 0 100 190" className="h-auto w-full max-w-[160px]" aria-hidden="true">
+    <figure className={`m-0 flex flex-col items-center gap-1${bare ? ' h-full' : ''}`}>
+      <svg viewBox="0 0 100 190" className={bare ? 'h-full w-auto' : 'h-auto w-full max-w-[160px]'} aria-hidden="true">
         <Outline />
         {shapes}
       </svg>
-      <figcaption className="text-[13px] text-muted">{view === 'front' ? 'Front' : 'Back'}</figcaption>
+      {bare ? null : <figcaption className="text-[13px] text-muted">{view === 'front' ? 'Front' : 'Back'}</figcaption>}
     </figure>
+  );
+}
+
+function viewsFor(muscles: { id: string }[]): View[] {
+  return muscles.some((m) => regions[m.id]?.back) && !muscles.some((m) => regions[m.id]?.front) ? ['back', 'front'] : ['front', 'back'];
+}
+
+/** The two bodies alone, for a library tile picture. Decorative: the tile names the muscles in text. */
+export function MuscleThumb({ muscles }: { muscles: { id: string; primary: boolean }[] }) {
+  const primary = new Set(muscles.filter((m) => m.primary).map((m) => m.id));
+  const secondary = new Set(muscles.filter((m) => !m.primary).map((m) => m.id));
+  return (
+    <div aria-hidden="true" className="flex h-full items-center justify-center gap-2 py-6">
+      {viewsFor(muscles).map((v) => (
+        <Body key={v} view={v} primary={primary} secondary={secondary} bare />
+      ))}
+    </div>
   );
 }
 
@@ -71,7 +88,7 @@ function Body({ view, primary, secondary }: { view: View; primary: Set<string>; 
 export function MuscleMap({ muscles }: { muscles: { id: string; name: string; primary: boolean }[] }) {
   const primary = new Set(muscles.filter((m) => m.primary).map((m) => m.id));
   const secondary = new Set(muscles.filter((m) => !m.primary).map((m) => m.id));
-  const views: View[] = muscles.some((m) => regions[m.id]?.back) && !muscles.some((m) => regions[m.id]?.front) ? ['back', 'front'] : ['front', 'back'];
+  const views = viewsFor(muscles);
   const main = muscles.filter((m) => m.primary);
   const other = muscles.filter((m) => !m.primary);
   return (

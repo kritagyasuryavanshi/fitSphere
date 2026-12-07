@@ -18,8 +18,8 @@ test('home page shows real lessons and no placeholder', async ({ page }) => {
   for (const [href, noun] of [['/learn/boxing', 'lessons'], ['/learn/sc', 'exercises'], ['/learn/gym', 'exercises']])
     await expect(paths.locator(`a[href="${href}"]`)).toContainText(new RegExp(`\\d+ ${noun}`));
   await expect(paths.getByText('Planned, not on FitSphere yet: Cricket.')).toBeVisible();
-  // The boxing rail lists published lessons from the database, with their real count.
-  const rail = page.getByRole('region', { name: 'Boxing fundamentals' });
+  // The starter row lists published lessons from the database, with their real count.
+  const rail = page.getByRole('region', { name: 'Start with the basics' });
   await expect(rail.getByRole('link', { name: /^All \d+ boxing lessons$/ })).toBeVisible();
   await expect(rail.getByRole('listitem').first()).toBeVisible();
   await expect(page.getByText('App scaffold')).toHaveCount(0);

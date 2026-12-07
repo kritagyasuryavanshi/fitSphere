@@ -4,6 +4,8 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 const nextConfig: NextConfig = {
   /* config options here */
   transpilePackages: ['@fitsphere/core', '@fitsphere/db', '@fitsphere/ui'],
+  // Library tiles show a lesson's YouTube frame.
+  images: { remotePatterns: [new URL('https://i.ytimg.com/vi/**')] },
   cacheComponents: true,
   partialPrefetching: true,
   // No other site may show our pages in a frame, so nobody can trick a click on delete or refund.
