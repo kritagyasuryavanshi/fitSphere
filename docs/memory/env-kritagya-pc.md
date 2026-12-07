@@ -16,3 +16,9 @@ updated: 2026-12-07
 - Not on this PC: Bun and the Vercel CLI.
 
 Hub: [[project-overview]]. Working across PCs: [[multi-pc-workflow]].
+
+## Claude tooling (2026-12-08)
+- Plugins: frontend-design (official, on), ponytail (task names not sent, no webhook), hallmark.
+- Bun 1.4.5 by winget (not on the Git Bash PATH; it lives under `%LOCALAPPDATA%\Microsoft\WinGet\Packages\Oven-sh.Bun_*`). gstack 1.109 in `~/.claude/skills/gstack`, packs core and design. Its setup added hooks: a destructive-command guard and skill contracts.
+- `~/suryavanshi-claude` is cloned. Its skills and agents are copied (no symlinks, no `sync.sh` hook). `~/.claude/CLAUDE.md` imports its rulebook, with two overrides: Chrome tools allowed, and WebSearch in place of firecrawl.
+- Full permissions in `~/.claude/settings.json` (owner, 2026-12-08); destructive commands stay denied. See [[tooling]].
