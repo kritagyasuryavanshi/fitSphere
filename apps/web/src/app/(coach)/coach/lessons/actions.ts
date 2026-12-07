@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { clipError, parseClock } from '@/lib/lesson-demo';
 import { youtubeId } from '@/lib/lesson-draft';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/viewer';
@@ -23,6 +24,8 @@ const messages: Record<string, [string, string]> = {
   bad_tag: ['Use short words for equipment and skills, separated by commas.', 'equipment'],
   incomplete: ['Something on the Ready for review list is missing. Check each item and try again.', ''],
   not_editable: ['This lesson is in review or live, so it cannot change now.', ''],
+  bad_clip: ['Check the clip start and end: the end comes after the start, within 2 minutes.', 'clip'],
+  bad_demo: ["Keep to 4 key positions and 6 do/don't pairs, with short text.", 'positions'],
 };
 
 /** Save draft or Submit for review. The database checks ownership and completeness again. */
@@ -36,6 +39,14 @@ export async function saveLesson(_prev: LessonState, formData: FormData): Promis
   const videoId = link ? youtubeId(link) : null;
   if (link && !videoId) return { error: 'This is not a YouTube link. Paste the link from the Share button.', field: 'video' };
   if (!uuid.test(discipline)) return { error: 'Choose a discipline.', field: 'discipline' };
+  const clipStart = parseClock(String(formData.get('video_start') ?? ''));
+  const clipEnd = parseClock(String(formData.get('video_end') ?? ''));
+  const badClip = clipError(clipStart, clipEnd);
+  if (badClip) return { error: badClip, field: 'clip' };
+  const posAt = formData.getAll('pos_at').map((v) => parseClock(String(v)));
+  if (posAt.some((v) => Number.isNaN(v))) return { error: 'Write position times as seconds or minutes:seconds, like 0:45.', field: 'positions' };
+  const positions = formData.getAll('pos_label').map((label, i) => ({ label: String(label), cue: String(formData.getAll('pos_cue')[i] ?? ''), at: posAt[i] ?? null }));
+  const faults = formData.getAll('fault_wrong').map((wrong, i) => ({ wrong: String(wrong), right: String(formData.getAll('fault_right')[i] ?? '') }));
   const minutes = Number(formData.get('duration') || 0);
 
   const supabase = await supabaseServer();
@@ -60,6 +71,18 @@ export async function saveLesson(_prev: LessonState, formData: FormData): Promis
   if (error) {
     if (!known(error)) console.error('save_content_draft failed', error.code, error.message);
     const [message, field] = messages[known(error) ?? ''] ?? ['We could not save this. Try again.', ''];
+    return { error: message, field };
+  }
+  const { error: demoError } = await supabase.rpc('save_content_demo', {
+    item: saved,
+    video_start: clipStart as number,
+    video_end: clipEnd as number,
+    positions,
+    faults,
+  });
+  if (demoError) {
+    if (!known(demoError)) console.error('save_content_demo failed', demoError.code, demoError.message);
+    const [message, field] = messages[known(demoError) ?? ''] ?? ['We could not save the key positions. Try again.', ''];
     return { error: message, field };
   }
   if (formData.get('intent') === 'submit') {
