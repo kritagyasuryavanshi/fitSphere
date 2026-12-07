@@ -53,6 +53,8 @@ test('an unknown URL shows the designed 404 page with a 404 status', async ({ pa
 });
 
 test('the styleguide is hidden in a production build', async ({ page }) => {
+  // Locally Playwright runs the dev server, which shows the styleguide; CI tests the production build.
+  test.skip(!process.env.CI, 'Needs the production build, which only CI runs.');
   await page.goto('/styleguide');
   await expect(page.getByRole('heading', { level: 1, name: 'Page not found.' })).toBeVisible();
 });
