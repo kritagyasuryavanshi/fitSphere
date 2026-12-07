@@ -3,9 +3,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
+import { MuscleMap } from '@/components/muscle-map';
 import { humanise, lessonBySlug, levelLabel } from '@/lib/content';
 import { Progress } from './progress';
-import { Video } from './video';
+import { PositionList, Video } from './video';
 
 export async function generateMetadata({ params }: PageProps<'/learn/[category]/[slug]'>): Promise<Metadata> {
   const { category, slug } = await params;
@@ -64,9 +65,12 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
       <div className="mt-6 grid gap-10 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex flex-col gap-6">
           {item.videoId ? (
-            <Video id={item.videoId} title={item.title} />
+            <Video id={item.videoId} title={item.title} start={item.videoStart} end={item.videoEnd} positions={item.positions} />
           ) : (
-            <div className="flex aspect-video w-full items-center justify-center bg-mist p-6 text-center text-[16px] text-muted">{item.videoBroken ? 'This video is not available right now. The coach is fixing the link.' : 'The video comes when a coach films this lesson.'}</div>
+            <>
+              <div className="flex aspect-video w-full items-center justify-center bg-mist p-6 text-center text-[16px] text-muted">{item.videoBroken ? 'This video is not available right now. The coach is fixing the link.' : 'The video comes when a coach films this lesson.'}</div>
+              <PositionList positions={item.positions} />
+            </>
           )}
         </div>
 
@@ -75,9 +79,6 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
           <p className="m-0 text-[16px] text-muted">{meta}</p>
           <div className="flex flex-wrap gap-2">
             {item.isSample ? <Tag variant="warning">Sample, awaiting a coach</Tag> : <Tag variant="success">Coach-verified</Tag>}
-            {item.muscles.map((m) => (
-              <Tag key={m}>{m}</Tag>
-            ))}
             {item.supports.map((s) => (
               <Tag key={s}>Builds {humanise(s).toLowerCase()}</Tag>
             ))}
@@ -101,20 +102,57 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
               <p className="m-0 text-[14px] text-muted">{d.note} Your coach sets your own dose.</p>
             </div>
           ))}
+          {item.muscleMap.length ? (
+            <section aria-labelledby="muscles" className="flex flex-col gap-3 bg-mist p-5">
+              <h2 id="muscles" className="m-0 text-[20px] font-medium">
+                Muscles worked
+              </h2>
+              <MuscleMap muscles={item.muscleMap} />
+            </section>
+          ) : null}
         </div>
       </div>
 
       <div className="mt-12 flex max-w-[760px] flex-col gap-8">
         <Block title="Step by step">
-          <ol className="m-0 flex list-decimal flex-col gap-3 pl-6 text-[16px] leading-[1.5]">
-            {item.steps.map((s) => (
-              <li key={s}>{s}</li>
+          <ol className="m-0 flex list-none flex-col gap-4 p-0 text-[16px] leading-[1.5]">
+            {item.steps.map((s, i) => (
+              <li key={`${i}-${s}`} className="flex gap-4">
+                <span aria-hidden="true" className="flex size-8 flex-none items-center justify-center rounded-full bg-volt font-medium text-ink">
+                  {i + 1}
+                </span>
+                <span className="pt-1">{s}</span>
+              </li>
             ))}
           </ol>
         </Block>
-        <Block title="Common mistakes">
-          <p className="m-0 text-[16px] leading-[1.5]">{item.mistakes}</p>
-        </Block>
+        {item.faults.length ? (
+          <Block title="Do this, not that">
+            <ul className="m-0 flex list-none flex-col gap-3 p-0">
+              {item.faults.map((f, i) => (
+                <li key={i} className="grid gap-px bg-line sm:grid-cols-2">
+                  {f.wrong ? (
+                    <p className="m-0 flex gap-3 bg-danger-soft p-4 text-[15px] leading-[1.45]">
+                      <span className="flex-none whitespace-nowrap font-semibold text-danger">✕ Don&apos;t</span>
+                      <span>{f.wrong}</span>
+                    </p>
+                  ) : null}
+                  {f.right ? (
+                    <p className="m-0 flex gap-3 bg-success-soft p-4 text-[15px] leading-[1.45]">
+                      <span className="flex-none whitespace-nowrap font-semibold text-success">✓ Do</span>
+                      <span>{f.right}</span>
+                    </p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </Block>
+        ) : null}
+        {item.mistakes ? (
+          <Block title="Common mistakes">
+            <p className="m-0 text-[16px] leading-[1.5]">{item.mistakes}</p>
+          </Block>
+        ) : null}
         <Block title="Safety">
           <p className="m-0 text-[16px] leading-[1.5]">{item.safety}</p>
         </Block>

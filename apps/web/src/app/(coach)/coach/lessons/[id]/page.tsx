@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { supabaseServer } from '@/lib/supabase/server';
+import { toFaults, toPositions } from '@/lib/lesson-demo';
 import { requireRole } from '@/lib/viewer';
 import { type Draft, LessonEditor } from './editor';
 
@@ -20,6 +21,10 @@ const empty: Draft = {
   equipment: [],
   supports: [],
   videoId: null,
+  videoStart: null,
+  videoEnd: null,
+  positions: [],
+  faults: [],
   mistakes: '',
   safety: '',
   steps: [],
@@ -46,7 +51,7 @@ async function Editor({ params, searchParams }: PageProps<'/coach/lessons/[id]'>
     const { data } = await supabase
       .from('content_items')
       .select(
-        'id, discipline_id, kind, title, summary, level, duration_min, equipment, supports, video_id, mistakes, safety, status, review_note, content_steps(position, body), content_muscles(muscle_id, is_primary), content_links!content_links_from_id_fkey(to_id, kind, sort)',
+        'id, discipline_id, kind, title, summary, level, duration_min, equipment, supports, video_id, video_start, video_end, positions, faults, mistakes, safety, status, review_note, content_steps(position, body), content_muscles(muscle_id, is_primary), content_links!content_links_from_id_fkey(to_id, kind, sort)',
       )
       .eq('id', id)
       .eq('author_id', viewer.userId)
@@ -65,6 +70,10 @@ async function Editor({ params, searchParams }: PageProps<'/coach/lessons/[id]'>
       equipment: data.equipment,
       supports: data.supports,
       videoId: data.video_id,
+      videoStart: data.video_start,
+      videoEnd: data.video_end,
+      positions: toPositions(data.positions),
+      faults: toFaults(data.faults),
       mistakes: data.mistakes,
       safety: data.safety,
       steps: [...data.content_steps].sort((a, b) => a.position - b.position).map((s) => s.body),

@@ -20,6 +20,17 @@ test.describe('coach lesson editor', () => {
     await expect(submit).toBeDisabled();
     await page.getByLabel('Step 3').fill('Return the hand to the guard.');
     await page.getByLabel('Common mistakes').fill('Pulling the first jab short.');
+    await page.getByLabel('Clip starts at').fill('0:50');
+    await page.getByLabel('Clip ends at').fill('0:40');
+    await expect(page.getByText('The end must come after the start.')).toBeVisible();
+    await page.getByLabel('Clip ends at').fill('0:56');
+    await page.getByRole('button', { name: 'Add key position' }).click();
+    await page.getByLabel('Position 1').fill('Range');
+    await page.getByLabel('Cue').fill('Lead hand just touches the target.');
+    await page.getByLabel('Video time').fill('0:52');
+    await page.getByRole('button', { name: "Add do/don't pair" }).click();
+    await page.getByLabel("Don't 1").fill('Dropping the rear hand.');
+    await page.getByLabel('Do 1').fill('Rear glove stays on the chin.');
     await expect(page.getByText('Add at least one safety point before you submit.')).toBeVisible();
     await expect(submit).toBeDisabled();
 
@@ -28,6 +39,9 @@ test.describe('coach lesson editor', () => {
     await expect(page.getByText('Draft saved')).toBeVisible();
     await page.reload();
     await expect(page.getByLabel('Step 3')).toHaveValue('Return the hand to the guard.');
+    await expect(page.getByLabel('Clip ends at')).toHaveValue('0:56');
+    await expect(page.getByLabel('Video time')).toHaveValue('0:52');
+    await expect(page.getByLabel('Do 1')).toHaveValue('Rear glove stays on the chin.');
 
     await page.getByLabel('Safety').fill('Keep the rear hand at the chin.');
     await expect(submit).toBeEnabled();

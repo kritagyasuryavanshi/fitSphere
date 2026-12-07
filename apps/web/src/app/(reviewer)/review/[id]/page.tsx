@@ -3,9 +3,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { authorNames, levelLabel } from '@/lib/content';
+import { toFaults, toPositions } from '@/lib/lesson-demo';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/viewer';
-import { Video } from '../../../(public)/learn/[category]/[slug]/video';
+import { PositionList, Video } from '../../../(public)/learn/[category]/[slug]/video';
 import { ReviewForm } from './review-form';
 
 export const metadata: Metadata = { title: 'Review · FitSphere' };
@@ -18,7 +19,7 @@ async function Review({ params }: PageProps<'/review/[id]'>) {
   const supabase = await supabaseServer();
   const { data: item } = await supabase
     .from('content_items')
-    .select('id, title, summary, level, status, video_id, mistakes, safety, supports, author_id, disciplines!inner(name, category_id, categories(name)), content_steps(position, body), content_muscles(is_primary, muscles(name))')
+    .select('id, title, summary, level, status, video_id, video_start, video_end, positions, faults, mistakes, safety, supports, author_id, disciplines!inner(name, category_id, categories(name)), content_steps(position, body), content_muscles(is_primary, muscles(name))')
     .eq('id', id)
     .neq('status', 'draft')
     .maybeSingle();
@@ -27,11 +28,13 @@ async function Review({ params }: PageProps<'/review/[id]'>) {
   const author = (item.author_id && names.get(item.author_id)) || 'the coach';
   const own = item.author_id === viewer.userId;
   const category = item.disciplines.category_id;
+  const positions = toPositions(item.positions);
+  const faults = toFaults(item.faults);
 
   return (
     <div className="grid gap-10 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <article className="flex flex-col gap-6">
-        {item.video_id ? <Video id={item.video_id} title={item.title} /> : <div className="flex aspect-video items-center justify-center bg-mist text-muted">No video linked</div>}
+        {item.video_id ? <Video id={item.video_id} title={item.title} start={item.video_start} end={item.video_end} positions={positions} /> : <div className="flex aspect-video items-center justify-center bg-mist text-muted">No video linked</div>}
         <p className="m-0 text-[14px] font-medium text-muted">
           {item.disciplines.categories.name} · {item.disciplines.name} · {levelLabel(category, item.level)} · by {own ? 'you' : author}
         </p>
@@ -45,6 +48,19 @@ async function Review({ params }: PageProps<'/review/[id]'>) {
             ))}
           </ol>
         </section>
+        {!item.video_id && positions.length ? <PositionList positions={positions} /> : null}
+        {faults.length ? (
+          <section className="flex flex-col gap-2">
+            <h2 className="m-0 text-[20px] font-medium">Do this, not that</h2>
+            <ul className="m-0 flex flex-col gap-2 pl-6">
+              {faults.map((f, i) => (
+                <li key={i}>
+                  Don&apos;t: {f.wrong || '-'} · Do: {f.right || '-'}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
         <section className="flex flex-col gap-2">
           <h2 className="m-0 text-[20px] font-medium">Common mistakes</h2>
           <p className="m-0">{item.mistakes}</p>

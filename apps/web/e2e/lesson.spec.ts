@@ -19,7 +19,7 @@ test.describe('lesson pages', () => {
   test('a gym exercise shows its muscles and the rep range per goal', async ({ page }) => {
     await page.goto('/learn/gym/barbell-bench-press');
     await expect(page.getByRole('heading', { level: 1, name: 'Barbell bench press' })).toBeVisible();
-    await expect(page.getByText('Front shoulders')).toBeVisible();
+    await expect(page.getByRole('img', { name: /Muscles worked: .*Front shoulders/ })).toBeVisible();
     const table = page.getByRole('table');
     await expect(table.getByRole('row', { name: /Build muscle 8-12/ })).toBeVisible();
     await expect(table.getByRole('row')).toHaveCount(4);
@@ -52,6 +52,42 @@ test.describe('lesson pages', () => {
       await expect(page.locator('iframe')).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
     } finally {
       await db.from('content_items').update({ video_id: null }).eq('slug', slug);
+    }
+  });
+
+  test("a lesson with a clip window loops just the movement, with key positions and do/don't pairs", async ({ page }) => {
+    const db = admin();
+    const slug = test.info().project.name === 'phone' ? 'lead-hook' : 'rear-uppercut';
+    const reset = { video_id: null, video_start: null, video_end: null, positions: [], faults: [] };
+    await db
+      .from('content_items')
+      .update({
+        video_id: 'dQw4w9WgXcQ',
+        video_start: 42,
+        video_end: 48,
+        positions: [{ label: 'Load', cue: 'Turn the lead hip in.', at: 43 }, { label: 'Finish', cue: 'Elbow level with the fist.', at: null }],
+        faults: [{ wrong: 'Swinging wide.', right: 'Keep the elbow at 90 degrees.' }],
+      })
+      .eq('slug', slug);
+    try {
+      await page.goto(`/learn/boxing/${slug}`);
+      await expect(page.getByRole('heading', { name: 'Key positions' })).toBeVisible();
+      await expect(page.getByText('Turn the lead hip in.')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Do this, not that' })).toBeVisible();
+      await expect(page.getByText('Keep the elbow at 90 degrees.')).toBeVisible();
+      await expect(page.locator('iframe')).toHaveCount(0);
+      await page.getByRole('button', { name: /Play the movement/ }).click();
+      const src = await page.locator('iframe').getAttribute('src');
+      const url = new URL(src!);
+      expect(url.origin).toBe('https://www.youtube-nocookie.com');
+      expect(url.searchParams.get('start')).toBe('42');
+      expect(url.searchParams.get('end')).toBe('48');
+      expect(url.searchParams.get('mute')).toBe('1');
+      await expect(page.getByRole('button', { name: 'Slow motion' })).toBeVisible();
+      await page.getByRole('button', { name: /^Load/ }).click();
+      await expect(page.getByRole('button', { name: /^Load/ })).toHaveAttribute('aria-pressed', 'true');
+    } finally {
+      await db.from('content_items').update(reset).eq('slug', slug);
     }
   });
 });

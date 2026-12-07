@@ -1,5 +1,6 @@
 // Public pages read as a guest: no session cookies, so the same published rows for everyone.
 import { db } from './db';
+import { toFaults, toPositions } from './lesson-demo';
 
 export const facetKeys = ['discipline', 'level', 'equipment', 'environments', 'drill_type', 'supports'] as const;
 export type FacetKey = (typeof facetKeys)[number];
@@ -120,9 +121,9 @@ export async function lessonBySlug(category: string, slug: string) {
   const { data: item, error } = await supabase
     .from('content_items')
     .select(
-      `id, slug, title, kind, summary, level, duration_min, equipment, supports, video_id, video_broken, mistakes, safety, dose, is_sample, author_id, reviewed_by,
+      `id, slug, title, kind, summary, level, duration_min, equipment, supports, video_id, video_broken, video_start, video_end, positions, faults, mistakes, safety, dose, is_sample, author_id, reviewed_by,
        disciplines!inner(name, category_id, categories(name)),
-       content_steps(position, body), content_muscles(is_primary, muscles(name)),
+       content_steps(position, body), content_muscles(muscle_id, is_primary, muscles(name)),
        out:content_links!content_links_from_id_fkey(kind, sort, to:content_items!content_links_to_id_fkey(${linked}))`,
     )
     .eq('slug', slug)
@@ -154,6 +155,10 @@ export async function lessonBySlug(category: string, slug: string) {
     supports: item.supports,
     videoId: item.video_broken ? null : item.video_id,
     videoBroken: item.video_broken,
+    videoStart: item.video_start,
+    videoEnd: item.video_end,
+    positions: toPositions(item.positions),
+    faults: toFaults(item.faults),
     mistakes: item.mistakes,
     safety: item.safety,
     dose: item.dose as DoseRow[],
@@ -164,6 +169,7 @@ export async function lessonBySlug(category: string, slug: string) {
     reviewer: item.reviewed_by ? (names.get(item.reviewed_by) ?? null) : null,
     steps: [...item.content_steps].sort((a, b) => a.position - b.position).map((s) => s.body),
     muscles: [...item.content_muscles].sort((a, b) => Number(b.is_primary) - Number(a.is_primary)).map((m) => m.muscles.name),
+    muscleMap: [...item.content_muscles].sort((a, b) => Number(b.is_primary) - Number(a.is_primary)).map((m) => ({ id: m.muscle_id, name: m.muscles.name, primary: m.is_primary })),
     prerequisites: out.filter((l) => l.kind === 'prerequisite').flatMap((l) => toLinked(l.to)),
     related: out.filter((l) => l.kind !== 'prerequisite').flatMap((l) => toLinked(l.to)),
     next: incoming.flatMap((l) => toLinked(l.from)),

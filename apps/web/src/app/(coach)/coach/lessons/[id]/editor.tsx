@@ -2,6 +2,7 @@
 
 import { Button, Input } from '@fitsphere/ui';
 import { useActionState, useState } from 'react';
+import { clipError, type Fault, formatClock, parseClock, type Position } from '@/lib/lesson-demo';
 import { readiness, youtubeId } from '@/lib/lesson-draft';
 import { useHydrated } from '@/lib/use-hydrated';
 import { FieldError, TextArea } from '../../../../welcome/fields';
@@ -19,6 +20,10 @@ export type Draft = {
   equipment: string[];
   supports: string[];
   videoId: string | null;
+  videoStart: number | null;
+  videoEnd: number | null;
+  positions: Position[];
+  faults: Fault[];
   mistakes: string;
   safety: string;
   steps: string[];
@@ -39,6 +44,11 @@ export function LessonEditor({ draft, disciplines, muscles, lessons }: { draft: 
   const [safety, setSafety] = useState(draft.safety);
   const [supports, setSupports] = useState(draft.supports.map(label).join(', '));
   const [chosenMuscles, setChosenMuscles] = useState(draft.muscles);
+  const [clipStart, setClipStart] = useState(formatClock(draft.videoStart));
+  const [clipEnd, setClipEnd] = useState(formatClock(draft.videoEnd));
+  const [positions, setPositions] = useState(draft.positions.map((p) => ({ label: p.label, cue: p.cue, at: formatClock(p.at) })));
+  const [faults, setFaults] = useState<Fault[]>(draft.faults);
+  const clipProblem = clipError(parseClock(clipStart), parseClock(clipEnd));
 
   const discipline = disciplines.find((d) => d.id === disciplineId);
   const videoId = video.trim() ? youtubeId(video) : null;
@@ -114,6 +124,23 @@ export function LessonEditor({ draft, disciplines, muscles, lessons }: { draft: 
           ) : null}
         </div>
 
+        {videoId ? (
+          <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+            <legend className="pb-1 text-[15px] font-medium">Loop just the movement (optional)</legend>
+            <p className="m-0 text-[14px] text-muted">Pick 5 to 10 seconds of the video that show the movement cleanly. Athletes see it muted, on a loop. Write times like 0:42.</p>
+            <div className="grid grid-cols-2 gap-4 sm:max-w-[360px]">
+              <Input label="Clip starts at" name="video_start" value={clipStart} onChange={(e) => setClipStart(e.target.value)} placeholder="0:42" inputMode="numeric" />
+              <Input label="Clip ends at" name="video_end" value={clipEnd} onChange={(e) => setClipEnd(e.target.value)} placeholder="0:48" inputMode="numeric" />
+            </div>
+            {fieldError('clip') || clipProblem ? <FieldError id="clip-error">{fieldError('clip') ?? clipProblem ?? ''}</FieldError> : null}
+          </fieldset>
+        ) : (
+          <>
+            <input type="hidden" name="video_start" value="" />
+            <input type="hidden" name="video_end" value="" />
+          </>
+        )}
+
         <TextArea label="Summary" name="summary" defaultValue={draft.summary} rows={2} maxLength={500} />
 
         <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
@@ -144,6 +171,46 @@ export function LessonEditor({ draft, disciplines, muscles, lessons }: { draft: 
           {steps.length < 30 ? (
             <button type="button" onClick={() => setSteps([...steps, ''])} className="min-h-11 self-start text-[15px] font-medium underline underline-offset-4">
               Add step
+            </button>
+          ) : null}
+        </fieldset>
+
+        <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
+          <legend className="pb-1 text-[15px] font-medium">Key positions (optional, up to 4)</legend>
+          <p className="m-0 text-[14px] text-muted">The moments to get right, like Start, Bottom and Finish, with one short cue each. Add the video time to let athletes jump to it.</p>
+          {positions.map((p, i) => (
+            <div key={i} className="grid gap-3 border border-line p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_90px_auto] sm:items-end">
+              <Input label={`Position ${i + 1}`} name="pos_label" value={p.label} maxLength={40} placeholder="Bottom" onChange={(e) => setPositions(positions.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
+              <Input label="Cue" name="pos_cue" value={p.cue} maxLength={200} placeholder="Hips just below the knees, chest up" onChange={(e) => setPositions(positions.map((x, j) => (j === i ? { ...x, cue: e.target.value } : x)))} />
+              <Input label="Video time" name="pos_at" value={p.at} placeholder="0:45" inputMode="numeric" onChange={(e) => setPositions(positions.map((x, j) => (j === i ? { ...x, at: e.target.value } : x)))} />
+              <button type="button" onClick={() => setPositions(positions.filter((_, j) => j !== i))} className="min-h-11 px-2 text-[14px] underline">
+                Remove<span className="sr-only"> position {i + 1}</span>
+              </button>
+            </div>
+          ))}
+          {fieldError('positions') ? <FieldError id="positions-error">{fieldError('positions')}</FieldError> : null}
+          {positions.length < 4 ? (
+            <button type="button" onClick={() => setPositions([...positions, { label: '', cue: '', at: '' }])} className="min-h-11 self-start text-[15px] font-medium underline underline-offset-4">
+              Add key position
+            </button>
+          ) : null}
+        </fieldset>
+
+        <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
+          <legend className="pb-1 text-[15px] font-medium">Do this, not that (optional, up to 6)</legend>
+          <p className="m-0 text-[14px] text-muted">Each pair shows a common fault and its fix side by side.</p>
+          {faults.map((f, i) => (
+            <div key={i} className="grid gap-3 border border-line p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+              <Input label={`Don't ${i + 1}`} name="fault_wrong" value={f.wrong} maxLength={200} placeholder="Knees cave inwards" onChange={(e) => setFaults(faults.map((x, j) => (j === i ? { ...x, wrong: e.target.value } : x)))} />
+              <Input label={`Do ${i + 1}`} name="fault_right" value={f.right} maxLength={200} placeholder="Push the knees out over the toes" onChange={(e) => setFaults(faults.map((x, j) => (j === i ? { ...x, right: e.target.value } : x)))} />
+              <button type="button" onClick={() => setFaults(faults.filter((_, j) => j !== i))} className="min-h-11 px-2 text-[14px] underline">
+                Remove<span className="sr-only"> pair {i + 1}</span>
+              </button>
+            </div>
+          ))}
+          {faults.length < 6 ? (
+            <button type="button" onClick={() => setFaults([...faults, { wrong: '', right: '' }])} className="min-h-11 self-start text-[15px] font-medium underline underline-offset-4">
+              Add do/don&apos;t pair
             </button>
           ) : null}
         </fieldset>
@@ -215,7 +282,7 @@ export function LessonEditor({ draft, disciplines, muscles, lessons }: { draft: 
             </li>
           ))}
         </ul>
-        {state.error && !['title', 'video', 'safety', 'equipment'].includes(state.field ?? '') ? (
+        {state.error && !['title', 'video', 'safety', 'equipment', 'clip', 'positions'].includes(state.field ?? '') ? (
           <p role="alert" className="m-0 text-[14px] font-medium text-danger">
             {state.error}
           </p>
