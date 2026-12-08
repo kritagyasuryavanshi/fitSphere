@@ -3,6 +3,9 @@
 begin;
 select plan(13);
 
+-- Only this test's own lessons compete: the published library cards step aside.
+update public.content_items set status = 'in_review' where status = 'published' and not is_sample;
+
 create temp table d as select di.id from public.disciplines di join public.categories c on c.id = di.category_id where c.is_live order by di.sort limit 1;
 create temp table dark as select di.id from public.disciplines di join public.categories c on c.id = di.category_id where not c.is_live limit 1;
 insert into public.content_items (id, discipline_id, kind, slug, title, summary, mistakes, safety, dose, status, is_sample, published_at) values

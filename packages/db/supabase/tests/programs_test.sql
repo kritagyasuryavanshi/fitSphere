@@ -67,7 +67,8 @@ select throws_ok(format($$ select public.save_program_draft(%L, 'Mine', '', 4, '
 select is((select count(*)::int from public.program_versions where program_id = (select id from ids) and published_at is null), 0, 'another coach cannot see the draft');
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
-select is((select count(*)::int from public.program_versions), 0, 'the public reads no versions; joining goes through invite_info (M3 review)');
+-- FitSphere starter plans are public by design (20270104000000_starter_plans.sql); coach programs never are.
+select is((select count(*)::int from public.program_versions where not public.program_is_starter(program_id)), 0, 'the public reads no versions; joining goes through invite_info (M3 review)');
 
 select * from finish();
 rollback;

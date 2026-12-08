@@ -1,0 +1,522 @@
+{
+ "slug": "boxing-basics",
+ "category": "boxing",
+ "title": "Boxing Basics",
+ "weeks": 4,
+ "summary": "Four weeks from zero, 3 sessions a week, about 30 minutes each. Learn your stance, guard and footwork, then the jab, the cross, simple defence and your first combinations. No bag needed.",
+ "sessions": [
+  {
+   "week": 1,
+   "day": 1,
+   "title": "Stance and guard",
+   "items": [
+    {
+     "item": "boxing-warm-up",
+     "type": "time",
+     "prescription": {
+      "seconds": 360
+     }
+    },
+    {
+     "item": "stance",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 3,
+      "work_s": 60,
+      "rest_s": 30
+     }
+    },
+    {
+     "item": "guard",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 3,
+      "work_s": 60,
+      "rest_s": 30
+     }
+    },
+    {
+     "item": "boxing-cool-down",
+     "type": "time",
+     "prescription": {
+      "seconds": 300
+     }
+    }
+   ]
+  },
+  {
+   "week": 1,
+   "day": 3,
+   "title": "Moving in stance",
+   "items": [
+    {
+     "item": "boxing-warm-up",
+     "type": "time",
+     "prescription": {
+      "seconds": 360
+     }
+    },
+    {
+     "item": "stance",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 2,
+      "work_s": 60,
+      "rest_s": 30
+     }
+    },
+    {
+     "item": "footwork-basics",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 3,
+      "work_s": 90,
+      "rest_s": 30
+     }
+    },
+    {
+     "item": "guard",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 2,
+      "work_s": 60,
+      "rest_s": 30
+     }
+    },
+    {
+     "item": "boxing-cool-down",
+     "type": "time",
+     "prescription": {
+      "seconds": 300
+     }
+    }
+   ]
+  },
+  {
+   "week": 1,
+   "day": 5,
+   "title": "Your first jab",
+   "items": [
+    {
+     "item": "boxing-warm-up",
+     "type": "time",
+     "prescription": {
+      "seconds": 360
+     }
+    },
+    {
+     "item": "footwork-basics",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 3,
+      "work_s": 90,
+      "rest_s": 30
+     }
+    },
+    {
+     "item": "jab",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 3,
+      "work_s": 60,
+      "rest_s": 30
+     }
+    },
+    {
+     "item": "boxing-cool-down",
+     "type": "time",
+     "prescription": {
+      "seconds": 300
+     }
+    }
+   ]
+  },
+  {
+   "week": 2,
+   "day": 1,
+   "title": "Jab and cross",
+   "items": [
+    {
+     "item": "boxing-warm-up",
+     "type": "time",
+     "prescription": {
+      "seconds": 360
+     }
+    },
+    {
+     "item": "jab",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 3,
+      "work_s": 90,
+      "rest_s": 30
+     }
+    },
+    {
+     "item": "cross",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 3,
+      "work_s": 60,
+      "rest_s": 30
+     }
+    },
+    {
+     "item": "boxing-cool-down",
+     "type": "time",
+     "prescription": {
+      "seconds": 300
+     }
+    }
+   ]
+  },
+  {
+   "week": 2,
+   "day": 3,
+   "title": "Rope and the 1-2",
+   "items": [
+    {
+     "item": "boxing-warm-up",
+     "type": "time",
+     "prescription": {
+      "seconds": 360
+     }
+    },
+    {
+     "item": "skipping",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 3,
+      "work_s": 60,
+      "rest_s": 60
+     }
+    },
+    {
+     "item": "one-two",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 3,
+      "work_s": 90,
+      "rest_s": 45
+     }
+    },
+    {
+     "item": "boxing-cool-down",
+     "type": "time",
+     "prescription": {
+      "seconds": 300
+     }
+    }
+   ]
+  },
+  {
+   "week": 2,
+   "day": 5,
+   "title": "Straight punches",
+   "items": [
+    {
+     "item": "boxing-warm-up",
+     "type": "time",
+     "prescription": {
+      "seconds": 360
+     }
+    },
+    {
+     "item": "jab",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 2,
+      "work_s": 90,
+      "rest_s": 30
+     }
+    },
+    {
+     "item": "cross",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 2,
+      "work_s": 90,
+      "rest_s": 30
+     }
+    },
+    {
+     "item": "one-two",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 3,
+      "work_s": 90,
+      "rest_s": 45
+     }
+    },
+    {
+     "item": "boxing-cool-down",
+     "type": "time",
+     "prescription": {
+      "seconds": 300
+     }
+    }
+   ]
+  },
+  {
+   "week": 3,
+   "day": 1,
+   "title": "Slip and parry",
+   "items": [
+    {
+     "item": "boxing-warm-up",
+     "type": "time",
+     "prescription": {
+      "seconds": 360
+     }
+    },
+    {
+     "item": "slip",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 3,
+      "work_s": 60,
+      "rest_s": 30
+     }
+    },
+    {
+     "item": "parry",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 3,
+      "work_s": 60,
+      "rest_s": 30
+     }
+    },
+    {
+     "item": "boxing-cool-down",
+     "type": "time",
+     "prescription": {
+      "seconds": 300
+     }
+    }
+   ]
+  },
+  {
+   "week": 3,
+   "day": 3,
+   "title": "Angles and shadow boxing",
+   "items": [
+    {
+     "item": "boxing-warm-up",
+     "type": "time",
+     "prescription": {
+      "seconds": 360
+     }
+    },
+    {
+     "item": "skipping",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 3,
+      "work_s": 60,
+      "rest_s": 60
+     }
+    },
+    {
+     "item": "pivot",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 3,
+      "work_s": 60,
+      "rest_s": 30
+     }
+    },
+    {
+     "item": "shadow-boxing",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 2,
+      "work_s": 120,
+      "rest_s": 60
+     }
+    },
+    {
+     "item": "boxing-cool-down",
+     "type": "time",
+     "prescription": {
+      "seconds": 300
+     }
+    }
+   ]
+  },
+  {
+   "week": 3,
+   "day": 5,
+   "title": "Defend and counter",
+   "items": [
+    {
+     "item": "boxing-warm-up",
+     "type": "time",
+     "prescription": {
+      "seconds": 360
+     }
+    },
+    {
+     "item": "slip",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 2,
+      "work_s": 90,
+      "rest_s": 30
+     }
+    },
+    {
+     "item": "parry",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 2,
+      "work_s": 90,
+      "rest_s": 30
+     }
+    },
+    {
+     "item": "shadow-boxing",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 3,
+      "work_s": 120,
+      "rest_s": 60
+     }
+    },
+    {
+     "item": "boxing-cool-down",
+     "type": "time",
+     "prescription": {
+      "seconds": 300
+     }
+    }
+   ]
+  },
+  {
+   "week": 4,
+   "day": 1,
+   "title": "The lead hook",
+   "items": [
+    {
+     "item": "boxing-warm-up",
+     "type": "time",
+     "prescription": {
+      "seconds": 360
+     }
+    },
+    {
+     "item": "lead-hook",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 3,
+      "work_s": 60,
+      "rest_s": 30
+     }
+    },
+    {
+     "item": "one-two",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 3,
+      "work_s": 90,
+      "rest_s": 45
+     }
+    },
+    {
+     "item": "boxing-cool-down",
+     "type": "time",
+     "prescription": {
+      "seconds": 300
+     }
+    }
+   ]
+  },
+  {
+   "week": 4,
+   "day": 3,
+   "title": "Hooks on the move",
+   "items": [
+    {
+     "item": "boxing-warm-up",
+     "type": "time",
+     "prescription": {
+      "seconds": 360
+     }
+    },
+    {
+     "item": "skipping",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 3,
+      "work_s": 90,
+      "rest_s": 60
+     }
+    },
+    {
+     "item": "lead-hook",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 2,
+      "work_s": 90,
+      "rest_s": 30
+     }
+    },
+    {
+     "item": "shadow-boxing",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 3,
+      "work_s": 120,
+      "rest_s": 60
+     }
+    },
+    {
+     "item": "boxing-cool-down",
+     "type": "time",
+     "prescription": {
+      "seconds": 300
+     }
+    }
+   ]
+  },
+  {
+   "week": 4,
+   "day": 5,
+   "title": "Put it together",
+   "items": [
+    {
+     "item": "boxing-warm-up",
+     "type": "time",
+     "prescription": {
+      "seconds": 360
+     }
+    },
+    {
+     "item": "one-two",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 3,
+      "work_s": 90,
+      "rest_s": 45
+     }
+    },
+    {
+     "item": "shadow-boxing",
+     "type": "rounds",
+     "prescription": {
+      "rounds": 3,
+      "work_s": 120,
+      "rest_s": 60
+     }
+    },
+    {
+     "item": "boxing-cool-down",
+     "type": "time",
+     "prescription": {
+      "seconds": 300
+     }
+    }
+   ]
+  }
+ ]
+}

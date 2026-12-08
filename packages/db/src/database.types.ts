@@ -2024,6 +2024,9 @@ isOneToOne: false
               "author_id": string,"category_id": string,"duration_min": number,"equipment": (string)[],"is_sample": boolean,"kind": Database["public"]['Enums']["content_kind"],"level": Database["public"]['Enums']["content_level"],"rank": number,"slug": string,"supports": (string)[],"title": string
             }[]
                            },
+"seed_boxing_basics":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "seed_movement_cards":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },

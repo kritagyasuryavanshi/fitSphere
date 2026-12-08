@@ -61,7 +61,7 @@ test.describe('lesson pages', () => {
 
   test("a lesson with a clip window loops just the movement, with key positions and do/don't pairs", async ({ page }) => {
     const db = admin();
-    const slug = test.info().project.name === 'phone' ? 'lead-hook' : 'rear-uppercut';
+    const slug = test.info().project.name === 'phone' ? 'heavy-bag-rhythm' : 'rear-uppercut';
     const reset = { video_id: null, video_start: null, video_end: null, positions: [], faults: [] };
     await db
       .from('content_items')
