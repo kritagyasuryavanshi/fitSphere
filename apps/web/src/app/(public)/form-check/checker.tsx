@@ -301,14 +301,23 @@ function Results({ report, name, cut, show, again }: { report: Exclude<Report, {
                   <span className="tabular-nums">{clock(r.t)}</span>
                 </span>
                 <span className="text-[17px] font-semibold">{r.faults.length ? r.faults.join(', ') : 'Good'}</span>
-                <span className="text-[13px] tabular-nums opacity-80">
-                  {report.joint} {r.angle}° · {r.seconds.toFixed(1)} s
+                <span className="flex flex-col text-[13px] tabular-nums opacity-80">
+                  <span>
+                    {report.joint} {r.angle}°
+                  </span>
+                  <span className="flex flex-wrap gap-x-2">
+                    {report.phaseNames.map((p, i) => (
+                      <span key={p} className="whitespace-nowrap">
+                        {p} {r.phases[i]!.toFixed(1)} s
+                      </span>
+                    ))}
+                  </span>
                 </span>
               </button>
             </li>
           ))}
         </ol>
-        <p className="m-0 text-[14px] text-faint">Tap a rep to see it on your video. The angle is your {report.joint.toLowerCase()} at the deepest point.</p>
+        <p className="m-0 text-[14px] text-faint">Tap a rep to see it on your video. The angle is your {report.joint.toLowerCase()} at the turning point; the seconds are how long each half of the rep took.</p>
       </div>
 
       {faults.length ? (

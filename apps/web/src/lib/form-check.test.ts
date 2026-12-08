@@ -23,12 +23,12 @@ function pose(j: Joints, right: Partial<Joints> = {}): Point[] {
   return p;
 }
 
-/** Frames at 10 per second, moving in a straight line between key poses, 8 frames per leg. */
-function clip(keys: Point[][]): Frame[] {
+/** Frames at 10 per second, moving in a straight line between key poses, `steps` frames (default 8) per leg. */
+function clip(keys: Point[][], steps = 8): Frame[] {
   const frames: Frame[] = [];
   for (let k = 0; k < keys.length - 1; k++)
-    for (let s = 0; s < 8; s++) {
-      const f = s / 8;
+    for (let s = 0; s < steps; s++) {
+      const f = s / steps;
       frames.push({ t: frames.length / 10, pose: keys[k]!.map((a, i) => ({ x: a.x + (keys[k + 1]![i]!.x - a.x) * f, y: a.y + (keys[k + 1]![i]!.y - a.y) * f, visibility: 1 })) });
     }
   frames.push({ t: frames.length / 10, pose: keys.at(-1)! });
@@ -78,10 +78,10 @@ describe('squat', () => {
   });
 
   it('reports rep by rep: which reps were good, which failed and why, with a tip', () => {
-    const r = analyse('squat', clip([stand, deep, stand, deep, stand, shallow, stand]));
+    const r = analyse('squat', clip([stand, deep, stand, deep, stand, shallow, stand], 15));
     if ('error' in r) throw new Error(r.error);
     expect(r.good).toBe(2);
-    expect(r.perRep.map((x) => [x.n, x.faults])).toEqual([[1, []], [2, []], [3, ['Depth']]]);
+    expect(r.perRep.map((x) => [x.n, x.faults])).toEqual([[1, []], [2, []], [3, ['Depth', 'Consistency']]]);
     // Each rep's time points at its bottom, so "Show me" lands on it.
     expect(r.perRep[2]!.t).toBeGreaterThan(r.perRep[1]!.t);
     const depth = r.findings.find((f) => f.text.startsWith('Depth'))!;
@@ -92,8 +92,29 @@ describe('squat', () => {
     expect(r.joint).toBe('Knee');
     expect(r.perRep[0]!.angle).toBe(Math.round(angle(deep[23]!, deep[25]!, deep[27]!)));
     expect(r.perRep[2]!.angle).toBeGreaterThan(r.perRep[0]!.angle);
-    expect(r.perRep[0]!.seconds).toBeGreaterThan(1);
-    expect(r.perRep[0]!.seconds).toBeLessThan(2);
+    // Tempo: each leg of the clip takes 1.5 s, so about 1.5 s down and 1.5 s up.
+    expect(r.phaseNames).toEqual(['Down', 'Up']);
+    for (const p of r.perRep[0]!.phases) expect(p).toBeGreaterThan(1);
+    expect(r.perRep[0]!.phases[0]).toBeLessThan(2);
+  });
+
+  it('flags reps that drop fast, and passes a controlled descent', () => {
+    expect(ok(analyse('squat', clip([stand, deep, stand, deep, stand], 5)), 'tempo')).toBe(false);
+    expect(ok(analyse('squat', clip([stand, deep, stand, deep, stand], 20)), 'tempo')).toBe(true);
+  });
+
+  it('flags depth that varies between reps, and names a last rep as fatigue', () => {
+    const steady = analyse('squat', clip([stand, deep, stand, deep, stand, deep, stand], 15));
+    expect(ok(steady, 'consistency')).toBe(true);
+    const r = analyse('squat', clip([stand, deep, stand, deep, stand, shallow, stand], 15));
+    if ('error' in r) throw new Error(r.error);
+    const c = r.findings.find((f) => f.text.startsWith('Consistency'))!;
+    expect(c.ok).toBe(false);
+    expect(c.reps).toEqual([3]);
+    expect(c.text).toMatch(/last/);
+    expect(c.tip).toMatch(/\w/);
+    // One rep has nothing to compare against.
+    expect(ok(analyse('squat', clip([stand, deep, stand], 15)), 'consistency')).toBeUndefined();
   });
 
   it('flags the chest dropping forward', () => {
@@ -143,6 +164,10 @@ describe('jab', () => {
     expect('error' in r ? r.error : r.reps).toBe(2);
     expect(ok(r, 'extension')).toBe(true);
     expect(ok(r, 'rear hand')).toBe(true);
+  });
+
+  it('judges no tempo, since a jab should snap', () => {
+    expect(ok(analyse('jab', clip([guard, out, guard, out, guard], 3)), 'tempo')).toBeUndefined();
   });
 
   it('flags the rear hand dropping', () => {
