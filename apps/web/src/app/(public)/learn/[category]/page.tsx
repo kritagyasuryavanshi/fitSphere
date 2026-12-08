@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { facetKeys, humanise, itemNoun, type FacetKey, type Filters, legendFor, levelLabel, libraryItems, type LibraryItem, matches, parseFilters, valuesOf } from '@/lib/content';
+import { LessonPicture } from '@/components/lesson-picture';
 import { db } from '@/lib/db';
 import { FilterForm } from './filter-form';
 import { prerequisiteLinks, SkillPath } from './skill-path';
@@ -66,10 +67,8 @@ function Tile({ category, item }: { category: string; item: LibraryItem }) {
   const meta = [levelLabel(category, item.level), item.durationMin ? `${item.durationMin} min` : null, item.authorName].filter(Boolean).join(' · ');
   const tag = category === 'gym' ? item.muscles[0] : item.supports[0] ? humanise(item.supports[0]) : null;
   return (
-    <Link href={`/learn/${category}/${item.slug}`} className="flex flex-col gap-1">
-      <span aria-hidden="true" className="flex aspect-[4/5] w-full items-end bg-ink p-4 font-display text-[32px] uppercase leading-[0.95] text-paper">
-        {item.title}
-      </span>
+    <Link href={`/learn/${category}/${item.slug}`} className="group flex flex-col gap-1">
+      <LessonPicture category={category} item={item} sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 90vw" />
       {tag ? <span className="mt-2.5 text-[13px] font-semibold">{tag}</span> : null}
       <span className={`${tag ? '' : 'mt-2.5 '}text-[13px] font-semibold ${item.isSample ? 'text-warning' : 'text-muted'}`}>{item.isSample ? 'Sample, awaiting a coach' : 'Coach-verified'}</span>
       <span className="text-[16px] font-medium">{item.title}</span>

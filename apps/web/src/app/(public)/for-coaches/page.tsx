@@ -3,16 +3,34 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PhoneShot } from '@/components/phone-shot';
+import { h2, lead } from '@/components/type';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getViewer } from '@/lib/viewer';
 import { ApplyForm } from './apply-form';
 
 export const metadata: Metadata = { title: 'Coach with FitSphere' };
 
+// Real coach screens from e2e/app-shots.spec.ts, labelled as examples.
 const tools = [
-  ['Build', 'Weeks, sessions and exercises from the reviewed library, for boxing, S&C or the gym, or a mix.'],
-  ['Share', 'One invite link per program. You see who joined and can turn the link off.'],
-  ['See', 'Who trained, what they logged, and who needs a word from you.'],
+  {
+    title: 'Build',
+    text: 'Weeks, sessions and exercises from the reviewed library, for boxing, S&C or the gym, or a mix. Rounds, sets and your cue for each drill.',
+    src: '/images/app/coach-builder.jpg',
+    alt: 'The program builder: week 1, day 1, Jab and footwork, with three drills you can edit, move or remove',
+  },
+  {
+    title: 'Share',
+    text: 'One invite link per program. Send it on WhatsApp, see each person who joins, and turn the link off when the group is full.',
+    src: '/images/app/coach-invite.jpg',
+    alt: 'The invite screen: the program link with Copy link and Share on WhatsApp, and the 4 athletes who joined',
+  },
+  {
+    title: 'See',
+    text: 'Who trained, what they logged, and who needs a word from you. Missed sessions and very hard weeks come to the top.',
+    src: '/images/app/coach-roster.jpg',
+    alt: 'The coach screen: 4 active athletes, 41% average adherence, and Ravi flagged for 3 missed sessions',
+  },
 ];
 
 const steps = ['You write the lesson and link your YouTube video.', 'A second coach checks technique and safety.', 'It goes live with your name on it. Nobody approves their own lesson.'];
@@ -71,38 +89,54 @@ export default function ForCoachesPage() {
           </a>
         </div>
       </section>
-      <main className="mx-auto flex max-w-[1440px] flex-col gap-14 px-4 py-14 md:px-10">
-        <div className="grid gap-8 md:grid-cols-3">
-          {tools.map(([title, text]) => (
-            <div key={title} className="flex flex-col gap-2">
-              <h2 className="m-0 text-[22px] font-medium">{title}</h2>
-              <p className="m-0 text-[16px] text-ink-soft">{text}</p>
+      <main>
+        <section aria-label="Coach tools" className="mx-auto flex w-full max-w-[1440px] flex-col gap-16 px-4 py-16 md:gap-24 md:px-10 md:py-24">
+          {tools.map((t, i) => (
+            <div key={t.title} className="grid items-center gap-8 md:grid-cols-2 md:gap-16">
+              <div className={`flex flex-col gap-4 ${i % 2 ? 'md:order-2' : ''}`}>
+                <h2 className={h2}>{t.title}</h2>
+                <p className={`${lead} text-ink-soft`}>{t.text}</p>
+              </div>
+              <div className="flex justify-center bg-mist px-6 pt-10 md:pt-14">
+                <PhoneShot src={t.src} alt={t.alt} className="-mb-1 w-[240px] rounded-b-none border-b-0 md:w-[300px]" />
+              </div>
             </div>
           ))}
-        </div>
-        <section aria-labelledby="rules" className="flex flex-col gap-4">
-          <h2 id="rules" className="m-0 text-[22px] font-medium">
-            How lessons go live
-          </h2>
-          <ol className="m-0 flex list-none flex-col gap-3 p-0">
-            {steps.map((step, i) => (
-              <li key={step} className="flex items-start gap-3 text-[16px]">
-                <span className="flex size-7 flex-none items-center justify-center rounded-full bg-ink text-[14px] font-semibold text-paper">{i + 1}</span>
-                {step}
-              </li>
-            ))}
-          </ol>
+          <p className="m-0 text-[14px] text-muted">Example screens with sample data.</p>
         </section>
-        <section id="apply" aria-labelledby="applyh" className="grid gap-8 md:grid-cols-[1fr_2fr]">
-          <div className="flex flex-col gap-3">
-            <h2 id="applyh" className="m-0 font-display text-[40px] font-normal uppercase leading-[0.95]">
-              Apply
+
+        <section aria-labelledby="rules" className="bg-ink text-paper">
+          <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-10 px-4 py-16 md:px-10">
+            <h2 id="rules" className={h2}>
+              How lessons go live
             </h2>
-            <p className="m-0 text-[16px] text-ink-soft">We are starting with a few founding coaches in boxing, S&amp;C and the gym. Tell us how you coach today.</p>
+            <ol className="m-0 grid list-none gap-8 p-0 md:grid-cols-3">
+              {steps.map((step, i) => (
+                <li key={step} className="flex flex-col gap-3 border-t border-ink-soft pt-5">
+                  <span aria-hidden="true" className="font-display text-[72px] leading-[0.85] text-volt">
+                    {i + 1}
+                  </span>
+                  <span className="text-[18px] leading-[1.5]">{step}</span>
+                </li>
+              ))}
+            </ol>
           </div>
-          <Suspense fallback={null}>
-            <Apply />
-          </Suspense>
+        </section>
+
+        <section id="apply" aria-labelledby="applyh" className="bg-volt">
+          <div className="mx-auto grid w-full max-w-[1440px] gap-8 px-4 py-16 md:grid-cols-[1fr_2fr] md:px-10">
+            <div className="flex flex-col gap-3">
+              <h2 id="applyh" className={h2}>
+                Apply
+              </h2>
+              <p className="m-0 text-[16px] text-ink">We are starting with a few founding coaches in boxing, S&amp;C and the gym. Tell us how you coach today.</p>
+            </div>
+            <div className="bg-paper p-6 md:p-8">
+              <Suspense fallback={null}>
+                <Apply />
+              </Suspense>
+            </div>
+          </div>
         </section>
       </main>
     </>

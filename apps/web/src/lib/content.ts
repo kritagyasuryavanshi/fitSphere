@@ -68,6 +68,9 @@ export type LibraryItem = Facetable & {
   isSample: boolean;
   authorName: string | null;
   muscles: string[];
+  /** The same muscles by id, for the tile's muscle map. */
+  worked: { id: string; name: string; primary: boolean }[];
+  videoId: string | null;
 };
 
 /** Published items of one category, in discipline order. RLS returns only published rows to the public. */
@@ -76,7 +79,7 @@ export async function libraryItems(category: string): Promise<LibraryItem[]> {
   // shortcut: loads the whole category and filters in memory; move filters into SQL past a few hundred items per category.
   const { data, error } = await supabase
     .from('content_items')
-    .select('slug, title, kind, level, duration_min, equipment, environments, drill_type, supports, is_sample, author_id, disciplines!inner(slug, sort, category_id), content_muscles(muscle_id, is_primary, muscles(name))')
+    .select('slug, title, kind, level, duration_min, equipment, environments, drill_type, supports, is_sample, author_id, video_id, video_broken, disciplines!inner(slug, sort, category_id), content_muscles(muscle_id, is_primary, muscles(name))')
     .eq('status', 'published')
     .eq('disciplines.category_id', category)
     .order('title');
@@ -98,6 +101,8 @@ export async function libraryItems(category: string): Promise<LibraryItem[]> {
       isSample: d.is_sample,
       authorName: d.author_id ? (names.get(d.author_id) ?? null) : null,
       muscles: d.content_muscles.sort((x, y) => Number(y.is_primary) - Number(x.is_primary)).map((m) => m.muscles.name),
+      worked: d.content_muscles.map((m) => ({ id: m.muscle_id, name: m.muscles.name, primary: m.is_primary })),
+      videoId: d.video_broken ? null : d.video_id,
     }));
 }
 
