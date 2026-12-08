@@ -13,6 +13,7 @@ const publicLinks: NavItem[] = [
   { href: '/learn', label: 'Learn' },
   { href: '/exercises', label: 'Exercises' },
   { href: '/form-check', label: 'Form check' },
+  { href: '/start', label: 'Start free' },
   { href: '/programs', label: 'Programs' },
   { href: '/coaches', label: 'Coaches' },
   { href: '/for-coaches', label: 'For coaches' },

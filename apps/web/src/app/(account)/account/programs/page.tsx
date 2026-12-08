@@ -40,7 +40,7 @@ async function Programs({ searchParams }: PageProps<'/account/programs'>) {
               <li key={p.enrollment_id} className="flex flex-col gap-3 border border-line p-5">
                 <h2 className="m-0 font-display text-[28px] font-normal uppercase leading-none">{p.title}</h2>
                 <p className="m-0 text-[15px] text-muted">
-                  {p.coach_name || 'Coach'} · {where} · joined {day.format(new Date(p.joined_at))}
+                  {p.coach_name || 'FitSphere plan'} · {where} · joined {day.format(new Date(p.joined_at))}
                 </p>
                 <div className="flex flex-wrap gap-5">
                   <Link href="/today" className="inline-flex min-h-11 items-center text-[15px] font-medium underline underline-offset-4">

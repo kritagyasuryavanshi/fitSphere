@@ -46,14 +46,16 @@ async function Done({ params, searchParams }: PageProps<'/session/[id]/done'>) {
 
   // The plan, for skipped drills and planned rounds. Published sessions stay readable after the athlete leaves.
   const gym = log.category_id === 'gym';
-  const [items, session, programs, muscles] = await Promise.all([
+  const [items, session, programs, starter, muscles] = await Promise.all([
     supabase.from('session_items').select('position, type, item_id, prescription, content_items(title)').eq('session_id', id).order('position'),
     supabase.from('program_sessions').select('week, version_id, program_versions(title)').eq('id', id).maybeSingle(),
     supabase.rpc('my_programs'),
+    // A FitSphere starter plan has no coach, so nobody else sees the log.
+    log.program_id ? supabase.rpc('program_is_starter', { program: log.program_id }) : Promise.resolve({ data: false, error: null }),
     // Hard sets per primary muscle in this workout (rules in docs/plans/m3-metrics.md).
     gym ? supabase.rpc('hard_sets_per_muscle', { athlete: viewer.userId, from_date: date, to_date: date, log: log.id }) : Promise.resolve({ data: [], error: null }),
   ]);
-  for (const r of [items, session, programs, muscles]) if (r.error) throw r.error;
+  for (const r of [items, session, programs, starter, muscles]) if (r.error) throw r.error;
   const hardSets = log.item_logs.flatMap((l) => l.set_logs).filter(isHardSet).length;
   const mostSets = Math.max(1, ...muscles.data!.map((m) => m.sets));
   const coach = programs.data!.find((p) => p.program_id === log.program_id)?.coach_name || 'your coach';
@@ -211,11 +213,13 @@ async function Done({ params, searchParams }: PageProps<'/session/[id]/done'>) {
               <p className="m-0 text-[13px] text-muted">A hard set is at least one rep at effort 7 or more, counted for the exercise&rsquo;s main muscle.</p>
             </section>
           ) : null}
-          <p className="m-0 text-[14px] text-muted">Self-reported. {coach === 'your coach' ? 'Your coach sees' : `${coach} sees`} this log and your note.</p>
+          <p className="m-0 text-[14px] text-muted">
+            Self-reported. {starter.data ? 'Only you see' : coach === 'your coach' ? 'Your coach sees' : `${coach} sees`} this log and your note.
+          </p>
         </section>
 
         <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-5 border border-line p-5">
-          <NoteForm session={id} date={date} coach={coach} initial={log.note} />
+          <NoteForm session={id} date={date} coach={starter.data ? null : coach} initial={log.note} />
           <div className="flex flex-wrap gap-3 border-t border-line pt-5">
             <Link href="/today" className={buttonClass()}>
               Back to Today

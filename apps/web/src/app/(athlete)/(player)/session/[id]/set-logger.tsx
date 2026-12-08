@@ -59,7 +59,7 @@ export function SetLogger({
   drill: PlayerDrill;
   initial: SetRow[];
   last: LastTime | null;
-  coach: string;
+  coach: string | null;
   session: string;
   date: string;
   nextLabel: (allDone: boolean) => string;
@@ -295,7 +295,7 @@ export function SetLogger({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-        <p className="m-0 text-[14px] text-muted">Self-reported · {coach} sees this log</p>
+        <p className="m-0 text-[14px] text-muted">Self-reported · {coach ? `${coach} sees this log` : 'Only you see this log'}</p>
         <Button variant={allDone ? 'ink' : 'light'} onClick={onNext} disabled={!hydrated || pending || finishing}>
           {finishing ? 'Finishing…' : nextLabel(allDone)}
         </Button>
