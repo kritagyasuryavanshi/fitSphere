@@ -3,6 +3,8 @@ begin;
 select plan(36);
 
 -- Start from an empty library; the sample seed (M2-02) is rolled back with the test.
+-- Starter plans point at lessons (20270105000000_boxing_basics.sql), so they go first.
+delete from public.programs where kind = 'starter';
 delete from public.content_items;
 
 insert into auth.users (id, email, email_confirmed_at) values

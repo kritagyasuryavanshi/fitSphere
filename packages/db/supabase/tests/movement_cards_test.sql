@@ -5,6 +5,8 @@ select plan(19);
 
 create temp table cards as select unnest(array['stance', 'guard', 'jab', 'cross', 'slip']) slug;
 grant select on cards to public;
+-- Later migrations publish the cards (20270105000000_boxing_basics.sql). Put them back in review, as M1 left them.
+update public.content_items set status = 'in_review', published_at = null where slug in ('stance', 'guard', 'jab', 'cross', 'slip');
 
 -- The new tables follow the content tables: RLS on, nobody writes directly.
 select ok((select bool_and(relrowsecurity) from pg_class where oid in ('public.content_notes'::regclass, 'public.content_faults'::regclass)), 'RLS is on for notes and faults');
@@ -41,8 +43,8 @@ select is((select count(*) from public.content_faults) || '|' || (select count(*
 -- In review: hidden from visitors and from the AI guide.
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
-select is_empty($$ select 1 from public.content_faults $$, 'a visitor sees no faults of a card in review');
-select is_empty($$ select 1 from public.content_notes $$, 'nor its notes');
+select is_empty($$ select 1 from public.content_faults f join public.content_items i on i.id = f.item_id where i.slug in ('stance', 'guard', 'jab', 'cross', 'slip') $$, 'a visitor sees no faults of a card in review');
+select is_empty($$ select 1 from public.content_notes n join public.content_items i on i.id = n.item_id where i.slug in ('stance', 'guard', 'jab', 'cross', 'slip') $$, 'nor its notes');
 reset role;
 set local role service_role;
 select is((select count(*)::int from public.retrieve_for_ai('How do I stop my elbows flaring in my guard?') r join cards c using (slug)), 0, 'the AI guide cannot use a card in review');

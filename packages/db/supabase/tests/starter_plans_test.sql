@@ -19,7 +19,7 @@ insert into public.athlete_basics (user_id, days_per_week, injury_notes) values
 insert into public.athlete_prefs (user_id, category_id, answers) values
   ('c0000000-0000-0000-0000-0000000000c2', 'boxing', '{}'), ('d0000000-0000-0000-0000-0000000000d2', 'boxing', '{}');
 
--- The guard card is approved; the lead hook is still a sample.
+-- The guard card is approved; the rear uppercut is still a sample.
 update public.content_items set status = 'published', published_at = now() where slug = 'guard';
 
 -- Two starter plans: one uses only reviewed lessons, the other a sample. Starter plans have no coach.
@@ -34,7 +34,7 @@ insert into public.program_sessions (id, version_id, week, day, position, title)
   ('52000000-0000-0000-0000-000000000002', '51000000-0000-0000-0000-000000000002', 1, 1, 1, 'Hook');
 insert into public.session_items (session_id, position, item_id, type, prescription) values
   ('52000000-0000-0000-0000-000000000001', 1, (select id from public.content_items where slug = 'guard'), 'rounds', '{"rounds": 2, "work_s": 60, "rest_s": 30}'),
-  ('52000000-0000-0000-0000-000000000002', 1, (select id from public.content_items where slug = 'lead-hook'), 'rounds', '{"rounds": 2, "work_s": 60, "rest_s": 30}');
+  ('52000000-0000-0000-0000-000000000002', 1, (select id from public.content_items where slug = 'rear-uppercut'), 'rounds', '{"rounds": 2, "work_s": 60, "rest_s": 30}');
 
 select throws_ok($$ insert into public.programs (kind, slug, coach_id, category_id, title) values ('starter', 'x-test', 'a0000000-0000-0000-0000-0000000000a2', 'boxing', 'X') $$,
   '23514', null, 'a starter plan can never have a coach');

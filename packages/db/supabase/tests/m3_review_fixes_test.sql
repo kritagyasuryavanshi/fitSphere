@@ -71,12 +71,14 @@ select is((select scheduled from public.adherence('c7000000-0000-0000-0000-00000
 
 -- Neha is in neither program, and a guest is not signed in.
 select set_config('request.jwt.claims', '{"sub":"d7000000-0000-0000-0000-0000000000d1","role":"authenticated"}', true);
-select is((select count(*)::int from public.program_versions), 0, 'someone outside the programs reads no versions');
-select is((select count(*)::int from public.program_sessions) + (select count(*)::int from public.session_items), 0, 'nor their sessions and drills');
+-- FitSphere starter plans are public by design (20270104000000_starter_plans.sql); coach programs never are.
+select is((select count(*)::int from public.program_versions where not public.program_is_starter(program_id)), 0, 'someone outside the programs reads no versions');
+select is((select count(*)::int from public.program_sessions s join public.program_versions v on v.id = s.version_id where not public.program_is_starter(v.program_id))
+  + (select count(*)::int from public.session_items i join public.program_sessions s on s.id = i.session_id join public.program_versions v on v.id = s.version_id where not public.program_is_starter(v.program_id)), 0, 'nor their sessions and drills');
 select is((select count(*)::int from public.invite_info((select v from ids where name = 'c2'))), 1, 'but the invite link still shows the program');
 reset role;
 set local role anon;
-select is((select count(*)::int from public.program_versions), 0, 'a guest reads no versions');
+select is((select count(*)::int from public.program_versions where not public.program_is_starter(program_id)), 0, 'a guest reads no versions');
 
 select * from finish();
 rollback;
