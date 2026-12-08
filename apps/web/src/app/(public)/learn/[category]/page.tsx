@@ -70,7 +70,8 @@ function Tile({ category, item }: { category: string; item: LibraryItem }) {
     <Link href={`/learn/${category}/${item.slug}`} className="group flex flex-col gap-1">
       <LessonPicture category={category} item={item} sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 90vw" />
       {tag ? <span className="mt-2.5 text-[13px] font-semibold">{tag}</span> : null}
-      <span className={`${tag ? '' : 'mt-2.5 '}text-[13px] font-semibold ${item.isSample ? 'text-warning' : 'text-muted'}`}>{item.isSample ? 'Sample, awaiting a coach' : 'Coach-verified'}</span>
+      {/* Samples are named once, above the grid; a tile says only what a coach verified. */}
+      {item.isSample ? null : <span className={`${tag ? '' : 'mt-2.5 '}text-[13px] font-semibold text-muted`}>Coach-verified</span>}
       <span className="text-[16px] font-medium">{item.title}</span>
       <span className="text-[15px] text-muted">{meta}</span>
     </Link>
@@ -117,6 +118,12 @@ async function Library({ params, searchParams }: PageProps<'/learn/[category]'>)
           {shown.length} {noun} shown{coaches ? ` · ${coaches} ${coaches === 1 ? 'coach' : 'coaches'}` : ''}
         </p>
       </div>
+      {shown.some((i) => i.isSample) ? (
+        <p className="mt-4 mb-0 flex flex-wrap items-center gap-2 text-[14px] text-muted">
+          <Tag variant="warning">Sample, awaiting a coach</Tag>
+          {shown.every((i) => i.isSample) ? `All ${shown.length} ${noun} here are` : 'Tiles without “Coach-verified” are'} placeholders until a coach replaces them. The AI guide never cites them.
+        </p>
+      ) : null}
 
       {/* Rendered with the page, so the list below never moves when the path arrives (M6-05). */}
       <SkillPath category={category} categoryName={found.current.name} items={items} links={links} />
@@ -165,14 +172,6 @@ async function Library({ params, searchParams }: PageProps<'/learn/[category]'>)
               </Link>
             </div>
           )}
-          {shown.some((i) => i.isSample) ? (
-            <p className="mt-10 text-[14px] text-muted">
-              <Tag variant="warning" className="mr-2">
-                Sample
-              </Tag>
-              Sample items are placeholders until a coach replaces them. The AI guide never cites them.
-            </p>
-          ) : null}
         </section>
       </div>
     </main>

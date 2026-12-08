@@ -5,16 +5,23 @@ import type { LibraryItem } from '@/lib/content';
 // A library tile's picture, best first: the lesson's own YouTube frame, then the muscles it works,
 // then a sport photo. Decorative: the tile names the lesson in text beside it.
 const photos: Record<string, string[]> = {
-  boxing: ['/images/heavybag.jpg', '/images/gloves-black.jpg', '/images/gloves-red.jpg', '/images/coach-ring.jpg'],
+  // gloves-black is left out: it is too dark to read as a small tile.
+  boxing: ['/images/heavybag.jpg', '/images/gloves-red.jpg', '/images/coach-ring.jpg'],
 };
 const fallback = ['/images/squat-bw.jpg'];
 
 /** Picks the same photo for a slug every time, so tiles do not reshuffle between visits. */
 export function photoFor(category: string, slug: string) {
   const list = photos[category] ?? fallback;
-  const n = [...slug].reduce((sum, c) => sum + c.charCodeAt(0), 0);
-  return list[n % list.length]!;
+  return list[hash(slug) % list.length]!;
 }
+
+function hash(slug: string) {
+  return [...slug].reduce((sum, c) => sum + c.charCodeAt(0), 0);
+}
+
+// Each tile frames its photo differently, so repeats of one photo do not look like copies.
+const crops = ['object-[20%_30%]', 'object-[80%_40%]', 'object-[50%_80%]', 'object-[35%_60%]', 'object-[65%_20%]'];
 
 export function LessonPicture({ category, item, sizes }: { category: string; item: Pick<LibraryItem, 'slug' | 'videoId' | 'worked'>; sizes: string }) {
   const frame = 'relative block aspect-[4/3] w-full overflow-hidden';
@@ -35,7 +42,9 @@ export function LessonPicture({ category, item, sizes }: { category: string; ite
     );
   return (
     <span className={`${frame} bg-ink`}>
-      <Image src={photoFor(category, item.slug)} alt="" fill sizes={sizes} className={`object-cover grayscale contrast-125 ${zoom}`} />
+      <span className={`absolute inset-0 ${zoom}`}>
+        <Image src={photoFor(category, item.slug)} alt="" fill sizes={sizes} className={`scale-[1.6] object-cover grayscale ${crops[hash(item.slug) % crops.length]}`} />
+      </span>
       <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-ink/70 to-transparent" />
     </span>
   );

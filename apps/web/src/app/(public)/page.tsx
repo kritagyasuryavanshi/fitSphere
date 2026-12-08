@@ -9,6 +9,7 @@ import { SportPaths } from '@/components/sport-paths';
 import { h2, lead } from '@/components/type';
 import { humanise, libraryItems, type LibraryItem } from '@/lib/content';
 import { db } from '@/lib/db';
+import { onePerMuscle } from '@/lib/variety';
 
 // C-Landing (M6-01). Every lesson, coach and count comes from the database: nothing is invented. A section with
 // nothing to show is left out. Ask AI and hiring are closed in the beta (M6-10), so the page does not offer them.
@@ -71,11 +72,11 @@ async function Sections() {
   const loaded: Record<string, number> = { boxing: boxing.length, sc: sc.length, gym: gym.length };
   // A sport added later gets its real count too.
   const counts = Object.fromEntries(await Promise.all(live.map(async (c) => [c.id, loaded[c.id] ?? (await libraryItems(c.id)).length] as const)));
-  const starters = [...boxing.slice(0, 4).map((item) => ({ category: 'boxing', item })), ...gym.slice(0, 4).map((item) => ({ category: 'gym', item }))];
+  const starters = [...boxing.slice(0, 4).map((item) => ({ category: 'boxing', item })), ...onePerMuscle(gym, 4).map((item) => ({ category: 'gym', item }))];
   const samples = starters.some((s) => s.item.isSample);
   return (
     <>
-      <section aria-labelledby="paths" className={`${wrap} flex flex-col gap-6 py-16`}>
+      <section aria-labelledby="paths" className={`${wrap} flex flex-col gap-6 py-12 md:py-16`}>
         <h2 id="paths" className={h2}>
           Pick your path
         </h2>
@@ -86,7 +87,7 @@ async function Sections() {
       </section>
 
       {starters.length ? (
-        <section aria-labelledby="starters" className={`${wrap} flex flex-col gap-6 pb-16`}>
+        <section aria-labelledby="starters" className={`${wrap} flex flex-col gap-6 pb-12 md:pb-16`}>
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
             <h2 id="starters" className={h2}>
               Start with the basics
@@ -111,7 +112,7 @@ async function Sections() {
 
       {sc.length ? (
         <section aria-labelledby="strength" className="bg-ink text-paper">
-          <div className={`${wrap} grid gap-8 py-16 md:grid-cols-2`}>
+          <div className={`${wrap} grid gap-8 py-12 md:py-16 md:grid-cols-2`}>
             <div className="relative hidden min-h-[320px] overflow-hidden md:block">
               <Image src="/images/squat-bw.jpg" alt="An athlete holding a deep barbell squat" fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
             </div>
@@ -142,7 +143,7 @@ async function Sections() {
       ) : null}
 
       {liveCoaches.length ? (
-        <section aria-labelledby="coaches" className={`${wrap} flex flex-col gap-6 py-16`}>
+        <section aria-labelledby="coaches" className={`${wrap} flex flex-col gap-6 py-12 md:py-16`}>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 id="coaches" className={h2}>
               Built with real coaches.
@@ -172,7 +173,7 @@ async function Sections() {
 function ForCoaches() {
   return (
     <section aria-labelledby="forcoaches" className="overflow-hidden bg-volt">
-      <div className={`${wrap} grid items-center gap-10 pt-16 md:grid-cols-[1fr_auto] md:gap-16 md:py-16`}>
+      <div className={`${wrap} grid items-center gap-10 pt-12 md:grid-cols-[1fr_auto] md:gap-16 md:py-16`}>
         <div className="flex flex-col gap-5">
           <h2 id="forcoaches" className={h2}>
             Coach? See who trained.
@@ -213,7 +214,7 @@ export default function Home({ searchParams }: PageProps<'/'>) {
       </section>
 
       <section aria-labelledby="app" className="bg-mist">
-        <div className={`${wrap} flex flex-col gap-10 py-16`}>
+        <div className={`${wrap} flex flex-col gap-8 py-12 md:gap-10 md:py-16`}>
           <div className="flex flex-col gap-4">
             <h2 id="app" className={h2}>
               Your training, one app.
