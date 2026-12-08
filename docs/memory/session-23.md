@@ -19,6 +19,9 @@ Follows [[session-22]]. Touched: [[decision-redesign-home]], [[design-system]], 
 
 - Codex review (owner asked, gpt-6-luna, diff piped on stdin because the Windows sandbox blocks its git): 2 medium findings. Muscle ids vs map keys: rejected, the ids are slugs that match. The shots script had no local-only guard: fixed.
 
+- PR #99 merged (owner: "merge and put it live after testing"): one sample note per library page; boxing photos without the near-black one, no contrast filter, varied crops; tighter phone padding. The owner said a newcomer must learn everything from home, so no section was cut and the 3,500 px goal was dropped. Live check passed at 1440 and 390: phone home 4,149 px, no page errors.
+- The live check showed the home gym tiles as chest, chest, back, back (one per main muscle). PR #100 picks one per body part (`onePerGroup` in `lib/variety.ts`).
+
 ## Bugs and errors
 - A dev server started by hand lacks `E2E_AUTH_CONFIRM`, and Playwright reuses it, so sign-in specs fail. Let Playwright start the server.
 - `codex exec` and `codex review` cannot run `git` here (read-only sandbox blocks CreateProcess). Pipe the diff in with `codex exec -s read-only -`.
