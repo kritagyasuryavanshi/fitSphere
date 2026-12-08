@@ -6,6 +6,9 @@ import { admin, coachWithProgram, createUser, signInWithEmail } from './helpers'
 //   SHOTS=1 npx playwright test app-shots --project=phone
 // It writes JPEGs to public/images/app/. The pages label them "Example screen with sample data".
 test.skip(!process.env.SHOTS, 'Set SHOTS=1 to retake the marketing screenshots.');
+// It writes users and logs with the service key, so it refuses any database but the local one.
+const dbHost = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://invalid').hostname;
+if (process.env.SHOTS && !['127.0.0.1', 'localhost'].includes(dbHost)) throw new Error(`app-shots runs only against the local database, not ${dbHost}`);
 test.use({ deviceScaleFactor: 2, timezoneId: 'Asia/Kolkata' });
 
 const india = (offsetDays = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(Date.now() + offsetDays * 86_400_000));

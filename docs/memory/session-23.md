@@ -17,8 +17,11 @@ Follows [[session-22]]. Touched: [[decision-redesign-home]], [[design-system]], 
 - Phone home height: about 4,400 px in production (was 5,943); the 3,500 px goal was not met without cutting content.
 - `npm run verify` passes; the smoke, links, a11y, coach-applications, library and lesson e2e specs pass (60).
 
+- Codex review (owner asked, gpt-6-luna, diff piped on stdin because the Windows sandbox blocks its git): 2 medium findings. Muscle ids vs map keys: rejected, the ids are slugs that match. The shots script had no local-only guard: fixed.
+
 ## Bugs and errors
 - A dev server started by hand lacks `E2E_AUTH_CONFIRM`, and Playwright reuses it, so sign-in specs fail. Let Playwright start the server.
+- `codex exec` and `codex review` cannot run `git` here (read-only sandbox blocks CreateProcess). Pipe the diff in with `codex exec -s read-only -`.
 - A swipe row without links fails axe `scrollable-region-focusable`; give it `tabIndex={0}` and a label.
 
 ## Next
