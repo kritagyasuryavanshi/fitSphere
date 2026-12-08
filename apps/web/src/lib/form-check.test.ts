@@ -77,6 +77,19 @@ describe('squat', () => {
     expect(ok(r, 'depth')).toBe(false);
   });
 
+  it('reports rep by rep: which reps were good, which failed and why, with a tip', () => {
+    const r = analyse('squat', clip([stand, deep, stand, deep, stand, shallow, stand]));
+    if ('error' in r) throw new Error(r.error);
+    expect(r.good).toBe(2);
+    expect(r.perRep.map((x) => [x.n, x.faults])).toEqual([[1, []], [2, []], [3, ['Depth']]]);
+    // Each rep's time points at its bottom, so "Show me" lands on it.
+    expect(r.perRep[2]!.t).toBeGreaterThan(r.perRep[1]!.t);
+    const depth = r.findings.find((f) => f.text.startsWith('Depth'))!;
+    expect(depth.reps).toEqual([3]);
+    expect(depth.tip).toMatch(/\w/);
+    expect(r.findings.filter((f) => f.ok).every((f) => f.tip === undefined)).toBe(true);
+  });
+
   it('flags the chest dropping forward', () => {
     expect(ok(analyse('squat', clip([stand, leaning, stand])), 'chest')).toBe(false);
   });

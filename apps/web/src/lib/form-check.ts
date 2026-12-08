@@ -5,8 +5,19 @@
 export type Point = { x: number; y: number; visibility?: number };
 export type Frame = { t: number; pose: Point[] | null };
 export type Movement = 'squat' | 'deadlift' | 'push-up' | 'overhead-press' | 'lunge' | 'jab';
-export type Finding = { ok: boolean; text: string; /** Seconds into the video, for "Show me". */ t?: number };
-export type Report = { reps: number; findings: Finding[] } | { error: string };
+export type Finding = {
+  ok: boolean;
+  text: string;
+  /** Seconds into the video, for "Show me". */
+  t?: number;
+  /** The bad reps, numbered from 1. */
+  reps?: number[];
+  /** How to improve, for a fault only. */
+  tip?: string;
+};
+/** One rep: its number, the time of its deepest point, and the names of its faults ("Depth"). */
+export type RepResult = { n: number; t: number; faults: string[] };
+export type Report = { reps: number; good: number; perRep: RepResult[]; findings: Finding[] } | { error: string };
 
 // Every movement is filmed side on: it shows depth, lockout and body line, and a jab crosses the picture.
 export const movements: { id: Movement; name: string; slugs: string[] }[] = [
@@ -47,7 +58,7 @@ const hip = (s: Side) => angle(s.S, s.H, s.K);
 const elbow = (s: Side) => angle(s.S, s.E, s.W);
 
 /** at/body/v: the rep's extreme frame. start: the last frame before the rep left the rest zone. */
-type Rep = { at: Frame; body: Body; v: number; start: Body; frames: { t: number; body: Body }[] };
+type Rep = { n: number; at: Frame; body: Body; v: number; start: Body; frames: { t: number; body: Body }[] };
 
 type Spec = {
   need: Key[];
@@ -61,11 +72,11 @@ type Spec = {
 };
 
 /** One finding over all reps: ok when no rep is bad; otherwise names how many and points at the first bad one. */
-function rule(reps: Rep[], bad: (r: Rep) => boolean, okText: string, badText: (count: string, first: Rep) => string): Finding {
+function rule(reps: Rep[], bad: (r: Rep) => boolean, okText: string, badText: (count: string, first: Rep) => string, tip: string): Finding {
   const worse = reps.filter(bad);
   if (!worse.length) return { ok: true, text: okText };
   const n = reps.length === 1 ? 'The rep' : worse.length === reps.length ? `All ${reps.length} reps` : `${worse.length} of ${reps.length} reps`;
-  return { ok: false, text: badText(n, worse[0]!), t: worse[0]!.at.t };
+  return { ok: false, text: badText(n, worse[0]!), t: worse[0]!.at.t, reps: worse.map((r) => r.n), tip };
 }
 
 /** Front view when the shoulders sit well apart in the picture. */
@@ -81,8 +92,8 @@ const specs: Record<Movement, Spec> = {
     extreme: 'min',
     rules: (reps) => {
       const out = [
-        rule(reps, (r) => r.body.near.H.y < r.body.near.K.y - 0.03 && r.v > 90, 'Depth: every rep reached knee height.', (n) => `Depth: ${n} stopped short. Sit until your hip crease reaches knee height.`),
-        rule(reps, (r) => lean(r.body.near) > 55, 'Chest: you stayed tall at the bottom.', (n) => `Chest: ${n} tipped forward at the bottom. Brace, and push your knees out to stay upright.`),
+        rule(reps, (r) => r.body.near.H.y < r.body.near.K.y - 0.03 && r.v > 90, 'Depth: every rep reached knee height.', (n) => `Depth: ${n} stopped short. Sit until your hip crease reaches knee height.`, 'Squat down to a low box or chair and touch it lightly on each rep. Lower the box over the weeks. If your heels lift, raise them on a small plate while your ankles loosen up.'),
+        rule(reps, (r) => lean(r.body.near) > 55, 'Chest: you stayed tall at the bottom.', (n) => `Chest: ${n} tipped forward at the bottom. Brace, and push your knees out to stay upright.`, 'Hold a light weight against your chest, as in a goblet squat: it pulls you upright. Pause 2 seconds at the bottom with your chest up.'),
       ];
       if (reps.some((r) => facing(r.body)))
         out.push(
@@ -91,6 +102,7 @@ const specs: Record<Movement, Spec> = {
             (r) => Math.abs(r.body.near.K.x - r.body.far.K.x) < 0.8 * Math.abs(r.body.near.A.x - r.body.far.A.x),
             'Knees: they tracked over your feet.',
             (n) => `Knees: in ${n.toLowerCase()} they caved in at the bottom. Push them out over your toes.`,
+            'Loop a light band just above your knees and press out against it on every rep. Turn your toes out a little.',
           ),
         );
       return out;
@@ -103,12 +115,13 @@ const specs: Record<Movement, Spec> = {
     work: (v) => v > 135,
     extreme: 'max',
     rules: (reps) => [
-      rule(reps, (r) => r.v < 165, 'Lockout: you stood fully tall at the top.', (n) => `Lockout: ${n} ended with the hips short of straight. Squeeze your glutes and stand tall.`),
+      rule(reps, (r) => r.v < 165, 'Lockout: you stood fully tall at the top.', (n) => `Lockout: ${n} ended with the hips short of straight. Squeeze your glutes and stand tall.`, 'Hold the top for 1 second with your glutes squeezed hard. Hip thrusts build the strength to finish.'),
       rule(
         reps,
         (r) => knee(r.start.near) > 165,
         'Knees: bent at the start, so the legs drive the lift.',
         (n) => `Knees: ${n} started with straight legs. Bend them to reach the bar, or call it a Romanian deadlift.`,
+        'Set up with your shins touching the bar and your hips between your knees and shoulders. Practise the start from blocks first.',
       ),
     ],
   },
@@ -122,14 +135,14 @@ const specs: Record<Movement, Spec> = {
       const line = (b: Side) => angle(b.S, b.H, b.A);
       const worst = (r: Rep) => r.frames.reduce((w, f) => (line(f.body.near) < line(w.near) ? f.body : w), r.body);
       return [
-        rule(reps, (r) => r.v > 100, 'Depth: your chest went low on every rep.', (n) => `Depth: ${n} stopped high. Lower until your elbows pass 90 degrees.`),
+        rule(reps, (r) => r.v > 100, 'Depth: your chest went low on every rep.', (n) => `Depth: ${n} stopped high. Lower until your elbows pass 90 degrees.`, 'Lower for a slow count of 3. If you cannot reach the bottom yet, put your hands on a bench and lower the bench over the weeks.'),
         rule(reps, (r) => line(worst(r).near) < 160, 'Body line: straight from shoulders to ankles.', (n, first) => {
           const b = worst(first).near;
           const lineY = b.S.y + ((b.A.y - b.S.y) * (b.H.x - b.S.x)) / (b.A.x - b.S.x || 1e-6);
           return b.H.y > lineY
             ? `Body line: in ${n.toLowerCase()} your hips sagged. Squeeze your glutes and brace your stomach.`
             : `Body line: in ${n.toLowerCase()} your hips piked up. Lower them into one straight line.`;
-        }),
+        }, 'Hold a plank for 30 seconds with your glutes squeezed and your stomach braced. Do fewer reps and keep each one straight.'),
       ];
     },
   },
@@ -140,8 +153,8 @@ const specs: Record<Movement, Spec> = {
     work: (v) => v > 150,
     extreme: 'max',
     rules: (reps) => [
-      rule(reps, (r) => r.v < 160 || r.body.near.W.y > r.body.nose.y, 'Lockout: arms straight, bar over your head.', (n) => `Lockout: ${n} stopped short. Press until your arms are straight above your head.`),
-      rule(reps, (r) => hip(r.body.near) < 160, 'Lean: your body stayed stacked under the bar.', (n) => `Lean: ${n} leaned back at the top. Squeeze your glutes and brace, so your lower back stays out of it.`),
+      rule(reps, (r) => r.v < 160 || r.body.near.W.y > r.body.nose.y, 'Lockout: arms straight, bar over your head.', (n) => `Lockout: ${n} stopped short. Press until your arms are straight above your head.`, 'Finish with your head through your arms and the weight over the middle of your feet. Drop the weight until every rep locks out.'),
+      rule(reps, (r) => hip(r.body.near) < 160, 'Lean: your body stayed stacked under the bar.', (n) => `Lean: ${n} leaned back at the top. Squeeze your glutes and brace, so your lower back stays out of it.`, 'Keep your ribs down and your glutes tight. A seated press or a split stance makes leaning back harder.'),
     ],
   },
   lunge: {
@@ -151,8 +164,8 @@ const specs: Record<Movement, Spec> = {
     work: (v) => v < 120,
     extreme: 'min',
     rules: (reps) => [
-      rule(reps, (r) => r.v > 100, 'Depth: your front knee reached about 90 degrees.', (n) => `Depth: ${n} stayed high. Drop the back knee until the front knee is near 90 degrees.`),
-      rule(reps, (r) => lean(r.body.near) > 30, 'Torso: tall through every rep.', (n) => `Torso: ${n} leaned forward. Keep your chest up and your weight over the front foot.`),
+      rule(reps, (r) => r.v > 100, 'Depth: your front knee reached about 90 degrees.', (n) => `Depth: ${n} stayed high. Drop the back knee until the front knee is near 90 degrees.`, 'Lower the back knee to just above the floor. Hold a wall or a chair for balance until it feels steady.'),
+      rule(reps, (r) => lean(r.body.near) > 30, 'Torso: tall through every rep.', (n) => `Torso: ${n} leaned forward. Keep your chest up and your weight over the front foot.`, 'Take a longer step, keep your eyes forward and your hands on your hips.'),
     ],
   },
   jab: {
@@ -165,9 +178,9 @@ const specs: Record<Movement, Spec> = {
       // The rear hand is often hidden behind the body in a side view; judge only the reps where the model sees it.
       const seen = reps.filter((r) => (r.body.far.W.visibility ?? 1) >= SURE && (r.body.far.S.visibility ?? 1) >= SURE);
       return [
-        rule(reps, (r) => r.v < 155, 'Extension: the jab reached full length.', (n) => `Extension: ${n} fell short. Let the arm reach full length, then snap it back.`),
+        rule(reps, (r) => r.v < 155, 'Extension: the jab reached full length.', (n) => `Extension: ${n} fell short. Let the arm reach full length, then snap it back.`, 'Turn the fist over and bring your shoulder up to your chin as the arm extends. Shadowbox slowly first, then speed up.'),
         ...(seen.length
-          ? [rule(seen, (r) => r.body.far.W.y > r.body.far.S.y + 0.03, 'Rear hand: it stayed up by your chin.', (n) => `Rear hand: in ${n.toLowerCase()} it dropped. Keep it glued to your chin while you jab.`)]
+          ? [rule(seen, (r) => r.body.far.W.y > r.body.far.S.y + 0.03, 'Rear hand: it stayed up by your chin.', (n) => `Rear hand: in ${n.toLowerCase()} it dropped. Keep it glued to your chin while you jab.`, 'Touch your rear fist to your cheek before every jab. Drill it in front of a mirror.')]
           : []),
       ];
     },
@@ -215,7 +228,7 @@ export function analyse(m: Movement, frames: Frame[]): Report {
         resting = s.body;
       } else if (phase === 'rest' && spec.work(v)) {
         phase = 'work';
-        current = { at: s.frame, body: s.body, v, start: resting!, frames: [] };
+        current = { n: reps.length + 1, at: s.frame, body: s.body, v, start: resting!, frames: [] };
       }
     } else if (spec.rest(v)) {
       reps.push(current!);
@@ -229,5 +242,7 @@ export function analyse(m: Movement, frames: Frame[]): Report {
     }
   }
   if (!reps.length) return { error: `No reps found. Start in the starting position, film at least one full rep, and stay side on to the camera with your whole body in frame.` };
-  return { reps: reps.length, findings: spec.rules(reps) };
+  const findings = spec.rules(reps);
+  const perRep = reps.map((r) => ({ n: r.n, t: r.at.t, faults: findings.filter((f) => f.reps?.includes(r.n)).map((f) => f.text.split(':')[0]!) }));
+  return { reps: reps.length, good: perRep.filter((r) => !r.faults.length).length, perRep, findings };
 }

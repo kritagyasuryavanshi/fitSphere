@@ -39,6 +39,9 @@ function draw(canvas: HTMLCanvasElement | null, pose: Point[] | null) {
   }
 }
 
+/** 8.5 seconds as "0:08". */
+const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+
 /** Seek and wait for the frame, so each detection reads the right moment. A browser may skip `seeked` for a no-op seek, hence the timer. */
 function seek(video: HTMLVideoElement, t: number) {
   return new Promise<void>((resolve) => {
@@ -150,23 +153,71 @@ export function Checker({ initial }: { initial?: Movement }) {
           'error' in state.report ? (
             <p className="m-0 bg-mist p-4 text-[16px]">{state.report.error}</p>
           ) : (
-            <section aria-labelledby="result" className="flex flex-col gap-4">
-              <h2 id="result" className="m-0 text-[24px] font-semibold">
-                {state.report.reps} {state.report.reps === 1 ? 'rep' : 'reps'} found
-              </h2>
-              <ul className="m-0 flex list-none flex-col gap-3 p-0">
-                {state.report.findings.map((f) => (
-                  <li key={f.text} className={`flex flex-wrap items-start gap-3 p-4 text-[16px] leading-[1.5] ${f.ok ? 'bg-success-soft' : 'bg-warning-soft'}`}>
-                    <span className="font-semibold">{f.ok ? 'Good' : 'Fix'}</span>
-                    <span className="min-w-0 flex-1">{f.text}</span>
-                    {f.t !== undefined ? (
-                      <button type="button" onClick={() => show(f.t!)} className="min-h-11 font-medium underline underline-offset-4">
+            <section aria-labelledby="result" className="flex flex-col gap-6">
+              <div className="flex flex-col gap-1">
+                <h2 id="result" className="m-0 text-[24px] font-semibold">
+                  {state.report.reps} {state.report.reps === 1 ? 'rep' : 'reps'} found
+                </h2>
+                <p className="m-0 text-[17px] text-ink-soft">
+                  {state.report.good} good{state.report.reps > state.report.good ? `, ${state.report.reps - state.report.good} to fix` : ''}.
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-3">
+                <h3 className="m-0 text-[18px] font-semibold">Rep by rep</h3>
+                <ol className="m-0 flex list-none flex-col p-0">
+                  {state.report.perRep.map((r) => (
+                    <li key={r.n} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-2 text-[16px]">
+                      <span className="w-14 font-semibold">Rep {r.n}</span>
+                      <span className="w-12 text-muted tabular-nums">{clock(r.t)}</span>
+                      <span className={`min-w-0 flex-1 ${r.faults.length ? 'text-danger' : ''}`}>{r.faults.length ? `Fix: ${r.faults.join(', ')}` : 'Good'}</span>
+                      <button type="button" onClick={() => show(r.t)} className="min-h-11 font-medium underline underline-offset-4" aria-label={`Show me rep ${r.n}`}>
                         Show me
                       </button>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+
+              {state.report.findings.some((f) => !f.ok) ? (
+                <div className="flex flex-col gap-3">
+                  <h3 className="m-0 text-[18px] font-semibold">What went wrong</h3>
+                  <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                    {state.report.findings.filter((f) => !f.ok).map((f) => (
+                      <li key={f.text} className="flex flex-col gap-2 bg-warning-soft p-4 text-[16px] leading-[1.5]">
+                        <div className="flex flex-wrap items-start gap-3">
+                          <span className="min-w-0 flex-1">{f.text}</span>
+                          {f.t !== undefined ? (
+                            <button type="button" onClick={() => show(f.t!)} className="min-h-11 font-medium underline underline-offset-4">
+                              Show me
+                            </button>
+                          ) : null}
+                        </div>
+                        {f.reps?.length ? <p className="m-0 text-[15px] text-ink-soft">{f.reps.length === 1 ? 'Rep' : 'Reps'} {f.reps.join(', ')}</p> : null}
+                        {f.tip ? (
+                          <p className="m-0">
+                            <span className="font-semibold">How to improve: </span>
+                            {f.tip}
+                          </p>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              {state.report.findings.some((f) => f.ok) ? (
+                <div className="flex flex-col gap-3">
+                  <h3 className="m-0 text-[18px] font-semibold">What went well</h3>
+                  <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                    {state.report.findings.filter((f) => f.ok).map((f) => (
+                      <li key={f.text} className="bg-success-soft p-4 text-[16px] leading-[1.5]">
+                        {f.text}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               {state.cut ? <p className="m-0 text-[14px] text-muted">Only the first {MAX_SECONDS} seconds were checked.</p> : null}
             </section>
           )
