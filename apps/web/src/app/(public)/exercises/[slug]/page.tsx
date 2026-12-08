@@ -1,0 +1,77 @@
+import { Tag } from '@fitsphere/ui';
+import type { Metadata } from 'next';
+import Image from 'next/image';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { MuscleMap } from '@/components/muscle-map';
+import { h3 } from '@/components/type';
+import { humanise } from '@/lib/content';
+import { exercises, findExercise } from '@/lib/exercises';
+
+export function generateStaticParams() {
+  return exercises().map((e) => ({ slug: e.slug }));
+}
+
+export async function generateMetadata({ params }: PageProps<'/exercises/[slug]'>): Promise<Metadata> {
+  const e = findExercise((await params).slug);
+  return e ? { title: `${e.name} · FitSphere`, description: e.steps[0] } : { title: 'Not found · FitSphere' };
+}
+
+export default async function ExercisePage({ params }: PageProps<'/exercises/[slug]'>) {
+  const e = findExercise((await params).slug);
+  if (!e) notFound();
+  const labels = ['Start', 'Finish'];
+
+  return (
+    <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-4 pb-20 pt-8 md:px-10">
+      <Link href="/exercises" className="self-start text-[14px] font-medium underline underline-offset-4">
+        All exercises
+      </Link>
+      <div className="flex flex-col gap-3">
+        <h1 className="m-0 font-display text-[clamp(44px,7vw,96px)] font-normal uppercase leading-[0.9]">{e.name}</h1>
+        <p className="m-0 flex flex-wrap items-center gap-2 text-[16px] text-ink-soft">
+          <Tag variant="outline">Reference</Tag>
+          {[humanise(e.level), humanise(e.equipment), humanise(e.category)].join(' · ')}
+        </p>
+      </div>
+
+      {e.images.length ? (
+        <ul aria-label="Positions" className="m-0 grid list-none grid-cols-2 gap-2 p-0 md:gap-4">
+          {e.images.map((src, i) => (
+            <li key={src} className="flex flex-col gap-2">
+              <div className="relative aspect-[4/3] overflow-hidden bg-mist">
+                {/* unoptimized: outside photos would use up the Vercel image quota. */}
+                <Image src={src} alt={`${e.name}, ${(labels[i] ?? `position ${i + 1}`).toLowerCase()} position`} fill unoptimized priority={i === 0} sizes="(min-width: 768px) 560px, 50vw" className="object-cover" />
+              </div>
+              <span className="text-[14px] font-medium text-muted">{labels[i] ?? `Position ${i + 1}`}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <div className="grid gap-10 md:grid-cols-[1fr_340px]">
+        <section aria-labelledby="steps" className="flex flex-col gap-4">
+          <h2 id="steps" className={h3}>
+            How to do it
+          </h2>
+          <ol className="m-0 flex flex-col gap-3 pl-6 text-[17px] leading-[1.55]">
+            {e.steps.map((s, i) => (
+              <li key={i}>{s}</li>
+            ))}
+          </ol>
+        </section>
+        <section aria-labelledby="muscles" className="flex flex-col gap-4">
+          <h2 id="muscles" className={h3}>
+            Muscles
+          </h2>
+          {e.muscles.length ? <MuscleMap muscles={e.muscles} /> : null}
+          {e.unmapped.length ? <p className="m-0 text-[15px] text-ink-soft">Also: {e.unmapped.map(humanise).join(', ')}</p> : null}
+        </section>
+      </div>
+
+      <p className="m-0 max-w-[70ch] border-t border-line pt-6 text-[14px] text-muted">
+        From free-exercise-db, a public-domain exercise database. A FitSphere coach has not checked this entry. Stop if anything hurts, and ask a coach before a new heavy lift.
+      </p>
+    </main>
+  );
+}

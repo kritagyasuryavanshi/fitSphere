@@ -1,0 +1,131 @@
+import { Tag } from '@fitsphere/ui';
+import type { Metadata } from 'next';
+import Image from 'next/image';
+import Link from 'next/link';
+import { Suspense } from 'react';
+import { FilterForm } from '@/app/(public)/learn/[category]/filter-form';
+import { humanise } from '@/lib/content';
+import { type Exercise, type ExerciseFilter, exercises, filterChoices, filterExercises } from '@/lib/exercises';
+
+export const metadata: Metadata = { title: 'Exercise reference · FitSphere', description: 'Steps, photos and worked muscles for hundreds of exercises.' };
+
+const PER_PAGE = 48;
+const keys = ['muscle', 'equipment', 'level'] as const;
+
+function one(v: string | string[] | undefined) {
+  return (Array.isArray(v) ? v[0] : v)?.trim() || undefined;
+}
+
+function hrefFor(f: ExerciseFilter, page: number) {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(f)) if (v) q.set(k, v);
+  if (page > 1) q.set('page', String(page));
+  const s = q.toString();
+  return `/exercises${s ? `?${s}` : ''}`;
+}
+
+function ExerciseTile({ e }: { e: Exercise }) {
+  return (
+    <Link href={`/exercises/${e.slug}`} className="group flex flex-col gap-1">
+      <div className="relative aspect-[4/3] overflow-hidden bg-mist">
+        {e.images[0] ? (
+          // unoptimized: 875 outside photos would use up the Vercel image quota; they are already small JPEGs.
+          <Image src={e.images[0]} alt="" fill unoptimized sizes="(min-width: 1024px) 22vw, 45vw" className="object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none" />
+        ) : (
+          <span className="flex h-full items-center justify-center text-[14px] text-muted">No photo</span>
+        )}
+      </div>
+      <span className="mt-2.5 text-[13px] font-semibold">{humanise(e.primaryNames[0] ?? e.category)}</span>
+      <span className="text-[16px] font-medium">{e.name}</span>
+      <span className="text-[15px] text-muted">{[humanise(e.level), humanise(e.equipment)].join(' · ')}</span>
+    </Link>
+  );
+}
+
+async function Results({ searchParams }: PageProps<'/exercises'>) {
+  const sp = await searchParams;
+  const all = exercises();
+  const choices = filterChoices(all);
+  const f: ExerciseFilter = { q: one(sp.q) };
+  // Only known values filter, so a hand-typed URL cannot show an empty page with no way out.
+  for (const k of keys) {
+    const v = one(sp[k]);
+    if (v && choices[k].includes(v)) f[k] = v;
+  }
+  const shown = filterExercises(all, f);
+  const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
+  const page = Math.min(pages, Math.max(1, Number(one(sp.page)) || 1));
+  const slice = shown.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+
+  return (
+    <>
+      <FilterForm>
+        <div className="flex flex-wrap items-end gap-4">
+          <label className="flex min-w-[220px] flex-1 flex-col gap-1.5 text-[14px] font-medium">
+            Search
+            <input type="text" name="q" defaultValue={f.q} placeholder="Squat, curl, plank…" className="min-h-11 rounded-md border border-line-strong px-3 text-[16px] font-normal" />
+          </label>
+          {keys.map((k) => (
+            <label key={k} className="flex flex-col gap-1.5 text-[14px] font-medium">
+              {humanise(k)}
+              <select name={k} defaultValue={f[k] ?? ''} className="min-h-11 rounded-md border border-line-strong bg-paper px-3 text-[16px] font-normal">
+                <option value="">Any</option>
+                {choices[k].map((v) => (
+                  <option key={v} value={v}>
+                    {humanise(v)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+      </FilterForm>
+
+      <p className="m-0 text-[16px] font-medium text-muted">
+        {shown.length} {shown.length === 1 ? 'exercise' : 'exercises'}
+        {pages > 1 ? ` · page ${page} of ${pages}` : ''}
+      </p>
+
+      {slice.length ? (
+        <ul className="m-0 grid list-none grid-cols-2 gap-x-2 gap-y-8 p-0 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]">
+          {slice.map((e) => (
+            <li key={e.slug}>
+              <ExerciseTile e={e} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="flex flex-col items-start gap-3 bg-mist p-8">
+          <p className="m-0 text-[18px] font-medium">No exercises match.</p>
+          <Link href="/exercises" className="text-[16px] font-medium underline underline-offset-4">
+            Clear the search and filters
+          </Link>
+        </div>
+      )}
+
+      {pages > 1 ? (
+        <nav aria-label="Pages" className="flex gap-4 text-[16px] font-medium">
+          {page > 1 ? <Link href={hrefFor(f, page - 1)} className="inline-flex min-h-11 items-center underline underline-offset-4">Previous</Link> : null}
+          {page < pages ? <Link href={hrefFor(f, page + 1)} className="inline-flex min-h-11 items-center underline underline-offset-4">Next</Link> : null}
+        </nav>
+      ) : null}
+    </>
+  );
+}
+
+export default function ExercisesPage(props: PageProps<'/exercises'>) {
+  return (
+    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 pb-20 pt-8 md:px-10">
+      <div className="flex flex-col gap-3">
+        <h1 className="m-0 font-display text-[clamp(56px,9vw,140px)] font-normal uppercase leading-[0.85]">Exercises</h1>
+        <p className="m-0 flex max-w-[70ch] flex-wrap items-center gap-2 text-[16px] leading-[1.5] text-ink-soft">
+          <Tag variant="outline">Reference</Tag>
+          Steps, photos and worked muscles from a public exercise database. A FitSphere coach has not checked these; the coach-checked lessons are in Learn.
+        </p>
+      </div>
+      <Suspense fallback={<div className="min-h-screen" />}>
+        <Results {...props} />
+      </Suspense>
+    </main>
+  );
+}

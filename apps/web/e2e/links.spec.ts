@@ -3,8 +3,10 @@ import { expect, test } from '@playwright/test';
 // Regression: the header, menu and sign-in page linked to pages that did not exist (/programs, /coaches, /ask, /help,
 // /about, /legal/*). Found by /qa on 2026-11-19 (M3-15). Every internal link on the public pages must open.
 test('public pages link only to pages that exist', async ({ page, request }) => {
+  // It requests every linked page once; that took about 28 s of the default 30 s on a Windows PC.
+  test.setTimeout(60_000);
   const hrefs = new Set<string>();
-  for (const path of ['/', '/learn', '/learn/boxing', '/search', '/for-coaches', '/sign-in', '/menu', '/legal/privacy', '/legal/terms', '/about', '/help', '/programs']) {
+  for (const path of ['/', '/learn', '/learn/boxing', '/search', '/for-coaches', '/sign-in', '/menu', '/legal/privacy', '/legal/terms', '/about', '/help', '/programs', '/exercises/barbell-squat']) {
     const res = await page.goto(path);
     expect(res?.status(), path).toBeLessThan(400);
     for (const href of await page.$$eval('a[href^="/"]', (as) => as.map((a) => a.getAttribute('href') ?? ''))) hrefs.add(href.split('#')[0]!);
