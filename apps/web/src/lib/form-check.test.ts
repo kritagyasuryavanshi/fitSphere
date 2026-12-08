@@ -1,0 +1,204 @@
+import { describe, expect, it } from 'vitest';
+import { exercises } from './exercises';
+import { analyse, angle, type Frame, movementFor, type Point } from './form-check';
+
+// MediaPipe pose indices: 0 nose, 11/12 shoulders, 13/14 elbows, 15/16 wrists, 23/24 hips, 25/26 knees, 27/28 ankles.
+type XY = [number, number];
+type Joints = { N?: XY; S: XY; E?: XY; W?: XY; H: XY; K: XY; A: XY };
+const LEFT = { S: 11, E: 13, W: 15, H: 23, K: 25, A: 27 } as const;
+const RIGHT = { S: 12, E: 14, W: 16, H: 24, K: 26, A: 28 } as const;
+
+/** A pose with both sides at the same place (a side view), unless `right` moves the far side. */
+function pose(j: Joints, right: Partial<Joints> = {}): Point[] {
+  const p: Point[] = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 1 }));
+  const put = (idx: Record<string, number>, js: Partial<Joints>) => {
+    for (const [k, i] of Object.entries(idx)) {
+      const v = js[k as keyof Joints];
+      if (v) p[i] = { x: v[0], y: v[1], visibility: 1 };
+    }
+  };
+  put(LEFT, { E: j.S, W: j.S, ...j });
+  put(RIGHT, { E: j.S, W: j.S, ...j, ...right });
+  p[0] = { x: (j.N ?? [j.S[0], j.S[1] - 0.08])[0], y: (j.N ?? [j.S[0], j.S[1] - 0.08])[1], visibility: 1 };
+  return p;
+}
+
+/** Frames at 10 per second, moving in a straight line between key poses, 8 frames per leg. */
+function clip(keys: Point[][]): Frame[] {
+  const frames: Frame[] = [];
+  for (let k = 0; k < keys.length - 1; k++)
+    for (let s = 0; s < 8; s++) {
+      const f = s / 8;
+      frames.push({ t: frames.length / 10, pose: keys[k]!.map((a, i) => ({ x: a.x + (keys[k + 1]![i]!.x - a.x) * f, y: a.y + (keys[k + 1]![i]!.y - a.y) * f, visibility: 1 })) });
+    }
+  frames.push({ t: frames.length / 10, pose: keys.at(-1)! });
+  return frames;
+}
+
+const ok = (r: ReturnType<typeof analyse>, word: string) => ('error' in r ? undefined : r.findings.find((f) => f.text.toLowerCase().includes(word))?.ok);
+
+describe('angle', () => {
+  it('measures the angle at the middle point in degrees', () => {
+    expect(angle({ x: 0, y: 1 }, { x: 0, y: 0 }, { x: 1, y: 0 })).toBeCloseTo(90);
+    expect(angle({ x: -1, y: 0 }, { x: 0, y: 0 }, { x: 1, y: 0 })).toBeCloseTo(180);
+  });
+});
+
+// Side view squat: standing tall, then a bottom position.
+const stand = pose({ S: [0.5, 0.2], H: [0.5, 0.5], K: [0.5, 0.7], A: [0.5, 0.9] });
+const deep = pose({ S: [0.5, 0.45], H: [0.4, 0.7], K: [0.6, 0.7], A: [0.5, 0.9] });
+const shallow = pose({ S: [0.47, 0.32], H: [0.42, 0.6], K: [0.55, 0.7], A: [0.5, 0.9] });
+const leaning = pose({ S: [0.65, 0.55], H: [0.4, 0.7], K: [0.6, 0.7], A: [0.5, 0.9] });
+
+describe('squat', () => {
+  it('counts reps and passes depth when the hips reach knee height', () => {
+    const r = analyse('squat', clip([stand, deep, stand, deep, stand]));
+    expect('error' in r ? r.error : r.reps).toBe(2);
+    expect(ok(r, 'depth')).toBe(true);
+    expect(ok(r, 'chest')).toBe(true);
+  });
+
+  it('flags shallow reps and says in how many', () => {
+    const r = analyse('squat', clip([stand, deep, stand, shallow, stand]));
+    expect(ok(r, 'depth')).toBe(false);
+    if ('error' in r) throw new Error(r.error);
+    const depth = r.findings.find((f) => f.text.toLowerCase().includes('depth'))!;
+    expect(depth.text).toContain('1 of 2');
+    // "Show me" jumps to the shallow rep's bottom, in the second half of the clip.
+    expect(depth.t).toBeGreaterThan(2);
+  });
+
+  it('flags the chest dropping forward', () => {
+    expect(ok(analyse('squat', clip([stand, leaning, stand])), 'chest')).toBe(false);
+  });
+
+  it('flags knees caving in on a front view', () => {
+    // Facing the camera: left side at x 0.4, right side at x 0.6.
+    const up = pose({ S: [0.4, 0.2], H: [0.42, 0.5], K: [0.42, 0.7], A: [0.42, 0.9] }, { S: [0.6, 0.2], H: [0.58, 0.5], K: [0.58, 0.7], A: [0.58, 0.9] });
+    const down = (kx: number) => pose({ S: [0.4, 0.45], H: [0.42, 0.7], K: [kx, 0.66], A: [0.42, 0.9] }, { S: [0.6, 0.45], H: [0.58, 0.7], K: [1 - kx, 0.66], A: [0.58, 0.9] });
+    expect(ok(analyse('squat', clip([up, down(0.38), up])), 'knees')).toBe(true);
+    expect(ok(analyse('squat', clip([up, down(0.47), up])), 'knees')).toBe(false);
+  });
+});
+
+describe('push-up', () => {
+  // Side view, body roughly horizontal: S shoulder, H hip, A ankle; W hand on the floor.
+  const top = pose({ S: [0.3, 0.5], E: [0.3, 0.6], W: [0.3, 0.7], H: [0.55, 0.55], K: [0.7, 0.6], A: [0.85, 0.65] });
+  const bottom = pose({ S: [0.3, 0.65], E: [0.4, 0.62], W: [0.3, 0.7], H: [0.55, 0.66], K: [0.7, 0.66], A: [0.85, 0.65] });
+  const sag = pose({ S: [0.3, 0.65], E: [0.4, 0.62], W: [0.3, 0.7], H: [0.55, 0.76], K: [0.7, 0.7], A: [0.85, 0.65] });
+
+  it('passes a straight body that goes low', () => {
+    const r = analyse('push-up', clip([top, bottom, top]));
+    expect('error' in r ? r.error : r.reps).toBe(1);
+    expect(ok(r, 'body line')).toBe(true);
+    expect(ok(r, 'depth')).toBe(true);
+  });
+
+  it('flags hips that sag', () => {
+    const r = analyse('push-up', clip([top, sag, top]));
+    expect(ok(r, 'body line')).toBe(false);
+    if ('error' in r) throw new Error(r.error);
+    expect(r.findings.find((f) => !f.ok)!.text).toMatch(/sag/i);
+  });
+});
+
+describe('jab', () => {
+  // Side view: the left (lead) hand punches across the frame; the right hand guards the chin.
+  const body = { S: [0.5, 0.3] as XY, H: [0.5, 0.6] as XY, K: [0.5, 0.75] as XY, A: [0.5, 0.9] as XY };
+  const guardR = { S: [0.6, 0.3] as XY, E: [0.62, 0.42] as XY, W: [0.58, 0.24] as XY };
+  const guard = pose({ ...body, E: [0.42, 0.42], W: [0.45, 0.24] }, guardR);
+  const out = pose({ ...body, E: [0.35, 0.3], W: [0.2, 0.3] }, guardR);
+  const outDropped = pose({ ...body, E: [0.35, 0.3], W: [0.2, 0.3] }, { ...guardR, W: [0.62, 0.55] });
+
+  it('passes a full extension with the rear hand up', () => {
+    const r = analyse('jab', clip([guard, out, guard, out, guard]));
+    expect('error' in r ? r.error : r.reps).toBe(2);
+    expect(ok(r, 'extension')).toBe(true);
+    expect(ok(r, 'rear hand')).toBe(true);
+  });
+
+  it('flags the rear hand dropping', () => {
+    expect(ok(analyse('jab', clip([guard, outDropped, guard])), 'rear hand')).toBe(false);
+  });
+
+  it('says nothing about the rear hand when the camera cannot see it', () => {
+    const hide = (frames: Frame[]) => frames.map((f) => ({ ...f, pose: f.pose!.map((p, i) => (i === 16 ? { ...p, visibility: 0.2 } : p)) }));
+    const r = analyse('jab', hide(clip([guard, outDropped, guard])));
+    expect(ok(r, 'extension')).toBe(true);
+    expect(ok(r, 'rear hand')).toBeUndefined();
+  });
+});
+
+describe('overhead press', () => {
+  const rack = pose({ S: [0.5, 0.3], E: [0.55, 0.38], W: [0.52, 0.24], H: [0.5, 0.6], K: [0.5, 0.75], A: [0.5, 0.9] });
+  const up = pose({ S: [0.5, 0.3], E: [0.5, 0.18], W: [0.5, 0.06], H: [0.5, 0.6], K: [0.5, 0.75], A: [0.5, 0.9] });
+  const leanBack = pose({ S: [0.38, 0.32], E: [0.4, 0.2], W: [0.42, 0.08], H: [0.5, 0.6], K: [0.5, 0.75], A: [0.5, 0.9] });
+
+  it('passes a straight lockout overhead', () => {
+    const r = analyse('overhead-press', clip([rack, up, rack]));
+    expect('error' in r ? r.error : r.reps).toBe(1);
+    expect(ok(r, 'lockout')).toBe(true);
+    expect(ok(r, 'lean')).toBe(true);
+  });
+
+  it('flags leaning back', () => {
+    expect(ok(analyse('overhead-press', clip([rack, leanBack, rack])), 'lean')).toBe(false);
+  });
+});
+
+describe('deadlift', () => {
+  const floor = pose({ S: [0.62, 0.5], H: [0.4, 0.55], K: [0.55, 0.72], A: [0.5, 0.9] });
+  const lockout = pose({ S: [0.5, 0.22], H: [0.5, 0.5], K: [0.5, 0.7], A: [0.5, 0.9] });
+  const soft = pose({ S: [0.58, 0.28], H: [0.48, 0.52], K: [0.53, 0.71], A: [0.5, 0.9] });
+
+  it('passes a full lockout', () => {
+    const r = analyse('deadlift', clip([floor, lockout, floor, lockout]));
+    expect('error' in r ? r.error : r.reps).toBe(1);
+    expect(ok(r, 'lockout')).toBe(true);
+  });
+
+  it('flags a lockout without the hips fully forward', () => {
+    expect(ok(analyse('deadlift', clip([floor, soft, floor, soft])), 'lockout')).toBe(false);
+  });
+  it('flags straight legs at the start', () => {
+    const stiff = pose({ S: [0.7, 0.55], H: [0.45, 0.5], K: [0.47, 0.7], A: [0.48, 0.9] });
+    expect(ok(analyse('deadlift', clip([stiff, lockout, stiff])), 'knees')).toBe(false);
+    expect(ok(analyse('deadlift', clip([floor, lockout, floor])), 'knees')).toBe(true);
+  });
+});
+
+describe('lunge', () => {
+  const tall = pose({ S: [0.5, 0.2], H: [0.5, 0.5], K: [0.55, 0.7], A: [0.55, 0.9] }, { K: [0.45, 0.7], A: [0.4, 0.9] });
+  const low = pose({ S: [0.5, 0.45], H: [0.5, 0.72], K: [0.7, 0.72], A: [0.7, 0.9] }, { K: [0.4, 0.88], A: [0.25, 0.9] });
+  it('counts a rep and passes depth', () => {
+    const r = analyse('lunge', clip([tall, low, tall]));
+    expect('error' in r ? r.error : r.reps).toBe(1);
+    expect(ok(r, 'depth')).toBe(true);
+  });
+});
+
+describe('when the video is not usable', () => {
+  it('asks for the whole body in frame', () => {
+    const frames = clip([stand, deep, stand]).map((f, i) => (i % 3 ? { ...f, pose: null } : f));
+    expect(analyse('squat', frames)).toEqual({ error: expect.stringMatching(/whole body/) });
+  });
+
+  it('says when it finds no reps', () => {
+    expect(analyse('squat', clip([stand, stand, stand]))).toEqual({ error: expect.stringMatching(/No reps/) });
+  });
+
+  it('ignores joints the model is unsure of', () => {
+    const frames = clip([stand, deep, stand]).map((f) => ({ ...f, pose: f.pose!.map((p) => ({ ...p, visibility: 0.1 })) }));
+    expect(analyse('squat', frames)).toEqual({ error: expect.stringMatching(/whole body/) });
+  });
+});
+
+describe('movementFor', () => {
+  it('links exercise pages to the checker, and every linked page exists', () => {
+    expect(movementFor('goblet-squat')).toBe('squat');
+    expect(movementFor('barbell-curl')).toBeUndefined();
+    const slugs = new Set(exercises().map((e) => e.slug));
+    for (const s of ['barbell-squat', 'bodyweight-squat', 'goblet-squat', 'front-barbell-squat', 'dumbbell-squat', 'barbell-deadlift', 'sumo-deadlift', 'pushups', 'push-ups-with-feet-elevated', 'push-ups-close-triceps-position', 'standing-military-press', 'standing-dumbbell-press', 'bodyweight-walking-lunge', 'dumbbell-lunges', 'barbell-lunge'])
+      expect(slugs.has(s) && movementFor(s) !== undefined, s).toBe(true);
+  });
+});

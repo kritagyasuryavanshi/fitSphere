@@ -32,7 +32,8 @@ test('an unknown filter value is ignored and paging works', async ({ page }) => 
   await expect(page.getByText('No exercises match.')).toBeVisible();
 });
 
-test('an unknown exercise is a 404', async ({ page }) => {
-  const res = await page.goto('/exercises/no-such-exercise');
-  expect(res?.status()).toBe(404);
+// The page streams inside Suspense like the lesson page, so an unknown slug shows the not-found page.
+test('an unknown exercise shows the not-found page', async ({ page }) => {
+  await page.goto('/exercises/no-such-exercise');
+  await expect(page.getByRole('heading', { level: 1, name: 'Page not found.' })).toBeVisible();
 });

@@ -80,6 +80,14 @@ export default function LearnPage() {
         </span>
         <span className="text-[16px] font-medium underline underline-offset-4">Browse exercises</span>
       </Link>
+      <Link href="/form-check" className="flex flex-col gap-2 bg-volt p-6 md:flex-row md:items-center md:justify-between md:p-8">
+        <span className="flex flex-col gap-1">
+          <span className="text-[13px] font-semibold">AI form check</span>
+          <span className="text-[24px] font-semibold leading-tight">Film a set, see what to fix</span>
+          <span className="text-[16px]">Squat, deadlift, push-up, overhead press, lunge and jab. Your video stays on your phone.</span>
+        </span>
+        <span className="text-[16px] font-medium underline underline-offset-4">Check my form</span>
+      </Link>
     </main>
   );
 }

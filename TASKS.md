@@ -5,6 +5,7 @@ Build tasks live on the board: `docs/plans/board.json` (rendered at https://clau
 ## Now
 - [ ] Owner: push the `suryavanshi-claude` rulebook commit that brings Codex back (the push from LENOVO gets 403).
 - [ ] Owner: push the rulebook, and switch off unused plugins. The tooling audit lists the steps: https://claude.ai/artifact/NAWsRxJUah4godqxBrXA6T.
+- [ ] Owner: try `/form-check` on your phone: film 3 squats side on, one of them shallow on purpose, and say what it reported.
 - [ ] Owner: invite the first 3 to 5 testers on `/admin/people` and send them the site link.
 - [ ] Owner: buy a domain, then Resend replaces Gmail so emails reach the inbox.
 - [ ] Owner: Razorpay test keys (O-04). Parked 2026-12-02: signup asks for business documents. Do it after the CA registers the company (M6-14).

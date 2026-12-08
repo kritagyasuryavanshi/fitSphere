@@ -1,0 +1,34 @@
+import { Tag } from '@fitsphere/ui';
+import type { Metadata } from 'next';
+import { Suspense } from 'react';
+import { type Movement, movements } from '@/lib/form-check';
+import { Checker } from './checker';
+
+export const metadata: Metadata = { title: 'Form check · FitSphere', description: 'Film a set and get instant feedback on your form. Your video stays on your phone.' };
+
+async function WithMovement({ searchParams }: PageProps<'/form-check'>) {
+  const m = (await searchParams).m;
+  const initial = movements.find((x) => x.id === m)?.id as Movement | undefined;
+  return <Checker initial={initial} />;
+}
+
+export default function FormCheckPage(props: PageProps<'/form-check'>) {
+  return (
+    <main className="mx-auto flex w-full max-w-[960px] flex-col gap-8 px-4 pb-20 pt-8 md:px-10">
+      <div className="flex flex-col gap-3">
+        <h1 className="m-0 font-display text-[clamp(56px,9vw,120px)] font-normal uppercase leading-[0.85]">Form check</h1>
+        <p className="m-0 flex flex-wrap items-center gap-2 text-[18px] leading-[1.5] text-ink-soft">
+          <Tag variant="volt">AI check, not a coach</Tag>
+          Film a set. The checker tracks your joints and points out the most common faults.
+        </p>
+        <p className="m-0 text-[15px] font-medium">Your video stays on this device. Nothing is uploaded or saved.</p>
+      </div>
+      <Suspense fallback={<div className="min-h-[320px]" />}>
+        <WithMovement {...props} />
+      </Suspense>
+      <p className="m-0 max-w-[70ch] border-t border-line pt-6 text-[14px] text-muted">
+        The checker reads joint angles from one camera, so it can miss things a coach would see, such as a rounded back or your grip. Stop if anything hurts.
+      </p>
+    </main>
+  );
+}
