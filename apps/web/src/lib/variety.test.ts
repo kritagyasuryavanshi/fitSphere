@@ -1,19 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { onePerMuscle } from './variety';
+import { onePerGroup } from './variety';
 
-const item = (slug: string, main?: string) => ({ slug, worked: main ? [{ id: main, primary: true }, { id: 'triceps', primary: false }] : [] });
+const item = (slug: string, discipline: string) => ({ slug, discipline });
 
-describe('onePerMuscle', () => {
-  it('takes the first item for each main muscle before any repeat', () => {
-    const items = [item('bench', 'chest'), item('fly', 'chest'), item('row', 'upper_back'), item('press', 'front_shoulders'), item('squat', 'quads')];
-    expect(onePerMuscle(items, 4).map((i) => i.slug)).toEqual(['bench', 'row', 'press', 'squat']);
+describe('onePerGroup', () => {
+  it('takes the first item of each body part before any repeat', () => {
+    const items = [item('bench', 'chest'), item('incline', 'chest'), item('row', 'back'), item('pulldown', 'back'), item('squat', 'legs'), item('press', 'shoulders')];
+    expect(onePerGroup(items, 4).map((i) => i.slug)).toEqual(['bench', 'row', 'squat', 'press']);
   });
-  it('fills up with repeats, in order, when there are too few muscles', () => {
-    const items = [item('bench', 'chest'), item('fly', 'chest'), item('row', 'upper_back')];
-    expect(onePerMuscle(items, 3).map((i) => i.slug)).toEqual(['bench', 'row', 'fly']);
-  });
-  it('counts items without muscles as their own group', () => {
-    const items = [item('a'), item('b'), item('bench', 'chest')];
-    expect(onePerMuscle(items, 2).map((i) => i.slug)).toEqual(['a', 'b']);
+  it('fills up with repeats, in order, when there are too few groups', () => {
+    const items = [item('bench', 'chest'), item('incline', 'chest'), item('row', 'back')];
+    expect(onePerGroup(items, 3).map((i) => i.slug)).toEqual(['bench', 'row', 'incline']);
   });
 });

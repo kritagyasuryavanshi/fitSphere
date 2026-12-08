@@ -9,7 +9,7 @@ import { SportPaths } from '@/components/sport-paths';
 import { h2, lead } from '@/components/type';
 import { humanise, libraryItems, type LibraryItem } from '@/lib/content';
 import { db } from '@/lib/db';
-import { onePerMuscle } from '@/lib/variety';
+import { onePerGroup } from '@/lib/variety';
 
 // C-Landing (M6-01). Every lesson, coach and count comes from the database: nothing is invented. A section with
 // nothing to show is left out. Ask AI and hiring are closed in the beta (M6-10), so the page does not offer them.
@@ -72,7 +72,7 @@ async function Sections() {
   const loaded: Record<string, number> = { boxing: boxing.length, sc: sc.length, gym: gym.length };
   // A sport added later gets its real count too.
   const counts = Object.fromEntries(await Promise.all(live.map(async (c) => [c.id, loaded[c.id] ?? (await libraryItems(c.id)).length] as const)));
-  const starters = [...boxing.slice(0, 4).map((item) => ({ category: 'boxing', item })), ...onePerMuscle(gym, 4).map((item) => ({ category: 'gym', item }))];
+  const starters = [...boxing.slice(0, 4).map((item) => ({ category: 'boxing', item })), ...onePerGroup(gym, 4).map((item) => ({ category: 'gym', item }))];
   const samples = starters.some((s) => s.item.isSample);
   return (
     <>
