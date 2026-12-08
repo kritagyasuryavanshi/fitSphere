@@ -10,7 +10,8 @@ test('an exercise page links to the form check for its movement', async ({ page 
   await expect(page.getByText('AI check, not a coach')).toBeVisible();
   await expect(page.getByText('Nothing is uploaded or saved')).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Squat' })).toBeChecked();
-  await expect(page.getByText('Stand side on to the camera')).toBeVisible();
+  await expect(page.getByText('Side on to the camera')).toBeVisible();
+  await expect(page.getByText('Choose a video')).toBeVisible();
 });
 
 test('the jab is picked from the Learn hub, and the check waits for a video', async ({ page }) => {

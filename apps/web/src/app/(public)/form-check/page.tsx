@@ -14,7 +14,7 @@ async function WithMovement({ searchParams }: PageProps<'/form-check'>) {
 
 export default function FormCheckPage(props: PageProps<'/form-check'>) {
   return (
-    <main className="mx-auto flex w-full max-w-[960px] flex-col gap-8 px-4 pb-20 pt-8 md:px-10">
+    <main className="mx-auto flex w-full max-w-[1120px] flex-col gap-8 px-4 pb-20 pt-8 md:px-10">
       <div className="flex flex-col gap-3">
         <h1 className="m-0 font-display text-[clamp(56px,9vw,120px)] font-normal uppercase leading-[0.85]">Form check</h1>
         <p className="m-0 flex flex-wrap items-center gap-2 text-[18px] leading-[1.5] text-ink-soft">

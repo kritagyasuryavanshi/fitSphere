@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { analyse, type Frame, type Movement, movements, type Point, type Report } from '@/lib/form-check';
+import { Tag } from '@fitsphere/ui';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Icon } from '@/components/layout/icons';
+import { analyse, type Finding, type Frame, type Movement, movements, type Point, type Report } from '@/lib/form-check';
 
 // shortcut: the WASM runtime and the model load from public CDNs (pinned versions); self-host them if a CDN is blocked.
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm';
@@ -42,6 +44,12 @@ function draw(canvas: HTMLCanvasElement | null, pose: Point[] | null) {
 /** 8.5 seconds as "0:08". */
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
+/** "Depth: 1 of 3 reps stopped short." as ["Depth", "1 of 3 reps stopped short."]. */
+const split = (f: Finding) => {
+  const i = f.text.indexOf(':');
+  return [f.text.slice(0, i), f.text.slice(i + 1).trim()] as const;
+};
+
 /** Seek and wait for the frame, so each detection reads the right moment. A browser may skip `seeked` for a no-op seek, hence the timer. */
 function seek(video: HTMLVideoElement, t: number) {
   return new Promise<void>((resolve) => {
@@ -51,19 +59,41 @@ function seek(video: HTMLVideoElement, t: number) {
   });
 }
 
+function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <h2 className="m-0 flex items-center gap-3 text-[20px] font-semibold">
+        <span aria-hidden="true" className="inline-flex size-8 flex-none items-center justify-center rounded-pill bg-ink text-[15px] text-paper">
+          {n}
+        </span>
+        {title}
+      </h2>
+      {children}
+    </div>
+  );
+}
+
 export function Checker({ initial }: { initial?: Movement }) {
   const [movement, setMovement] = useState<Movement>(initial ?? 'squat');
   const [src, setSrc] = useState<string | null>(null);
+  const [fileName, setFileName] = useState('');
+  const [ratio, setRatio] = useState(9 / 16);
   const [state, setState] = useState<State>({ step: 'idle' });
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const frames = useRef<Frame[]>([]);
 
   useEffect(() => () => void (src && URL.revokeObjectURL(src)), [src]);
+  // On a phone the results sit below the video, out of sight: bring them up when they arrive.
+  useEffect(() => {
+    if (state.step === 'done') document.getElementById('result')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [state.step]);
 
   function choose(file: File | undefined) {
     if (!file) return;
     setSrc(URL.createObjectURL(file));
+    setFileName(file.name);
     setState({ step: 'idle' });
     frames.current = [];
     draw(canvas.current, null);
@@ -112,117 +142,238 @@ export function Checker({ initial }: { initial?: Movement }) {
   }
 
   const busy = state.step === 'loading' || state.step === 'reading';
+  const percent = state.step === 'reading' ? state.done : state.step === 'loading' ? 0 : null;
+  const name = movements.find((m) => m.id === movement)!.name;
 
   return (
-    <div className="flex flex-col gap-6">
-      <fieldset className="m-0 flex flex-wrap gap-2 border-0 p-0" disabled={busy}>
-        <legend className="mb-3 text-[16px] font-medium">1. Pick the movement</legend>
-        {movements.map((m) => (
-          <label key={m.id} className={`inline-flex min-h-11 cursor-pointer items-center rounded-pill px-5 text-[16px] font-medium has-focus-visible:outline-2 ${m.id === movement ? 'bg-ink text-paper' : 'border border-line-strong'}`}>
-            <input type="radio" name="movement" value={m.id} checked={m.id === movement} onChange={() => {
-                setMovement(m.id);
-                if (state.step === 'done') setState({ step: 'done', report: analyse(m.id, frames.current), cut: state.cut });
-              }} className="sr-only" />
-            {m.name}
-          </label>
-        ))}
-      </fieldset>
+    <div className="flex flex-col gap-12">
+      <Step n={1} title="Pick the movement">
+        <fieldset className="m-0 flex flex-wrap gap-2 border-0 p-0" disabled={busy}>
+          <legend className="sr-only">Movement</legend>
+          {movements.map((m) => (
+            <label
+              key={m.id}
+              className={`inline-flex min-h-12 cursor-pointer items-center rounded-pill px-6 text-[16px] font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-disabled:cursor-not-allowed ${m.id === movement ? 'bg-ink text-paper' : 'border border-line-strong hover:border-ink'}`}
+            >
+              <input
+                type="radio"
+                name="movement"
+                value={m.id}
+                checked={m.id === movement}
+                onChange={() => {
+                  setMovement(m.id);
+                  if (state.step === 'done') setState({ step: 'done', report: analyse(m.id, frames.current), cut: state.cut });
+                }}
+                className="sr-only"
+              />
+              {m.name}
+            </label>
+          ))}
+        </fieldset>
+      </Step>
 
-      <div className="flex flex-col gap-3">
-        <label htmlFor="form-video" className="text-[16px] font-medium">2. Film or choose a video</label>
-        <p className="m-0 text-[15px] text-ink-soft">Stand side on to the camera, 2 to 3 metres away, whole body in frame. Do 2 to 5 reps.</p>
-        <input id="form-video" type="file" accept="video/*" disabled={busy} onChange={(e) => choose(e.target.files?.[0])} className="text-[15px] file:mr-4 file:min-h-11 file:cursor-pointer file:rounded-pill file:border-0 file:bg-ink file:px-5 file:text-[16px] file:font-medium file:text-paper" />
-      </div>
+      <Step n={2} title="Add your video">
+        <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="How to film">
+          {['Side on to the camera', '2 to 3 metres away', 'Whole body in frame', '2 to 5 reps'].map((tip) => (
+            <li key={tip}>
+              <Tag>{tip}</Tag>
+            </li>
+          ))}
+        </ul>
+        <label
+          htmlFor="form-video"
+          className={`group flex cursor-pointer items-center gap-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-disabled:cursor-not-allowed ${
+            src ? 'self-start rounded-pill border border-line-strong py-2 pl-2 pr-6 hover:border-ink' : 'min-h-[168px] flex-col justify-center border-2 border-dashed border-line-strong bg-mist p-8 text-center hover:border-ink'
+          }`}
+        >
+          <input ref={input} id="form-video" type="file" accept="video/*" disabled={busy} onChange={(e) => choose(e.target.files?.[0])} className="sr-only" />
+          <span aria-hidden="true" className={`inline-flex flex-none items-center justify-center rounded-pill bg-ink text-paper ${src ? 'size-10' : 'size-14'}`}>
+            <Icon name="play" size={src ? 20 : 26} />
+          </span>
+          {src ? (
+            <span className="flex min-w-0 flex-col">
+              <span className="max-w-[40ch] truncate text-[15px] font-medium">{fileName}</span>
+              <span className="text-[14px] text-muted underline underline-offset-4">Change video</span>
+            </span>
+          ) : (
+            <span className="flex flex-col gap-1">
+              <span className="text-[20px] font-semibold">Choose a video</span>
+              <span className="text-[15px] text-ink-soft">Film now, or pick one from your phone. Up to 60 seconds.</span>
+            </span>
+          )}
+        </label>
+      </Step>
 
       {src ? (
-        <div className="relative w-full max-w-[560px] self-start bg-ink">
-          <video ref={video} src={src} muted playsInline controls={!busy} preload="metadata" className="block h-auto w-full" aria-label="Your video" />
-          <canvas ref={canvas} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
+        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-12">
+          <div className="flex flex-col gap-4 lg:sticky lg:top-24">
+            {/* The box takes the video's own shape, so the skeleton on the canvas lines up with the body. */}
+            <div className="relative mx-auto w-full overflow-hidden bg-ink" style={{ aspectRatio: ratio, maxWidth: `calc(70svh * ${ratio})` }}>
+              <video
+                ref={video}
+                src={src}
+                muted
+                playsInline
+                controls={!busy}
+                preload="metadata"
+                onLoadedMetadata={(e) => e.currentTarget.videoWidth && setRatio(e.currentTarget.videoWidth / e.currentTarget.videoHeight)}
+                className="block size-full"
+                aria-label="Your video"
+              />
+              <canvas ref={canvas} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" />
+              {percent !== null ? (
+                <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1.5 bg-paper/25">
+                  <div className="h-full bg-volt transition-[width] duration-300" style={{ width: `${percent}%` }} />
+                </div>
+              ) : null}
+            </div>
+            <button
+              type="button"
+              onClick={run}
+              disabled={busy}
+              className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-pill bg-volt px-6 text-[18px] font-semibold text-ink transition-transform hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:translate-y-px disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              {state.step === 'loading' ? 'Loading the checker…' : state.step === 'reading' ? `Reading your video… ${state.done}%` : state.step === 'done' ? 'Check again' : 'Check my form'}
+            </button>
+          </div>
+
+          <div aria-live="polite" className="flex flex-col gap-6">
+            {state.step === 'idle' ? (
+              <div className="flex flex-col gap-2 bg-mist p-6">
+                <p className="m-0 text-[18px] font-semibold">Ready when you are</p>
+                <p className="m-0 text-[16px] text-ink-soft">Press Check my form. The checker reads your {name.toLowerCase()} rep by rep, in about 10 to 30 seconds.</p>
+              </div>
+            ) : null}
+            {busy ? (
+              <div className="flex flex-col gap-2 bg-mist p-6">
+                <p className="m-0 font-display text-[64px] uppercase leading-[0.9]">{percent ?? 0}%</p>
+                <p className="m-0 text-[16px] text-ink-soft">{state.step === 'loading' ? 'Loading the checker. The first run downloads it once.' : 'Tracking your joints, frame by frame.'}</p>
+              </div>
+            ) : null}
+            {state.step === 'failed' ? <p className="m-0 bg-danger-soft p-6 text-[16px] text-danger">The checker could not run. Check your connection, then try again. An older phone may not support it.</p> : null}
+            {state.step === 'done' ? (
+              'error' in state.report ? (
+                <p className="m-0 bg-mist p-6 text-[16px]">{state.report.error}</p>
+              ) : (
+                <Results report={state.report} name={name} cut={state.cut} show={show} again={() => input.current?.click()} />
+              )
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Results({ report, name, cut, show, again }: { report: Exclude<Report, { error: string }>; name: string; cut: boolean; show: (t: number) => void; again: () => void }) {
+  const faults = report.findings.filter((f) => !f.ok);
+  const wins = report.findings.filter((f) => f.ok);
+  return (
+    <section aria-labelledby="result" className="flex flex-col gap-10">
+      <div className="flex flex-col gap-6 bg-ink p-6 text-paper md:p-8">
+        <div className="flex items-end gap-4">
+          <p className="m-0 font-display text-[88px] uppercase leading-[0.8] md:text-[112px]">
+            {report.good}
+            <span className="text-faint">/{report.reps}</span>
+          </p>
+          <div className="flex flex-col gap-1 pb-1">
+            <h2 id="result" className="m-0 text-[20px] font-semibold">
+              Clean {report.good === 1 ? 'rep' : 'reps'}
+            </h2>
+            <p className="m-0 text-[15px] text-faint">
+              {report.reps} {name.toLowerCase()} {report.reps === 1 ? 'rep' : 'reps'} found
+            </p>
+          </div>
+        </div>
+        <ol className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-2 p-0">
+          {report.perRep.map((r) => (
+            <li key={r.n}>
+              <button
+                type="button"
+                onClick={() => show(r.t)}
+                aria-label={`Show me rep ${r.n}: ${r.faults.length ? `fix ${r.faults.join(' and ')}` : 'good'}`}
+                className={`flex w-full flex-col items-start gap-1 p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper ${
+                  r.faults.length ? 'border border-paper/30 hover:border-paper' : 'bg-volt text-ink hover:bg-paper'
+                }`}
+              >
+                <span className="flex w-full items-center justify-between text-[13px] font-medium opacity-80">
+                  Rep {r.n}
+                  <span className="tabular-nums">{clock(r.t)}</span>
+                </span>
+                <span className="text-[17px] font-semibold">{r.faults.length ? r.faults.join(', ') : 'Good'}</span>
+                <span className="text-[13px] tabular-nums opacity-80">
+                  {report.joint} {r.angle}° · {r.seconds.toFixed(1)} s
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <p className="m-0 text-[14px] text-faint">Tap a rep to see it on your video. The angle is your {report.joint.toLowerCase()} at the deepest point.</p>
+      </div>
+
+      {faults.length ? (
+        <div className="flex flex-col gap-4">
+          <h3 className="m-0 text-[24px] font-semibold">What to fix</h3>
+          <ul className="m-0 flex list-none flex-col gap-4 p-0">
+            {faults.map((f) => {
+              const [label, cue] = split(f);
+              return (
+                <li key={f.text} className="flex flex-col gap-4 bg-warning-soft p-5 md:p-6">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <h4 className="m-0 text-[20px] font-semibold">{label}</h4>
+                    {f.reps?.length ? <Tag variant="warning">{`${f.reps.length === 1 ? 'Rep' : 'Reps'} ${f.reps.join(', ')}`}</Tag> : null}
+                    {f.t !== undefined ? (
+                      <button
+                        type="button"
+                        onClick={() => show(f.t!)}
+                        aria-label={`Show me: ${label}`}
+                        className="ml-auto inline-flex min-h-11 items-center rounded-pill border border-ink px-5 text-[15px] font-medium hover:bg-ink hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                      >
+                        Show me
+                      </button>
+                    ) : null}
+                  </div>
+                  <p className="m-0 text-[17px] leading-[1.5]">{cue}</p>
+                  {f.tip ? (
+                    <div className="flex flex-col gap-1 bg-paper p-4">
+                      <p className="m-0 text-[14px] font-semibold text-warning">How to improve</p>
+                      <p className="m-0 text-[16px] leading-[1.5]">{f.tip}</p>
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
         </div>
       ) : null}
 
-      {src ? (
-        <button type="button" onClick={run} disabled={busy} className="inline-flex min-h-12 items-center self-start rounded-pill bg-volt px-6 text-[17px] font-semibold text-ink disabled:opacity-60">
-          {state.step === 'loading' ? 'Loading the checker…' : state.step === 'reading' ? `Reading your video… ${state.done}%` : '3. Check my form'}
-        </button>
+      {wins.length ? (
+        <div className="flex flex-col gap-4">
+          <h3 className="m-0 text-[24px] font-semibold">What went well</h3>
+          <ul className="m-0 flex list-none flex-col gap-3 p-0">
+            {wins.map((f) => {
+              const [label, text] = split(f);
+              return (
+                <li key={f.text} className="flex items-start gap-3 text-[16px] leading-[1.5]">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 size-6 flex-none rounded-pill bg-success-soft p-1 text-success" fill="none" stroke="currentColor" strokeWidth={3}>
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                  <span>
+                    <span className="font-semibold">{label}.</span> {text}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       ) : null}
 
-      <div aria-live="polite">
-        {state.step === 'failed' ? <p className="m-0 bg-danger-soft p-4 text-[16px] text-danger">The checker could not run. Check your connection, then try again. An older phone may not support it.</p> : null}
-        {state.step === 'done' ? (
-          'error' in state.report ? (
-            <p className="m-0 bg-mist p-4 text-[16px]">{state.report.error}</p>
-          ) : (
-            <section aria-labelledby="result" className="flex flex-col gap-6">
-              <div className="flex flex-col gap-1">
-                <h2 id="result" className="m-0 text-[24px] font-semibold">
-                  {state.report.reps} {state.report.reps === 1 ? 'rep' : 'reps'} found
-                </h2>
-                <p className="m-0 text-[17px] text-ink-soft">
-                  {state.report.good} good{state.report.reps > state.report.good ? `, ${state.report.reps - state.report.good} to fix` : ''}.
-                </p>
-              </div>
-
-              <div className="flex flex-col gap-3">
-                <h3 className="m-0 text-[18px] font-semibold">Rep by rep</h3>
-                <ol className="m-0 flex list-none flex-col p-0">
-                  {state.report.perRep.map((r) => (
-                    <li key={r.n} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-2 text-[16px]">
-                      <span className="w-14 font-semibold">Rep {r.n}</span>
-                      <span className="w-12 text-muted tabular-nums">{clock(r.t)}</span>
-                      <span className={`min-w-0 flex-1 ${r.faults.length ? 'text-danger' : ''}`}>{r.faults.length ? `Fix: ${r.faults.join(', ')}` : 'Good'}</span>
-                      <button type="button" onClick={() => show(r.t)} className="min-h-11 font-medium underline underline-offset-4" aria-label={`Show me rep ${r.n}`}>
-                        Show me
-                      </button>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-
-              {state.report.findings.some((f) => !f.ok) ? (
-                <div className="flex flex-col gap-3">
-                  <h3 className="m-0 text-[18px] font-semibold">What went wrong</h3>
-                  <ul className="m-0 flex list-none flex-col gap-3 p-0">
-                    {state.report.findings.filter((f) => !f.ok).map((f) => (
-                      <li key={f.text} className="flex flex-col gap-2 bg-warning-soft p-4 text-[16px] leading-[1.5]">
-                        <div className="flex flex-wrap items-start gap-3">
-                          <span className="min-w-0 flex-1">{f.text}</span>
-                          {f.t !== undefined ? (
-                            <button type="button" onClick={() => show(f.t!)} className="min-h-11 font-medium underline underline-offset-4">
-                              Show me
-                            </button>
-                          ) : null}
-                        </div>
-                        {f.reps?.length ? <p className="m-0 text-[15px] text-ink-soft">{f.reps.length === 1 ? 'Rep' : 'Reps'} {f.reps.join(', ')}</p> : null}
-                        {f.tip ? (
-                          <p className="m-0">
-                            <span className="font-semibold">How to improve: </span>
-                            {f.tip}
-                          </p>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-
-              {state.report.findings.some((f) => f.ok) ? (
-                <div className="flex flex-col gap-3">
-                  <h3 className="m-0 text-[18px] font-semibold">What went well</h3>
-                  <ul className="m-0 flex list-none flex-col gap-3 p-0">
-                    {state.report.findings.filter((f) => f.ok).map((f) => (
-                      <li key={f.text} className="bg-success-soft p-4 text-[16px] leading-[1.5]">
-                        {f.text}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-              {state.cut ? <p className="m-0 text-[14px] text-muted">Only the first {MAX_SECONDS} seconds were checked.</p> : null}
-            </section>
-          )
-        ) : null}
+      <div className="flex flex-wrap items-center gap-4 border-t border-line pt-6">
+        <button type="button" onClick={again} className="inline-flex min-h-12 items-center rounded-pill bg-ink px-7 text-[16px] font-medium text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+          Check another video
+        </button>
+        {cut ? <p className="m-0 text-[14px] text-muted">Only the first {MAX_SECONDS} seconds were checked.</p> : null}
       </div>
-    </div>
+    </section>
   );
 }
