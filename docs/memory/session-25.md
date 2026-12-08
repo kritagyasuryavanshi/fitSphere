@@ -32,3 +32,9 @@ Follows [[session-24]]. Touched: [[decision-movement-cards]], [[decision-referen
 ## Next
 - The spec for the new-user path: starter plans, nutrition, and the "ask for help" AI.
 - M3: hold mode for stance and guard, after the clips.
+
+## Later the same session (new-user path)
+- PR #116 merged: the review queue lists cards with no author.
+- PR #117 merged (new-user path M1): starter plans, `programs.kind = 'starter'`, `start_starter`, `starter_plans()`. Codex found no data leak.
+- M2 is on branch `starter-plans-m2`, not pushed yet: migration `20270105000000_boxing_basics.sql` publishes the 5 cards, adds 9 more cards and seeds the Boxing Basics plan. Text: `docs/plans/boxing-basics-content.md`, plan: `docs/plans/boxing-basics-plan.json`. DB suite passes (1197). The generator script lived in the scratchpad: edit the migration JSON directly if it is lost.
+- **The owner said yes to `db push --remote` for M1 and M2.** Push after the M2 e2e run passes, then open the M2 PR, then start M3 (`/start`, the Today recommendation, "Start your first session" at the end of sign-up).
