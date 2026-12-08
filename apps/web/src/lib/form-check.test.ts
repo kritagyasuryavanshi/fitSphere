@@ -68,6 +68,34 @@ describe('squat', () => {
     expect(depth.t).toBeGreaterThan(2);
   });
 
+  it('counts reps when a standing knee reads soft, as a phone video does', () => {
+    // A real side-on clip read the standing knee at 150 to 157 degrees, never straight.
+    const soft = pose({ S: [0.5, 0.2], H: [0.5, 0.5], K: [0.55, 0.7], A: [0.5, 0.9] });
+    expect(angle(soft[23]!, soft[25]!, soft[27]!)).toBeLessThan(155);
+    const r = analyse('squat', clip([soft, deep, soft, deep, soft, shallow, soft]));
+    expect('error' in r ? r.error : r.reps).toBe(3);
+    expect(ok(r, 'depth')).toBe(false);
+  });
+
+  it('reports rep by rep: which reps were good, which failed and why, with a tip', () => {
+    const r = analyse('squat', clip([stand, deep, stand, deep, stand, shallow, stand]));
+    if ('error' in r) throw new Error(r.error);
+    expect(r.good).toBe(2);
+    expect(r.perRep.map((x) => [x.n, x.faults])).toEqual([[1, []], [2, []], [3, ['Depth']]]);
+    // Each rep's time points at its bottom, so "Show me" lands on it.
+    expect(r.perRep[2]!.t).toBeGreaterThan(r.perRep[1]!.t);
+    const depth = r.findings.find((f) => f.text.startsWith('Depth'))!;
+    expect(depth.reps).toEqual([3]);
+    expect(depth.tip).toMatch(/\w/);
+    expect(r.findings.filter((f) => f.ok).every((f) => f.tip === undefined)).toBe(true);
+    // The numbers behind each rep: the joint read, its angle at the bottom, and the rep's length.
+    expect(r.joint).toBe('Knee');
+    expect(r.perRep[0]!.angle).toBe(Math.round(angle(deep[23]!, deep[25]!, deep[27]!)));
+    expect(r.perRep[2]!.angle).toBeGreaterThan(r.perRep[0]!.angle);
+    expect(r.perRep[0]!.seconds).toBeGreaterThan(1);
+    expect(r.perRep[0]!.seconds).toBeLessThan(2);
+  });
+
   it('flags the chest dropping forward', () => {
     expect(ok(analyse('squat', clip([stand, leaning, stand])), 'chest')).toBe(false);
   });
