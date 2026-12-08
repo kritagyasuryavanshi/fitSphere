@@ -2,12 +2,19 @@ import { expect, test } from '@playwright/test';
 import { admin } from './helpers';
 
 test.describe('lesson pages', () => {
-  test('a boxing lesson shows steps, mistakes, safety, prerequisites and what to practise next', async ({ page }) => {
+  test('a boxing card shows steps, cues, faults, drills, safety, the form check, and what comes before and after', async ({ page }) => {
     await page.goto('/learn/boxing');
     await page.getByRole('region', { name: 'Boxing lessons' }).locator('a[href="/learn/boxing/jab"]').click();
     await expect(page.getByRole('heading', { level: 1, name: 'The Jab' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Step by step' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Common mistakes' })).toBeVisible();
+    await expect(page.getByText('Reviewed by FitSphere')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Key cues' })).toBeVisible();
+    await expect(page.getByText('Snap out, snap back.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Common faults' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 3, name: 'Rear hand drops' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Drills' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Common mistakes' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /Film yourself and check your jab/ })).toHaveAttribute('href', '/form-check?m=jab');
     await expect(page.getByRole('heading', { name: 'Safety' })).toBeVisible();
     await expect(page.getByRole('link', { name: /^Guard/ })).toBeVisible();
     await expect(page.getByRole('link', { name: /^The Cross/ })).toBeVisible();

@@ -2,11 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
-import { authorNames, levelLabel } from '@/lib/content';
+import { CardSections } from '@/components/card-sections';
+import { authorNames, type DoseRow, levelLabel } from '@/lib/content';
 import { toFaults, toPositions } from '@/lib/lesson-demo';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/viewer';
 import { PositionList, Video } from '../../../(public)/learn/[category]/[slug]/video';
+import { checksFor } from '../checks';
 import { ReviewForm } from './review-form';
 
 export const metadata: Metadata = { title: 'Review · FitSphere' };
@@ -19,17 +21,19 @@ async function Review({ params }: PageProps<'/review/[id]'>) {
   const supabase = await supabaseServer();
   const { data: item } = await supabase
     .from('content_items')
-    .select('id, title, summary, level, status, video_id, video_start, video_end, positions, faults, mistakes, safety, supports, author_id, disciplines!inner(name, category_id, categories(name)), content_steps(position, body), content_muscles(is_primary, muscles(name))')
+    .select('id, title, summary, level, status, video_id, video_start, video_end, positions, faults, mistakes, safety, dose, supports, author_id, disciplines!inner(name, category_id, categories(name)), content_steps(position, body), content_muscles(is_primary, muscles(name)), content_notes(kind, position, title, body), content_faults(position, name, looks_like, cue, fix, check_id)')
     .eq('id', id)
     .neq('status', 'draft')
     .maybeSingle();
   if (!item) notFound();
   const names = await authorNames([item.author_id], supabase);
-  const author = (item.author_id && names.get(item.author_id)) || 'the coach';
+  // A movement card has no coach author: FitSphere wrote it (decision D1).
+  const author = item.author_id ? names.get(item.author_id) || 'the coach' : 'FitSphere';
   const own = item.author_id === viewer.userId;
   const category = item.disciplines.category_id;
   const positions = toPositions(item.positions);
   const faults = toFaults(item.faults);
+  const typical = (item.dose as DoseRow[]).filter((d) => d.value);
 
   return (
     <div className="grid gap-10 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -49,7 +53,8 @@ async function Review({ params }: PageProps<'/review/[id]'>) {
           </ol>
         </section>
         {!item.video_id && positions.length ? <PositionList positions={positions} /> : null}
-        {faults.length ? (
+        <CardSections notes={item.content_notes} faults={item.content_faults} />
+        {faults.length && !item.content_faults.length ? (
           <section className="flex flex-col gap-2">
             <h2 className="m-0 text-[20px] font-medium">Do this, not that</h2>
             <ul className="m-0 flex flex-col gap-2 pl-6">
@@ -61,14 +66,28 @@ async function Review({ params }: PageProps<'/review/[id]'>) {
             </ul>
           </section>
         ) : null}
-        <section className="flex flex-col gap-2">
-          <h2 className="m-0 text-[20px] font-medium">Common mistakes</h2>
-          <p className="m-0">{item.mistakes}</p>
-        </section>
+        {item.content_faults.length ? null : (
+          <section className="flex flex-col gap-2">
+            <h2 className="m-0 text-[20px] font-medium">Common mistakes</h2>
+            <p className="m-0">{item.mistakes}</p>
+          </section>
+        )}
         <section className="flex flex-col gap-2">
           <h2 className="m-0 text-[20px] font-medium">Safety</h2>
           <p className="m-0">{item.safety}</p>
         </section>
+        {typical.length ? (
+          <section className="flex flex-col gap-2">
+            <h2 className="m-0 text-[20px] font-medium">Dose</h2>
+            <ul className="m-0 flex flex-col gap-1 pl-6">
+              {typical.map((d) => (
+                <li key={d.value}>
+                  {d.label}: <span className="font-semibold">{d.value}</span>. {d.note}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
         {item.supports.length || item.content_muscles.length ? (
           <p className="m-0 text-[15px] text-muted">
             {[...item.content_muscles.map((m) => m.muscles.name), ...item.supports.map((s) => s.replace(/_/g, ' '))].join(' · ')}
@@ -83,7 +102,7 @@ async function Review({ params }: PageProps<'/review/[id]'>) {
             You wrote this. Another reviewer approves it.
           </p>
         ) : (
-          <ReviewForm itemId={item.id} authorName={author} />
+          <ReviewForm itemId={item.id} authorName={author} checks={checksFor(!!item.video_id)} />
         )}
       </aside>
     </div>

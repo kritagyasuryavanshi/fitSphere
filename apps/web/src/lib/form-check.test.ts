@@ -254,4 +254,8 @@ describe('movementFor', () => {
     for (const s of ['barbell-squat', 'bodyweight-squat', 'goblet-squat', 'front-barbell-squat', 'dumbbell-squat', 'barbell-deadlift', 'sumo-deadlift', 'pushups', 'push-ups-with-feet-elevated', 'push-ups-close-triceps-position', 'standing-military-press', 'standing-dumbbell-press', 'bodyweight-walking-lunge', 'dumbbell-lunges', 'barbell-lunge'])
       expect(slugs.has(s) && movementFor(s) !== undefined, s).toBe(true);
   });
+
+  it('links the jab lesson card to the jab check', () => {
+    expect(movementFor('jab')).toBe('jab');
+  });
 });

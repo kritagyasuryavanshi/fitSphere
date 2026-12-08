@@ -27,7 +27,8 @@ export const movements: { id: Movement; name: string; slugs: string[] }[] = [
   { id: 'overhead-press', name: 'Overhead press', slugs: ['standing-military-press', 'standing-dumbbell-press'] },
   { id: 'lunge', name: 'Lunge', slugs: ['bodyweight-walking-lunge', 'dumbbell-lunges', 'barbell-lunge'] },
   // A jab straight at the camera foreshortens and would look short; side on, it crosses the picture.
-  { id: 'jab', name: 'Jab', slugs: [] },
+  // The jab lesson card (/learn/boxing/jab) links here too.
+  { id: 'jab', name: 'Jab', slugs: ['jab'] },
 ];
 
 /** The checker movement for an exercise reference page, if the checker covers it. */
