@@ -14,6 +14,7 @@ const src = (id: number, title: string, category: string, summary: string, extra
   dose: [],
   mistakes: '',
   safety: '',
+  coaching: '',
   rank: 1,
   ...extra,
 });

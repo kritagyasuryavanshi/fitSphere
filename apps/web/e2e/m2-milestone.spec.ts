@@ -10,8 +10,6 @@ test('M2: browse to the jab, filter drills, save and complete, drafts 404, searc
   const tiles = page.getByRole('region', { name: 'Boxing lessons' }).locator('a[href^="/learn/boxing/"]');
   await page.getByRole('region', { name: 'Boxing lessons' }).locator('a[href="/learn/boxing/jab"]').click();
   await expect(page.getByRole('heading', { level: 1, name: 'The Jab' })).toBeVisible();
-  await expect(page.getByText('Sample, awaiting a coach').filter({ visible: true })).toBeVisible();
-  await expect(page.getByText('Coach-verified').filter({ visible: true })).toHaveCount(0);
 
   // Save and complete; both persist after reload.
   await page.getByRole('button', { name: 'Mark complete' }).click();
@@ -41,4 +39,9 @@ test('M2: browse to the jab, filter drills, save and complete, drafts 404, searc
   const results = page.getByRole('list', { name: 'Results' }).getByRole('link');
   await expect(results.first()).toContainText('The Jab');
   await expect(results.filter({ hasText: /^Drill/ }).first()).toBeVisible();
+
+  // The jab is a reviewed card now (20270102000000_movement_cards.sql); the lead hook is still a sample.
+  await page.goto('/learn/boxing/lead-hook');
+  await expect(page.getByText('Sample, awaiting a coach')).toBeVisible();
+  await expect(page.getByText('Coach-verified')).toHaveCount(0);
 });

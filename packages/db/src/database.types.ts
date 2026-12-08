@@ -387,6 +387,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"content_faults": {
+                  Row: {
+                    "check_id": string | null,"cue": string,"fix": string,"item_id": string,"looks_like": string,"name": string,"position": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "check_id"?: string | null,"cue": string,"fix": string,"item_id": string,"looks_like": string,"name": string,"position": number
+                  }
+                  Update: {
+                    "check_id"?: string | null,"cue"?: string,"fix"?: string,"item_id"?: string,"looks_like"?: string,"name"?: string,"position"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "content_faults_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "content_items"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"content_items": {
                   Row: {
                     "author_id": string | null,"created_at": string,"discipline_id": string,"dose": NonNullable<Json>,"drill_type": string | null,"duration_min": number | null,"environments": (string)[],"equipment": (string)[],"faults": NonNullable<Json>,"id": string,"is_sample": boolean,"kind": Database["public"]['Enums']["content_kind"],"level": Database["public"]['Enums']["content_level"],"mistakes": string,"positions": NonNullable<Json>,"published_at": string | null,"review_note": string | null,"reviewed_by": string | null,"safety": string,"search": unknown,"slug": string,"status": Database["public"]['Enums']["content_status"],"summary": string,"supports": (string)[],"title": string,"updated_at": string,"video_broken": boolean,"video_checked_at": string | null,"video_end": number | null,"video_id": string | null,"video_start": number | null
@@ -468,6 +488,26 @@ isOneToOne: false
       columns: ["muscle_id"]
 isOneToOne: false
       referencedRelation: "muscles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"content_notes": {
+                  Row: {
+                    "body": string,"item_id": string,"kind": Database["public"]['Enums']["content_note_kind"],"position": number,"title": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"item_id": string,"kind": Database["public"]['Enums']["content_note_kind"],"position": number,"title"?: string | null
+                  }
+                  Update: {
+                    "body"?: string,"item_id"?: string,"kind"?: Database["public"]['Enums']["content_note_kind"],"position"?: number,"title"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "content_notes_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "content_items"
       referencedColumns: ["id"]
     }
                   ]
@@ -1926,7 +1966,7 @@ isOneToOne: false
                            },
 "retrieve_for_ai":
 { Args: { "k"?: number,"question": string }; Returns: {
-              "category_id": string,"dose": Json,"item_id": string,"kind": Database["public"]['Enums']["content_kind"],"mistakes": string,"rank": number,"safety": string,"slug": string,"steps": string,"summary": string,"title": string
+              "category_id": string,"coaching": string,"dose": Json,"item_id": string,"kind": Database["public"]['Enums']["content_kind"],"mistakes": string,"rank": number,"safety": string,"slug": string,"steps": string,"summary": string,"title": string
             }[]
                            },
 "review_author":
@@ -1980,6 +2020,9 @@ isOneToOne: false
 { Args: { "q": string }; Returns: {
               "author_id": string,"category_id": string,"duration_min": number,"equipment": (string)[],"is_sample": boolean,"kind": Database["public"]['Enums']["content_kind"],"level": Database["public"]['Enums']["content_level"],"rank": number,"slug": string,"supports": (string)[],"title": string
             }[]
+                           },
+"seed_movement_cards":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "seed_sample_content":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -2075,7 +2118,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "athlete"|"coach"|"reviewer"|"admin","application_status": "pending"|"approved"|"declined","consent_purpose": "ai_health_personalisation"|"ai_body_metrics","content_kind": "skill"|"drill"|"exercise","content_level": "beginner"|"intermediate"|"advanced","content_link_kind": "prerequisite"|"related"|"alternative","content_status": "draft"|"in_review"|"needs_changes"|"published","enrollment_status": "active"|"left"|"removed"|"ended","prescription_type": "rounds"|"time"|"sets"
+            "app_role": "athlete"|"coach"|"reviewer"|"admin","application_status": "pending"|"approved"|"declined","consent_purpose": "ai_health_personalisation"|"ai_body_metrics","content_kind": "skill"|"drill"|"exercise","content_level": "beginner"|"intermediate"|"advanced","content_link_kind": "prerequisite"|"related"|"alternative","content_note_kind": "cue"|"drill"|"easier"|"harder","content_status": "draft"|"in_review"|"needs_changes"|"published","enrollment_status": "active"|"left"|"removed"|"ended","prescription_type": "rounds"|"time"|"sets"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2195,7 +2238,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["athlete", "coach", "reviewer", "admin"],"application_status": ["pending", "approved", "declined"],"consent_purpose": ["ai_health_personalisation", "ai_body_metrics"],"content_kind": ["skill", "drill", "exercise"],"content_level": ["beginner", "intermediate", "advanced"],"content_link_kind": ["prerequisite", "related", "alternative"],"content_status": ["draft", "in_review", "needs_changes", "published"],"enrollment_status": ["active", "left", "removed", "ended"],"prescription_type": ["rounds", "time", "sets"]
+            "app_role": ["athlete", "coach", "reviewer", "admin"],"application_status": ["pending", "approved", "declined"],"consent_purpose": ["ai_health_personalisation", "ai_body_metrics"],"content_kind": ["skill", "drill", "exercise"],"content_level": ["beginner", "intermediate", "advanced"],"content_link_kind": ["prerequisite", "related", "alternative"],"content_note_kind": ["cue", "drill", "easier", "harder"],"content_status": ["draft", "in_review", "needs_changes", "published"],"enrollment_status": ["active", "left", "removed", "ended"],"prescription_type": ["rounds", "time", "sets"]
           }
         }
 } as const
