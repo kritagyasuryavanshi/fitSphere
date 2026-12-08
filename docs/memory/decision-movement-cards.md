@@ -19,3 +19,9 @@ The owner wants the app to teach every exercise and to correct form across boxin
 - **Card text** is original. It is never copied from books or videos.
 
 The spec is in `docs/plans/boxing-cards.md`.
+
+## Spec decisions (2026-12-09, owner)
+- **D1, label:** a card with no coach author shows "Reviewed by FitSphere", with the byline "Written by FitSphere · Reviewed by {name}". It never says "Coach-verified".
+- **D4, calibration:** the owner films 3 good and 3 faulty clips per camera check. Only pose numbers are kept as test data, never video. M3 and M4 ship only when each check gets at least 5 of 6 clips right.
+- **M0 outline approved:** Claude drafts the full text in `docs/plans/boxing-cards-content.md`.
+- **Lesson learned:** an angle read from raw MediaPipe x and y is skewed on a tall video. Measure angles only after scaling x by width ÷ height (PR #111).
