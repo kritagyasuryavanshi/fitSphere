@@ -25,4 +25,4 @@ Follows [[session-22]]. Touched: [[decision-redesign-home]], [[design-system]], 
 - A swipe row without links fails axe `scrollable-region-focusable`; give it `tabIndex={0}` and a label.
 
 ## Next
-- The owner merges the PR after CI and a look at the Vercel preview. Then rerun `/design-review` on production.
+- PR #98 merged on green CI (owner: "merge it when green"). Next: rerun `/design-review` on production.
