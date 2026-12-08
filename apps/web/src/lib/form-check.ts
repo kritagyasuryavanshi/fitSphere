@@ -75,7 +75,8 @@ const specs: Record<Movement, Spec> = {
   squat: {
     need: ['S', 'H', 'K', 'A'],
     signal: (b) => knee(b.near),
-    rest: (v) => v > 160,
+    // A phone video reads a standing knee at 150 to 160 degrees, rarely straight; 145 still sits well above the work zone.
+    rest: (v) => v > 145,
     work: (v) => v < 125,
     extreme: 'min',
     rules: (reps) => {

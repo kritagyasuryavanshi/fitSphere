@@ -68,6 +68,15 @@ describe('squat', () => {
     expect(depth.t).toBeGreaterThan(2);
   });
 
+  it('counts reps when a standing knee reads soft, as a phone video does', () => {
+    // A real side-on clip read the standing knee at 150 to 157 degrees, never straight.
+    const soft = pose({ S: [0.5, 0.2], H: [0.5, 0.5], K: [0.55, 0.7], A: [0.5, 0.9] });
+    expect(angle(soft[23]!, soft[25]!, soft[27]!)).toBeLessThan(155);
+    const r = analyse('squat', clip([soft, deep, soft, deep, soft, shallow, soft]));
+    expect('error' in r ? r.error : r.reps).toBe(3);
+    expect(ok(r, 'depth')).toBe(false);
+  });
+
   it('flags the chest dropping forward', () => {
     expect(ok(analyse('squat', clip([stand, leaning, stand])), 'chest')).toBe(false);
   });
