@@ -18,6 +18,7 @@ Build tasks live on the board: `docs/plans/board.json` (rendered at https://clau
 
 ## Next (design)
 - [ ] Owner: decide on Mobbin (optional).
+- [ ] Later (owner, 2026-12-08): realistic 3D muscle render for lesson pages, like the Levels reference. Free route: Z-Anatomy `MuscularSystem100.fbx` (CC BY-SA 4.0, 37 MB, github.com/LluisV/Z-Anatomy) rendered in Blender as a grey base plus one mask per muscle, tinted in the browser. Keep the SVG on tiles. Paused: the owner stopped the download and will do it later.
 
 ## Done
 - [x] 2026-12-02: O-09: accepted the defaults for Q-01 to Q-15 (`docs/memory/decision-o09-defaults.md`).
