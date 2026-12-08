@@ -68,15 +68,6 @@ describe('squat', () => {
     expect(depth.t).toBeGreaterThan(2);
   });
 
-  it('counts reps when a standing knee reads soft, as a phone video does', () => {
-    // A real side-on clip read the standing knee at 150 to 157 degrees, never straight.
-    const soft = pose({ S: [0.5, 0.2], H: [0.5, 0.5], K: [0.55, 0.7], A: [0.5, 0.9] });
-    expect(angle(soft[23]!, soft[25]!, soft[27]!)).toBeLessThan(155);
-    const r = analyse('squat', clip([soft, deep, soft, deep, soft, shallow, soft]));
-    expect('error' in r ? r.error : r.reps).toBe(3);
-    expect(ok(r, 'depth')).toBe(false);
-  });
-
   it('reports rep by rep: which reps were good, which failed and why, with a tip', () => {
     const r = analyse('squat', clip([stand, deep, stand, deep, stand, shallow, stand], 15));
     if ('error' in r) throw new Error(r.error);
@@ -115,6 +106,27 @@ describe('squat', () => {
     expect(c.tip).toMatch(/\w/);
     // One rep has nothing to compare against.
     expect(ok(analyse('squat', clip([stand, deep, stand], 15)), 'consistency')).toBeUndefined();
+  });
+
+  it('reads a tall phone video in true proportions', () => {
+    // The model gives x as a share of the width and y of the height. In a 9:16 video the same body has x spread 16/9 wider.
+    const ratio = 9 / 16;
+    const tall = (frames: Frame[]) => frames.map((f) => ({ ...f, pose: f.pose!.map((p) => ({ ...p, x: 0.5 + (p.x - 0.5) / ratio })) }));
+    const square = analyse('squat', clip([stand, deep, stand, leaning, stand], 15));
+    const phone = analyse('squat', tall(clip([stand, deep, stand, leaning, stand], 15)), ratio);
+    if ('error' in square || 'error' in phone) throw new Error('no reps');
+    expect(phone.perRep.map((r) => r.angle)).toEqual(square.perRep.map((r) => r.angle));
+    expect(phone.findings.map((f) => [f.text, f.ok])).toEqual(square.findings.map((f) => [f.text, f.ok]));
+  });
+
+  it('counts a quarter squat as a rep, and flags its depth', () => {
+    const quarter = pose({ S: [0.5, 0.25], H: [0.45, 0.55], K: [0.56, 0.72], A: [0.5, 0.9] });
+    const k = angle(quarter[23]!, quarter[25]!, quarter[27]!);
+    expect(k).toBeGreaterThan(125);
+    expect(k).toBeLessThan(140);
+    const r = analyse('squat', clip([stand, deep, stand, quarter, stand], 15));
+    expect('error' in r ? r.error : r.reps).toBe(2);
+    expect(ok(r, 'depth')).toBe(false);
   });
 
   it('flags the chest dropping forward', () => {

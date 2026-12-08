@@ -123,7 +123,7 @@ export function Checker({ initial }: { initial?: Movement }) {
         if (i % 5 === 0) setState({ step: 'reading', done: Math.round((t / end) * 100) });
       }
       frames.current = out;
-      setState({ step: 'done', report: analyse(movement, out), cut: v.duration > MAX_SECONDS });
+      setState({ step: 'done', report: analyse(movement, out, v.videoWidth / v.videoHeight), cut: v.duration > MAX_SECONDS });
     } catch (e) {
       console.error('form check failed', e);
       setState({ step: 'failed' });
@@ -162,7 +162,7 @@ export function Checker({ initial }: { initial?: Movement }) {
                 checked={m.id === movement}
                 onChange={() => {
                   setMovement(m.id);
-                  if (state.step === 'done') setState({ step: 'done', report: analyse(m.id, frames.current), cut: state.cut });
+                  if (state.step === 'done') setState({ step: 'done', report: analyse(m.id, frames.current, ratio), cut: state.cut });
                 }}
                 className="sr-only"
               />
