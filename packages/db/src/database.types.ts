@@ -1093,14 +1093,14 @@ isOneToOne: false
                   ]
                 },"programs": {
                   Row: {
-                    "category_id": string,"coach_id": string | null,"created_at": string,"id": string,"show_on_profile": boolean,"summary": string,"title": string,"updated_at": string,"weeks": number
+                    "category_id": string,"coach_id": string | null,"created_at": string,"id": string,"kind": string,"show_on_profile": boolean,"slug": string | null,"summary": string,"title": string,"updated_at": string,"weeks": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "category_id": string,"coach_id"?: string | null,"created_at"?: string,"id"?: string,"show_on_profile"?: boolean,"summary"?: string,"title": string,"updated_at"?: string,"weeks"?: number
+                    "category_id": string,"coach_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"show_on_profile"?: boolean,"slug"?: string | null,"summary"?: string,"title": string,"updated_at"?: string,"weeks"?: number
                   }
                   Update: {
-                    "category_id"?: string,"coach_id"?: string | null,"created_at"?: string,"id"?: string,"show_on_profile"?: boolean,"summary"?: string,"title"?: string,"updated_at"?: string,"weeks"?: number
+                    "category_id"?: string,"coach_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"show_on_profile"?: boolean,"slug"?: string | null,"summary"?: string,"title"?: string,"updated_at"?: string,"weeks"?: number
                   }
                   Relationships: [
                     {
@@ -1877,6 +1877,9 @@ isOneToOne: false
 "program_is_published":
 { Args: { "program": string }; Returns: boolean
                            },
+"program_is_starter":
+{ Args: { "program": string }; Returns: boolean
+                           },
 "program_members":
 { Args: { "program": string }; Returns: {
               "athlete_id": string,"display_name": string,"enrollment_id": string,"joined_at": string,"status": Database["public"]['Enums']["enrollment_status"]
@@ -2071,6 +2074,17 @@ isOneToOne: false
 { Args: { "athlete": string,"engagement": string }; Returns: {
               "amount_paise": number,"order_id": string,"provider_order_id": string
             }[]
+                           },
+"start_starter":
+{ Args: { "program": string }; Returns: string
+                           },
+"starter_plans":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "category_id": string,"program_id": string,"slug": string,"summary": string,"title": string,"version_id": string,"weeks": number
+            }[]
+                           },
+"starter_ready":
+{ Args: { "program": string }; Returns: boolean
                            },
 "stop_coach_renewals":
 { Args: { "coach": string }; Returns: undefined
