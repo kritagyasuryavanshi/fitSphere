@@ -22,7 +22,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run db:start
+      - name: Start local Supabase (retries a registry or port flake)
+        run: |
+          for i in 1 2 3; do
+            npm run db:start && exit 0
+            echo "db:start failed (try $i), cleaning up"
+            (cd packages/db && npx supabase stop --no-backup) || true
+            sleep 20
+          done
+          exit 1
       - name: Write local Supabase keys for the web app
         working-directory: packages/db
         run: |
