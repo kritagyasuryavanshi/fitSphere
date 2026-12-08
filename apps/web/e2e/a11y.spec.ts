@@ -19,6 +19,10 @@ async function expectNoSeriousIssues(page: Page, path: string) {
   expect(violations, path).toEqual([]);
 }
 
+test('the exercise reference has no serious accessibility issue', async ({ page }) => {
+  for (const path of ['/exercises', '/exercises/barbell-squat']) await expectNoSeriousIssues(page, path);
+});
+
 test('guest pages have no serious accessibility issue', async ({ page }) => {
   for (const path of ['/', '/learn/boxing', '/learn/boxing/jab', '/coaches', '/programs', '/help', '/about', '/sign-in', '/legal/privacy', '/no-such-page'])
     await expectNoSeriousIssues(page, path);

@@ -1,0 +1,110 @@
+import data from '../data/free-exercise-db.json';
+
+// The Reference tier: 880 exercises from free-exercise-db (Unlicense, public domain), not coach-reviewed.
+// Pages label them "Reference", and the AI guide never cites them (it reads content_items only).
+// shortcut: a static file, read-only; move it to a table when people save or log reference exercises, or coaches edit them.
+
+// Pinned to one commit, so the photos cannot change under us.
+const SOURCE = 'https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@1932bd844ae839ec2d9bcdc95be43f49636ee0d4/exercises/';
+
+type Raw = {
+  id: string;
+  name: string;
+  level: string;
+  equipment: string | null;
+  category: string;
+  primaryMuscles: string[];
+  secondaryMuscles: string[];
+  instructions: string[];
+  images: string[];
+};
+
+export type Exercise = {
+  slug: string;
+  name: string;
+  level: string;
+  equipment: string;
+  category: string;
+  /** The dataset's muscle names, main first, for text and filters. */
+  muscleNames: string[];
+  primaryNames: string[];
+  /** Muscles the map can draw, as public.muscles ids. */
+  muscles: { id: string; name: string; primary: boolean }[];
+  /** Muscles the map art has no part for, such as adductors, shown as text. */
+  unmapped: string[];
+  steps: string[];
+  images: string[];
+};
+
+// Dataset muscle -> public.muscles id. Adductors, abductors and neck have no part in the map art.
+const MAP: Record<string, [string, string]> = {
+  abdominals: ['abs', 'Abs'],
+  biceps: ['biceps', 'Biceps'],
+  calves: ['calves', 'Calves'],
+  chest: ['chest', 'Chest'],
+  forearms: ['forearms', 'Forearms'],
+  glutes: ['glutes', 'Glutes'],
+  hamstrings: ['hamstrings', 'Hamstrings'],
+  lats: ['lats', 'Lats'],
+  'lower back': ['lower_back', 'Lower back'],
+  'middle back': ['upper_back', 'Upper back'],
+  traps: ['upper_back', 'Upper back'],
+  quadriceps: ['quads', 'Quads'],
+  shoulders: ['side_shoulders', 'Shoulders'],
+  triceps: ['triceps', 'Triceps'],
+};
+
+export function toExercise(r: Raw): Exercise {
+  const muscles: Exercise['muscles'] = [];
+  for (const [names, primary] of [[r.primaryMuscles, true], [r.secondaryMuscles, false]] as const)
+    for (const n of names) {
+      const m = MAP[n];
+      if (m && !muscles.some((x) => x.id === m[0])) muscles.push({ id: m[0], name: m[1], primary });
+    }
+  return {
+    slug: r.id.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+    name: r.name,
+    level: r.level,
+    equipment: r.equipment ?? 'body only',
+    category: r.category,
+    muscleNames: [...r.primaryMuscles, ...r.secondaryMuscles],
+    primaryNames: r.primaryMuscles,
+    muscles,
+    unmapped: [...r.primaryMuscles, ...r.secondaryMuscles].filter((n) => !MAP[n]),
+    steps: r.instructions,
+    images: r.images.map((i) => SOURCE + i),
+  };
+}
+
+let all: Exercise[] | undefined;
+export function exercises(): Exercise[] {
+  // 5 entries have no steps; a reference with nothing to read is dropped.
+  return (all ??= (data as Raw[]).filter((r) => r.instructions.length).map(toExercise).sort((a, b) => a.name.localeCompare(b.name)));
+}
+
+export function findExercise(slug: string): Exercise | undefined {
+  return exercises().find((e) => e.slug === slug);
+}
+
+export type ExerciseFilter = { q?: string; muscle?: string; equipment?: string; level?: string };
+
+export function filterExercises(list: Exercise[], f: ExerciseFilter): Exercise[] {
+  const words = (f.q ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  return list.filter(
+    (e) =>
+      words.every((w) => e.name.toLowerCase().includes(w)) &&
+      (!f.muscle || e.muscleNames.includes(f.muscle)) &&
+      (!f.equipment || e.equipment === f.equipment) &&
+      (!f.level || e.level === f.level),
+  );
+}
+
+/** The choices each filter offers, from the data itself. */
+export function filterChoices(list: Exercise[]) {
+  const sorted = (xs: string[]) => [...new Set(xs)].sort();
+  return {
+    muscle: sorted(list.flatMap((e) => e.muscleNames)),
+    equipment: sorted(list.map((e) => e.equipment)),
+    level: ['beginner', 'intermediate', 'expert'],
+  };
+}

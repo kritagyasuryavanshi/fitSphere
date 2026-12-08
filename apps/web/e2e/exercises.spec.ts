@@ -1,0 +1,38 @@
+import { expect, test } from '@playwright/test';
+
+// The Reference tier: free-exercise-db entries, searchable and filterable, each with steps, photos and muscles.
+test('find an exercise by search and filters, then open it', async ({ page }) => {
+  await page.goto('/learn');
+  await page.getByRole('link', { name: /Every exercise, A to Z/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Exercises' })).toBeVisible();
+  await expect(page.getByText('Reference').first()).toBeVisible();
+
+  await page.getByRole('textbox', { name: 'Search', exact: true }).fill('barbell squat');
+  await page.getByRole('button', { name: 'Show results' }).click();
+  await expect(page).toHaveURL(/q=barbell\+squat/);
+  await page.getByLabel('Level').selectOption('beginner');
+  await expect(page).toHaveURL(/level=beginner/);
+  const tile = page.getByRole('link', { name: /^Quadriceps\s*Barbell Squat\s/ });
+  await expect(tile).toBeVisible();
+
+  await tile.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Barbell Squat' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Positions' }).getByRole('img')).toHaveCount(2);
+  await expect(page.getByRole('heading', { name: 'How to do it' })).toBeVisible();
+  await expect(page.getByRole('img', { name: /Muscles worked: Quads/ })).toBeVisible();
+  await expect(page.getByText('has not checked this entry')).toBeVisible();
+});
+
+test('an unknown filter value is ignored and paging works', async ({ page }) => {
+  await page.goto('/exercises?muscle=wings');
+  await expect(page.getByText(/^\d{3} exercises · page 1 of \d+$/)).toBeVisible();
+  await page.getByRole('link', { name: 'Next' }).click();
+  await expect(page.getByText(/page 2 of/)).toBeVisible();
+  await page.goto('/exercises?q=zzzz');
+  await expect(page.getByText('No exercises match.')).toBeVisible();
+});
+
+test('an unknown exercise is a 404', async ({ page }) => {
+  const res = await page.goto('/exercises/no-such-exercise');
+  expect(res?.status()).toBe(404);
+});
