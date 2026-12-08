@@ -3,8 +3,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
+import { CardSections } from '@/components/card-sections';
 import { MuscleMap } from '@/components/muscle-map';
 import { humanise, lessonBySlug, levelLabel } from '@/lib/content';
+import { movementFor, movements } from '@/lib/form-check';
 import { Progress } from './progress';
 import { PositionList, Video } from './video';
 
@@ -52,6 +54,9 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
     .join(' · ');
   const repTable = item.dose.filter((d) => d.goal);
   const typical = item.dose.filter((d) => d.value);
+  // A reviewed card has no coach author: FitSphere wrote it and the owner reviewed it (decision D1).
+  const card = !item.isSample && !item.author;
+  const check = category === 'boxing' ? movements.find((m) => m.id === movementFor(item.slug)) : undefined;
 
   return (
     <main className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-8 md:px-10">
@@ -78,13 +83,18 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
           <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">{item.title}</h1>
           <p className="m-0 text-[16px] text-muted">{meta}</p>
           <div className="flex flex-wrap gap-2">
-            {item.isSample ? <Tag variant="warning">Sample, awaiting a coach</Tag> : <Tag variant="success">Coach-verified</Tag>}
+            {item.isSample ? <Tag variant="warning">Sample, awaiting a coach</Tag> : <Tag variant="success">{card ? 'Reviewed by FitSphere' : 'Coach-verified'}</Tag>}
             {item.supports.map((s) => (
               <Tag key={s}>Builds {humanise(s).toLowerCase()}</Tag>
             ))}
           </div>
           {item.summary ? <p className="m-0 text-[18px] leading-[1.5]">{item.summary}</p> : null}
-          {item.author ? (
+          {card ? (
+            <p className="m-0 text-[15px]">
+              Written by <span className="font-medium">FitSphere</span>
+              {item.reviewer ? <span className="text-muted"> · Reviewed by {item.reviewer}</span> : null}
+            </p>
+          ) : item.author ? (
             <p className="m-0 text-[15px]">
               Taught by <span className="font-medium">{item.author}</span>
               {item.reviewer ? <span className="text-muted"> · Reviewed by {item.reviewer}</span> : null}
@@ -95,6 +105,13 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
           <Suspense fallback={<div className="min-h-12" />}>
             <Progress itemId={item.id} path={`/learn/${category}/${slug}`} />
           </Suspense>
+          {check ? (
+            <Link href={`/form-check?m=${check.id}`} className="flex flex-col gap-1 bg-volt p-5">
+              <span className="text-[13px] font-semibold">AI form check</span>
+              <span className="text-[20px] font-semibold leading-tight">Film yourself and check your {check.name.toLowerCase()}</span>
+              <span className="text-[15px]">Your video stays on your phone.</span>
+            </Link>
+          ) : null}
           {typical.map((d) => (
             <div key={d.value} className="bg-mist p-5">
               <p className="m-0 text-[14px] font-medium text-muted">{d.label}</p>
@@ -126,7 +143,8 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
             ))}
           </ol>
         </Block>
-        {item.faults.length ? (
+        <CardSections notes={item.notes} faults={item.cardFaults} />
+        {item.faults.length && !item.cardFaults.length ? (
           <Block title="Do this, not that">
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
               {item.faults.map((f, i) => (
@@ -148,7 +166,7 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
             </ul>
           </Block>
         ) : null}
-        {item.mistakes ? (
+        {item.mistakes && !item.cardFaults.length ? (
           <Block title="Common mistakes">
             <p className="m-0 text-[16px] leading-[1.5]">{item.mistakes}</p>
           </Block>
