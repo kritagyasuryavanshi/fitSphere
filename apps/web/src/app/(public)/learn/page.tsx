@@ -8,7 +8,6 @@ import { SportPaths } from '@/components/sport-paths';
 import { h2 } from '@/components/type';
 import { humanise, libraryItems, type LibraryItem } from '@/lib/content';
 import { db } from '@/lib/db';
-import { exercises } from '@/lib/exercises';
 import { pathOrder } from '@/lib/skill-path';
 
 export const metadata: Metadata = { title: 'Learn · FitSphere', description: 'Coach-checked lessons for boxing, strength and conditioning, and the gym.' };
@@ -72,22 +71,6 @@ export default function LearnPage() {
       <Suspense fallback={<div className="min-h-[240px]" />}>
         <Paths />
       </Suspense>
-      <Link href="/exercises" className="group flex flex-col gap-2 bg-mist p-6 md:flex-row md:items-center md:justify-between md:p-8">
-        <span className="flex flex-col gap-1">
-          <span className="text-[13px] font-semibold">Reference</span>
-          <span className="text-[24px] font-semibold leading-tight">Every exercise, A to Z</span>
-          <span className="text-[16px] text-ink-soft">Steps, photos and worked muscles for {exercises().length} exercises. Search by name, muscle or equipment.</span>
-        </span>
-        <span className="text-[16px] font-medium underline underline-offset-4">Browse exercises</span>
-      </Link>
-      <Link href="/form-check" className="flex flex-col gap-2 bg-volt p-6 md:flex-row md:items-center md:justify-between md:p-8">
-        <span className="flex flex-col gap-1">
-          <span className="text-[13px] font-semibold">AI form check</span>
-          <span className="text-[24px] font-semibold leading-tight">Film a set, see what to fix</span>
-          <span className="text-[16px]">Squat, deadlift, push-up, overhead press, lunge and jab. Your video stays on your phone.</span>
-        </span>
-        <span className="text-[16px] font-medium underline underline-offset-4">Check my form</span>
-      </Link>
     </main>
   );
 }

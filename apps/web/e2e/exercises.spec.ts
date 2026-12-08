@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
 
 // The Reference tier: free-exercise-db entries, searchable and filterable, each with steps, photos and muscles.
-test('find an exercise by search and filters, then open it', async ({ page }) => {
-  await page.goto('/learn');
-  await page.getByRole('link', { name: /Every exercise, A to Z/ }).click();
+test('find an exercise by search and filters, then open it', async ({ page }, testInfo) => {
+  // The header holds the link on desktop; a phone reaches it through the menu.
+  await page.goto(testInfo.project.name === 'phone' ? '/menu' : '/');
+  await page.getByRole('navigation', { name: testInfo.project.name === 'phone' ? 'Menu' : 'Main' }).getByRole('link', { name: 'Exercises' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Exercises' })).toBeVisible();
   await expect(page.getByText('Reference').first()).toBeVisible();
 

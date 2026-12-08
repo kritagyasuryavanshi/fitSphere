@@ -12,6 +12,12 @@ const paths = {
       <path d="M10 9v5l4-2.5z" />
     </>
   ),
+  camera: (
+    <>
+      <rect x="3" y="7" width="13" height="11" rx="1" />
+      <path d="M16 11l5-3v9l-5-3z" />
+    </>
+  ),
   bars: <path d="M5 20V12M12 20V5M19 20v-9" />,
   chat: <path d="M4 5h16v11H9l-5 4z" />,
   search: (

@@ -9,6 +9,8 @@ export const metadata: Metadata = { title: 'Menu · FitSphere' };
 // Only pages that exist; the AI guide (M5) adds its own.
 const links = [
   { href: '/learn', label: 'Learn' },
+  { href: '/exercises', label: 'Exercises' },
+  { href: '/form-check', label: 'Form check' },
   { href: '/programs', label: 'Programs' },
   { href: '/coaches', label: 'Coaches' },
   { href: '/for-coaches', label: 'For coaches' },

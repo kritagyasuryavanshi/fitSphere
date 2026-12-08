@@ -5,7 +5,8 @@ import { usePathname } from 'next/navigation';
 import { Suspense } from 'react';
 import { Icon, type IconName } from './icons';
 
-export type NavItem = { href: string; label: string; icon?: IconName; badge?: number; exact?: boolean };
+/** desktop: in the header only; the phone tab bar has room for five. */
+export type NavItem = { href: string; label: string; icon?: IconName; badge?: number; exact?: boolean; desktop?: boolean };
 
 // A link is current on its own path and below it, so /coach/athletes/1 keeps "Athletes" marked.
 // An exact link (like /coach) is current only on its own path, so it does not light up on /coach/programs.
@@ -13,23 +14,23 @@ function isCurrent(pathname: string, item: NavItem) {
   return pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`));
 }
 
-/** The desktop header links. The current one is underlined, as in the mockups. */
-export function HeaderLinks({ items }: { items: NavItem[] }) {
+/** The desktop header links. The current one is underlined, as in the mockups. `wide`: a long list, shown from 1024 px only. */
+export function HeaderLinks({ items, wide }: { items: NavItem[]; wide?: boolean }) {
   // On a dynamic route the path is request data, so it needs a Suspense boundary. The fallback marks no link.
   return (
-    <Suspense fallback={<Links items={items} pathname="" />}>
-      <CurrentLinks items={items} />
+    <Suspense fallback={<Links items={items} wide={wide} pathname="" />}>
+      <CurrentLinks items={items} wide={wide} />
     </Suspense>
   );
 }
 
-function CurrentLinks({ items }: { items: NavItem[] }) {
-  return <Links items={items} pathname={usePathname()} />;
+function CurrentLinks({ items, wide }: { items: NavItem[]; wide?: boolean }) {
+  return <Links items={items} wide={wide} pathname={usePathname()} />;
 }
 
-function Links({ items, pathname }: { items: NavItem[]; pathname: string }) {
+function Links({ items, wide, pathname }: { items: NavItem[]; wide?: boolean; pathname: string }) {
   return (
-    <div className="hidden flex-wrap gap-7 text-[16px] font-medium md:flex">
+    <div className={`hidden flex-wrap gap-7 text-[16px] font-medium ${wide ? 'lg:flex' : 'md:flex'}`}>
       {items.map((item) => {
         const current = isCurrent(pathname, item);
         return (
@@ -37,7 +38,8 @@ function Links({ items, pathname }: { items: NavItem[]; pathname: string }) {
             key={item.href}
             href={item.href}
             aria-current={current ? 'page' : undefined}
-            className={`inline-flex min-h-11 items-center gap-1.5 ${current ? 'underline underline-offset-[6px]' : ''}`}
+            // A desktop-only link waits for 1024 px, so a tablet header does not wrap.
+            className={`${item.desktop ? 'hidden lg:inline-flex' : 'inline-flex'} min-h-11 items-center gap-1.5 ${current ? 'underline underline-offset-[6px]' : ''}`}
           >
             {item.label}
             {item.badge ? <span className="rounded-pill bg-ink px-[7px] py-0.5 text-[12px] text-paper">{item.badge}</span> : null}
@@ -64,7 +66,7 @@ function CurrentTabs({ items, label }: { items: NavItem[]; label: string }) {
 function Tabs({ items, label, pathname }: { items: NavItem[]; label: string; pathname: string }) {
   return (
     <nav aria-label={label} className="sticky bottom-0 z-10 flex border-t border-line bg-paper px-2 pb-5 pt-1 md:hidden">
-      {items.map((item) => {
+      {items.filter((item) => !item.desktop).map((item) => {
         const current = isCurrent(pathname, item);
         return (
           <Link
