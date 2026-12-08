@@ -25,6 +25,9 @@ Follows [[session-22]]. Touched: [[decision-redesign-home]], [[design-system]], 
 
 - The owner said the muscle diagram looked bad. It now uses real anatomy art (see [[decision-redesign-home]]), shipped once as a cached SVG sprite, about 20 KB compressed.
 
+- PR #102 merged and tested live: real anatomy muscle map, main muscle in bright red (the owner found black unclear). A realistic 3D render is parked in TASKS.md.
+- CI `db`/`e2e` failed twice on `supabase start` (registry rate limit, port 54322 in use); a rerun passed both times. A retry step would fix it if it keeps happening.
+
 ## Bugs and errors
 - A dev server started by hand lacks `E2E_AUTH_CONFIRM`, and Playwright reuses it, so sign-in specs fail. Let Playwright start the server.
 - `codex exec` and `codex review` cannot run `git` here (read-only sandbox blocks CreateProcess). Pipe the diff in with `codex exec -s read-only -`.
