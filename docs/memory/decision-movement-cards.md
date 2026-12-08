@@ -32,3 +32,6 @@ The spec is in `docs/plans/boxing-cards.md`.
 - **M2 (PR #115):** `CardSections` on the lesson and review pages, `checksFor(hasVideo)`, and the jab form-check link.
 - **E2E:** a Playwright global setup publishes the 5 cards before the run, as the owner will after the push. A test that needs a card in review makes its own.
 - **Next:** the owner says yes to `db push --remote`, then approves the 5 cards on `/review` at once (D2). After that: M3 hold mode, which needs the calibration clips.
+
+## Owner delegates card text (2026-12-09)
+The owner said: "stop asking me about cards to review, just put it, I trust you to make the right decision." So from now on Claude writes each card and publishes it in its seed migration (`status = 'published'`, no author, no reviewer). There is no owner text review and no `/review` step for Claude-written cards. The label stays "Reviewed by FitSphere". The owner can still send a card back later. The production push (`db push --remote`) still needs the owner's yes.
