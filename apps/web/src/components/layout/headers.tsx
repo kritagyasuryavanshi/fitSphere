@@ -11,6 +11,8 @@ import { BottomTabs, HeaderLinks, type NavItem } from './nav-links';
 // Only pages that exist: Programs returns with the marketplace (M4).
 const publicLinks: NavItem[] = [
   { href: '/learn', label: 'Learn' },
+  { href: '/exercises', label: 'Exercises' },
+  { href: '/form-check', label: 'Form check' },
   { href: '/programs', label: 'Programs' },
   { href: '/coaches', label: 'Coaches' },
   { href: '/for-coaches', label: 'For coaches' },
@@ -77,29 +79,40 @@ function Avatar({ viewer, label }: { viewer: Viewer; label: string }) {
 
 const avatarSlot = <span className="size-11" aria-hidden="true" />;
 
+// Below 1024 px the visitor links do not fit, so the menu holds them.
+const menuLink = (
+  <Link href="/menu" aria-label="Menu" className="flex size-11 items-center justify-center lg:hidden">
+    <Icon name="menu" />
+  </Link>
+);
+
 async function PublicRight() {
   const viewer = await getViewer();
-  if (viewer) return <Avatar viewer={viewer} label={`${viewer.name || 'You'}, your account`} />;
+  if (viewer)
+    return (
+      <>
+        <Avatar viewer={viewer} label={`${viewer.name || 'You'}, your account`} />
+        {menuLink}
+      </>
+    );
   return (
     <>
       <Link href="/sign-in" className={`${buttonClass({ size: 'small' })} md:min-h-12 md:px-7 md:text-[16px]`}>
         <span className="md:hidden">Join</span>
         <span className="hidden md:inline">Join free</span>
       </Link>
-      <Link href="/menu" aria-label="Menu" className="flex size-11 items-center justify-center md:hidden">
-        <Icon name="menu" />
-      </Link>
+      {menuLink}
     </>
   );
 }
 
-/** Visitors: Learn, Coaches and For coaches; Join free; a menu on phones. */
+/** Visitors: Learn, Exercises, Form check, Programs, Coaches and For coaches; Join free; a menu on phones. */
 export function PublicHeader() {
   return (
     <Frame
       label="Main"
       logo={<Logo />}
-      links={<HeaderLinks items={publicLinks} />}
+      links={<HeaderLinks items={publicLinks} wide />}
       right={
         <>
           <SearchLink />

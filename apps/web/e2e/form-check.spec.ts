@@ -14,9 +14,10 @@ test('an exercise page links to the form check for its movement', async ({ page 
   await expect(page.getByText('Choose a video')).toBeVisible();
 });
 
-test('the jab is picked from the Learn hub, and the check waits for a video', async ({ page }) => {
-  await page.goto('/learn');
-  await page.getByRole('link', { name: /Film a set, see what to fix/ }).click();
+test('the header opens the form check; the jab is picked, and the check waits for a video', async ({ page }, testInfo) => {
+  // The header holds the link on desktop; a phone reaches it through the menu.
+  await page.goto(testInfo.project.name === 'phone' ? '/menu' : '/');
+  await page.getByRole('navigation', { name: testInfo.project.name === 'phone' ? 'Menu' : 'Main' }).getByRole('link', { name: 'Form check' }).click();
   await page.getByText('Jab', { exact: true }).click();
   await expect(page.getByRole('radio', { name: 'Jab' })).toBeChecked();
   await expect(page.getByRole('button', { name: /Check my form/ })).toHaveCount(0);
