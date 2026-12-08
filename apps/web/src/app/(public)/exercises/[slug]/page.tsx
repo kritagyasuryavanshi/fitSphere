@@ -3,10 +3,12 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
 import { MuscleMap } from '@/components/muscle-map';
 import { h3 } from '@/components/type';
 import { humanise } from '@/lib/content';
 import { exercises, findExercise } from '@/lib/exercises';
+import { movementFor, movements } from '@/lib/form-check';
 
 export function generateStaticParams() {
   return exercises().map((e) => ({ slug: e.slug }));
@@ -17,10 +19,11 @@ export async function generateMetadata({ params }: PageProps<'/exercises/[slug]'
   return e ? { title: `${e.name} · FitSphere`, description: e.steps[0] } : { title: 'Not found · FitSphere' };
 }
 
-export default async function ExercisePage({ params }: PageProps<'/exercises/[slug]'>) {
+async function Exercise({ params }: PageProps<'/exercises/[slug]'>) {
   const e = findExercise((await params).slug);
   if (!e) notFound();
   const labels = ['Start', 'Finish'];
+  const check = movements.find((m) => m.id === movementFor(e.slug));
 
   return (
     <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-4 pb-20 pt-8 md:px-10">
@@ -69,9 +72,25 @@ export default async function ExercisePage({ params }: PageProps<'/exercises/[sl
         </section>
       </div>
 
+      {check ? (
+        <Link href={`/form-check?m=${check.id}`} className="flex flex-col gap-1 self-start bg-volt p-6 md:min-w-[480px]">
+          <span className="text-[13px] font-semibold">AI form check</span>
+          <span className="text-[22px] font-semibold leading-tight">Film a set and check your {check.name.toLowerCase()}</span>
+          <span className="text-[15px]">Your video stays on your phone.</span>
+        </Link>
+      ) : null}
+
       <p className="m-0 max-w-[70ch] border-t border-line pt-6 text-[14px] text-muted">
         From free-exercise-db, a public-domain exercise database. A FitSphere coach has not checked this entry. Stop if anything hurts, and ask a coach before a new heavy lift.
       </p>
     </main>
+  );
+}
+
+export default function ExercisePage(props: PageProps<'/exercises/[slug]'>) {
+  return (
+    <Suspense fallback={<main className="mx-auto min-h-screen w-full max-w-[1200px]" />}>
+      <Exercise {...props} />
+    </Suspense>
   );
 }
