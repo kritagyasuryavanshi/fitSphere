@@ -23,6 +23,8 @@ Follows [[session-22]]. Touched: [[decision-redesign-home]], [[design-system]], 
 - The live check showed the home gym tiles as chest, chest, back, back (one per main muscle). PR #100 picks one per body part (`onePerGroup` in `lib/variety.ts`).
 - PR #101, other pages (owner picked "finish other pages"): /coaches hides its 9 filters below 5 live coaches (they still show when a link sets one) and adds a volt "Founding coaches wanted" card; /programs gets ink program cards, the joining steps beside the real Today screen, and a volt coach band; /learn gets a "Start here" row with the first lesson of each sport. The find-coach e2e now makes 5 coaches so its filters show.
 
+- The owner said the muscle diagram looked bad. It now uses real anatomy art (see [[decision-redesign-home]]), shipped once as a cached SVG sprite, about 20 KB compressed.
+
 ## Bugs and errors
 - A dev server started by hand lacks `E2E_AUTH_CONFIRM`, and Playwright reuses it, so sign-in specs fail. Let Playwright start the server.
 - `codex exec` and `codex review` cannot run `git` here (read-only sandbox blocks CreateProcess). Pipe the diff in with `codex exec -s read-only -`.
