@@ -224,8 +224,9 @@ export default function Home({ searchParams }: PageProps<'/'>) {
           {/* A swipe row on phones: focusable so a keyboard can scroll it. */}
           <ul tabIndex={0} aria-label="App screens" className="-mx-4 m-0 flex list-none snap-x snap-mandatory gap-6 overflow-x-auto px-4 pb-4 md:mx-0 md:grid md:grid-cols-3 md:items-start md:gap-10 md:overflow-visible md:px-0">
             {screens.map((s, i) => (
-              <li key={s.src} className={`flex w-[56%] flex-none snap-center flex-col gap-4 md:w-auto ${i === 1 ? '' : 'md:mt-16'}`}>
-                <PhoneShot src={s.src} alt={s.alt} className="mx-auto w-full max-w-[320px]" />
+              <li key={s.src} className="flex w-[56%] flex-none snap-center flex-col gap-4 md:w-auto">
+                {/* The side phones sit lower; the middle one keeps the same total height, so the captions line up. */}
+                <PhoneShot src={s.src} alt={s.alt} className={`mx-auto w-full max-w-[320px] ${i === 1 ? 'md:mb-16' : 'md:mt-16'}`} />
                 <div className="mx-auto flex w-full max-w-[320px] flex-col gap-1">
                   <h3 className="m-0 text-[20px] font-semibold">{s.title}</h3>
                   <p className="m-0 text-[16px] leading-[1.5] text-ink-soft">{s.text}</p>
