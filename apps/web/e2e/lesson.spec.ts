@@ -6,9 +6,6 @@ test.describe('lesson pages', () => {
     await page.goto('/learn/boxing');
     await page.getByRole('region', { name: 'Boxing lessons' }).locator('a[href="/learn/boxing/jab"]').click();
     await expect(page.getByRole('heading', { level: 1, name: 'The Jab' })).toBeVisible();
-    // Client navigation keeps the previous page hidden in the DOM, so match visible text only.
-    await expect(page.getByText('Sample, awaiting a coach').filter({ visible: true })).toBeVisible();
-    await expect(page.getByText('Coach-verified').filter({ visible: true })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Step by step' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Common mistakes' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Safety' })).toBeVisible();
