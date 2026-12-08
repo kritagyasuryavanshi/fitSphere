@@ -1,7 +1,10 @@
+import { buttonClass } from '@fitsphere/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
+import { PhoneShot } from '@/components/phone-shot';
+import { h2, h3 } from '@/components/type';
 import { db } from '@/lib/db';
 
 export const metadata: Metadata = { title: 'Programs · FitSphere', description: 'Weekly plans built by coaches. You join with your coach’s invite link.' };
@@ -32,9 +35,9 @@ async function ShownPrograms() {
     <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
       {programs.map((p) => (
         <li key={p.program_id}>
-          <Link href={`/coaches/${p.coachId}`} className="flex h-full flex-col gap-1 border border-line-strong p-5 hover:border-ink">
-            <span className="text-[20px] font-semibold">{p.title}</span>
-            <span className="text-[14px] text-ink-soft">
+          <Link href={`/coaches/${p.coachId}`} className="flex h-full flex-col gap-2 bg-ink p-6 text-paper transition-transform duration-200 hover:-translate-y-1 hover:text-paper motion-reduce:transition-none">
+            <span className="font-display text-[32px] uppercase leading-none">{p.title}</span>
+            <span className="text-[14px] text-mist">
               {[`${p.weeks} ${p.weeks === 1 ? 'week' : 'weeks'}`, p.coachName, p.enrolled_band ? `${p.enrolled_band}+ athletes` : null].filter(Boolean).join(' · ')}
             </span>
           </Link>
@@ -60,26 +63,34 @@ export default function ProgramsPage() {
       <Suspense fallback={<div className="min-h-[160px]" />}>
         <ShownPrograms />
       </Suspense>
-      <section aria-labelledby="how" className="flex flex-col gap-4">
-        <h2 id="how" className="m-0 text-[28px] font-semibold">
-          How joining works
-        </h2>
-        <ol className="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
-          {steps.map(([title, text], i) => (
-            <li key={title} className="flex flex-col gap-2 bg-mist p-5">
-              <span className="flex size-9 items-center justify-center rounded-full bg-ink text-[15px] font-semibold text-paper">{i + 1}</span>
-              <span className="text-[18px] font-semibold">{title}</span>
-              <span className="text-[15px] text-ink-soft">{text}</span>
-            </li>
-          ))}
-        </ol>
+      <section aria-labelledby="how" className="grid items-center gap-10 overflow-hidden bg-mist px-6 pt-10 md:grid-cols-[1fr_auto] md:gap-16 md:px-12 md:pt-12">
+        <div className="flex flex-col gap-8 pb-10 md:pb-12">
+          <h2 id="how" className={h2}>
+            How joining works
+          </h2>
+          <ol className="m-0 flex list-none flex-col gap-6 p-0">
+            {steps.map(([title, text], i) => (
+              <li key={title} className="flex items-start gap-5">
+                <span aria-hidden="true" className="w-10 flex-none font-display text-[56px] leading-[0.85]">
+                  {i + 1}
+                </span>
+                <span className="flex flex-col gap-1">
+                  <span className="text-[20px] font-semibold">{title}</span>
+                  <span className="text-[16px] text-ink-soft">{text}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="m-0 text-[14px] text-muted">The Today screen is an example with sample data.</p>
+        </div>
+        <PhoneShot src="/images/app/today.jpg" alt="The Today screen: this week’s sessions from two programs and the gym workout for today" className="-mb-1 w-[240px] self-end justify-self-center rounded-b-none border-b-0 md:w-[280px]" />
       </section>
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-8">
-        <p className="m-0 text-[18px] font-medium">Coach athletes already? Build your program here.</p>
-        <Link href="/for-coaches" className="text-[16px] font-medium underline underline-offset-4">
+      <section aria-label="For coaches" className="flex flex-wrap items-center justify-between gap-6 bg-volt p-6 md:p-10">
+        <h2 className={h3}>Coach athletes already? Build your program here.</h2>
+        <Link href="/for-coaches" className={buttonClass()}>
           Coach with FitSphere
         </Link>
-      </div>
+      </section>
     </main>
   );
 }

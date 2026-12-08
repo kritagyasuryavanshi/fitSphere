@@ -1,24 +1,63 @@
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
+import Link from 'next/link';
+import { prerequisiteLinks } from '@/app/(public)/learn/[category]/skill-path';
+import { LessonPicture } from '@/components/lesson-picture';
 import { SportPaths } from '@/components/sport-paths';
-import { libraryItems } from '@/lib/content';
+import { h2 } from '@/components/type';
+import { humanise, libraryItems, type LibraryItem } from '@/lib/content';
 import { db } from '@/lib/db';
+import { pathOrder } from '@/lib/skill-path';
 
 export const metadata: Metadata = { title: 'Learn · FitSphere', description: 'Coach-checked lessons for boxing, strength and conditioning, and the gym.' };
 
 // The Learn hub: every live sport as an equal path, so no sport is the front door. Lesson emails fall back here.
+/** The first lesson of a sport: the start of its skill path, else its first beginner item. */
+function firstLesson(items: LibraryItem[], links: Awaited<ReturnType<typeof prerequisiteLinks>>) {
+  const skills = new Set(items.filter((i) => i.kind === 'skill').map((i) => i.slug));
+  const pairs = links.flatMap((l) => (l.from && l.to && skills.has(l.from.slug) && skills.has(l.to.slug) ? [[l.from.slug, l.to.slug] as [string, string]] : []));
+  const onPath = [...skills].filter((s) => pairs.some(([x, y]) => x === s || y === s));
+  const start = onPath.length > 1 ? pathOrder(onPath, pairs)[0] : undefined;
+  return items.find((i) => i.slug === start) ?? items.find((i) => i.level === 'beginner') ?? items[0];
+}
+
 async function Paths() {
   await connection();
-  const { data, error } = await db().from('categories').select('id, name, tagline, is_live').order('sort');
+  const [{ data, error }, links] = await Promise.all([db().from('categories').select('id, name, tagline, is_live').order('sort'), prerequisiteLinks()]);
   if (error) throw error;
   const live = data.filter((c) => c.is_live);
-  const counts = await Promise.all(live.map((c) => libraryItems(c.id).then((items) => items.length)));
+  const libraries = await Promise.all(live.map((c) => libraryItems(c.id)));
+  const starts = live.flatMap((c, i) => {
+    const item = firstLesson(libraries[i]!, links);
+    return item ? [{ category: c, item }] : [];
+  });
   return (
-    <SportPaths
-      paths={live.map((c, i) => ({ id: c.id, name: c.name, tagline: c.tagline, count: counts[i]! }))}
-      planned={data.filter((c) => !c.is_live).map((c) => c.name)}
-    />
+    <>
+      <SportPaths
+        paths={live.map((c, i) => ({ id: c.id, name: c.name, tagline: c.tagline, count: libraries[i]!.length }))}
+        planned={data.filter((c) => !c.is_live).map((c) => c.name)}
+      />
+      {starts.length ? (
+        <section aria-labelledby="start" className="mt-8 flex flex-col gap-6">
+          <h2 id="start" className={h2}>
+            Start here
+          </h2>
+          <ul className="m-0 grid list-none gap-6 p-0 sm:grid-cols-2 lg:grid-cols-3">
+            {starts.map(({ category, item }) => (
+              <li key={category.id}>
+                <Link href={`/learn/${category.id}/${item.slug}`} className="group flex flex-col gap-1.5">
+                  <LessonPicture category={category.id} item={item} sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw" />
+                  <span className="mt-2 text-[14px] text-muted">First in {category.name}</span>
+                  <span className="text-[20px] font-semibold leading-tight">{item.title}</span>
+                  <span className="text-[14px] text-ink-soft">{[humanise(item.level), item.durationMin ? `${item.durationMin} min` : null].filter(Boolean).join(' · ')}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </>
   );
 }
 
