@@ -31,7 +31,8 @@ async function Queue({ searchParams }: PageProps<'/review'>) {
     .from('content_items')
     .select('id, slug, title, kind, status, author_id, updated_at, published_at, disciplines(category_id, categories(name))')
     .in('status', ['in_review', 'needs_changes', 'published'])
-    .not('author_id', 'is', null)
+    // Samples are placeholders, never reviewed. A movement card has no coach author but is real, so it is listed.
+    .eq('is_sample', false)
     .order('updated_at', { ascending: true });
   if (error) throw error;
   const groups = {
@@ -65,7 +66,7 @@ async function Queue({ searchParams }: PageProps<'/review'>) {
         <ul aria-label="Lessons to review" className="m-0 flex list-none flex-col border-t border-line p-0">
           {groups[current].map((i) => {
             const own = i.author_id === viewer.userId;
-            const by = own ? 'you' : (names.get(i.author_id!) ?? 'a coach');
+            const by = own ? 'you' : i.author_id ? (names.get(i.author_id) ?? 'a coach') : 'FitSphere';
             const href = i.status === 'published' ? `/learn/${i.disciplines.category_id}/${i.slug}` : `/review/${i.id}`;
             return (
               <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-4">

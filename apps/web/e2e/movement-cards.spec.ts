@@ -37,9 +37,13 @@ test('a reviewer approves a movement card with 3 checks, and the lesson shows it
   const c = await card('Catch block');
   const reviewer = await createUser(['reviewer'], { name: 'Rohan' });
   await signInWithEmail(page, reviewer.email);
-  await page.goto(`/review/${c.id}`);
+  // The queue lists a card even though it has no coach author.
+  await page.goto('/review');
+  await expect(page.locator(`a[href="/review/${c.id}"]`)).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ has: page.locator(`a[href="/review/${c.id}"]`) })).toContainText('by FitSphere');
+  await page.locator(`a[href="/review/${c.id}"]`).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Catch block' })).toBeVisible();
-  await expect(page.getByText(/by FitSphere/)).toBeVisible();
+  await expect(page.getByText(/by FitSphere/).filter({ visible: true })).toBeVisible();
   // The reviewer sees exactly what athletes will: the cues, the faults with their fix, and the dose.
   await expect(page.getByText('Catch it on the glove.')).toBeVisible();
   await expect(page.getByRole('heading', { level: 3, name: 'Reaching for the punch' })).toBeVisible();
