@@ -96,9 +96,9 @@ const specs: Record<Movement, Spec> = {
     tempo: true,
     need: ['S', 'H', 'K', 'A'],
     signal: (b) => knee(b.near),
-    // A phone video reads a standing knee at 150 to 160 degrees, rarely straight; 145 still sits well above the work zone.
-    rest: (v) => v > 145,
-    work: (v) => v < 125,
+    // A real phone clip read standing knees at 164 to 169 degrees and a quarter squat at 132: count the quarter squat, so Depth can flag it.
+    rest: (v) => v > 155,
+    work: (v) => v < 140,
     extreme: 'min',
     rules: (reps) => {
       const out = [
@@ -267,7 +267,9 @@ function pickSide(m: Movement, frames: Frame[]): 'left' | 'right' {
   return score('right') > score('left') ? 'right' : 'left';
 }
 
-export function analyse(m: Movement, frames: Frame[]): Report {
+/** aspect: the video's width over its height. The model's x is a share of the width and y of the height, so x is scaled to match y before any angle. */
+export function analyse(m: Movement, raw: Frame[], aspect = 1): Report {
+  const frames = aspect === 1 ? raw : raw.map((f) => ({ ...f, pose: f.pose && f.pose.map((p) => ({ ...p, x: p.x * aspect })) }));
   const spec = specs[m];
   const sideName = pickSide(m, frames);
   const seen: { t: number; body: Body; frame: Frame }[] = [];
