@@ -19,7 +19,9 @@ Follows [[session-22]]. Touched: [[decision-redesign-home]], [[design-system]], 
 
 - Codex review (owner asked, gpt-6-luna, diff piped on stdin because the Windows sandbox blocks its git): 2 medium findings. Muscle ids vs map keys: rejected, the ids are slugs that match. The shots script had no local-only guard: fixed.
 
-- Other pages (owner picked "finish other pages"): /coaches hides its 9 filters below 5 live coaches (they still show when a link sets one) and adds a volt "Founding coaches wanted" card; /programs gets ink program cards, the joining steps beside the real Today screen, and a volt coach band; /learn gets a "Start here" row with the first lesson of each sport. The find-coach e2e now makes 5 coaches so its filters show.
+- PR #99 merged (owner: "merge and put it live after testing"): one sample note per library page; boxing photos without the near-black one, no contrast filter, varied crops; tighter phone padding. The owner said a newcomer must learn everything from home, so no section was cut and the 3,500 px goal was dropped. Live check passed at 1440 and 390: phone home 4,149 px, no page errors.
+- The live check showed the home gym tiles as chest, chest, back, back (one per main muscle). PR #100 picks one per body part (`onePerGroup` in `lib/variety.ts`).
+- PR #101, other pages (owner picked "finish other pages"): /coaches hides its 9 filters below 5 live coaches (they still show when a link sets one) and adds a volt "Founding coaches wanted" card; /programs gets ink program cards, the joining steps beside the real Today screen, and a volt coach band; /learn gets a "Start here" row with the first lesson of each sport. The find-coach e2e now makes 5 coaches so its filters show.
 
 ## Bugs and errors
 - A dev server started by hand lacks `E2E_AUTH_CONFIRM`, and Playwright reuses it, so sign-in specs fail. Let Playwright start the server.
