@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/viewer';
-import { reviewChecks } from './checks';
+import { checksFor } from './checks';
 
 export type ReviewState = { error?: string; field?: 'note' | 'checks' };
 
@@ -21,10 +21,18 @@ export async function reviewItem(_prev: ReviewState, formData: FormData): Promis
   if (!/^[0-9a-f-]{36}$/.test(item)) return { error: 'This lesson was not found.' };
   const approve = formData.get('decision') === 'approve';
   const note = String(formData.get('note') ?? '').trim();
-  if (approve && formData.getAll('check').length !== reviewChecks.length) return { error: 'Tick every check to publish.', field: 'checks' };
   if (!approve && !note) return { error: messages.note_required, field: 'note' };
 
-  const { error } = await (await supabaseServer()).rpc('review_content', { item, approve, note });
+  const supabase = await supabaseServer();
+  if (approve) {
+    // The checks depend on the lesson, so read it here rather than trust the form: no video, no video checks.
+    const { data } = await supabase.from('content_items').select('video_id').eq('id', item).maybeSingle();
+    const needed = checksFor(!!data?.video_id);
+    const ticked = new Set(formData.getAll('check').map(String));
+    if (!needed.every((c) => ticked.has(c))) return { error: 'Tick every check to publish.', field: 'checks' };
+  }
+
+  const { error } = await supabase.rpc('review_content', { item, approve, note });
   if (error) {
     const key = Object.keys(messages).find((k) => error.message.includes(k));
     return { error: key ? messages[key] : 'We could not save this decision. Try again.', field: key === 'note_required' ? 'note' : undefined };
