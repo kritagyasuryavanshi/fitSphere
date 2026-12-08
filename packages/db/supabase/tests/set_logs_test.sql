@@ -1,6 +1,8 @@
 -- M3-08: set logs for S&C and gym. Same writers and readers as the session logs they belong to.
 begin;
 select plan(26);
+-- The boxing cards start in review (20270102000000_movement_cards.sql). This test needs them published, as after the owner approves.
+update public.content_items set status = 'published', published_at = now() where slug in ('stance', 'guard', 'jab', 'cross', 'slip');
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('a3000000-0000-0000-0000-0000000000a1', 'coach-a@t.test', now()),

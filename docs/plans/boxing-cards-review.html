@@ -1,0 +1,248 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boxing cards review</title>
+<meta name="claude:search" content="A review copy of five boxing movement cards: stance, guard, jab, cross and slip. Each card lists steps, key cues, common faults with what they look like and how to fix them, drills, easier and harder versions, safety notes and a beginner dose. Styled like a gym training handbook, black and white with a volt accent.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a coach's handbook, direct and plain.
+   IDEA: the laminated technique cards pinned by a boxing gym's ring.
+   PICTURE: each card opens with a huge Anton number and name, faults as a clear grid.
+   COLOUR and TYPE: FitSphere Fight Camp: ink, paper, volt #d4f000; Anton titles, Inter body.
+   LAYOUT: one reading column, sticky card links above 900px, faults table stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111111);--ink:light-dark(#111111,#f2f2f2);--soft:light-dark(#39393b,#c9c9cc);--mist:light-dark(#f5f5f5,#1c1c1e);--line:light-dark(#e5e5e5,#2c2c2e);--volt:#d4f000}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,Helvetica,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:880px;margin:0 auto}
+header.band{background:#111;color:#fff}
+header h1{font:400 clamp(56px,11vw,128px)/.85 Anton,Impact,sans-serif;text-transform:uppercase;margin:0 0 18px}
+header p{margin:0 0 10px;max-width:62ch;color:#d9d9db}
+.tag{display:inline-block;background:var(--volt);color:#111;font-weight:600;font-size:13px;padding:6px 12px;border-radius:30px;margin-bottom:18px}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav a{flex:none;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:30px;padding:10px 16px;font-weight:500;font-size:15px;min-height:44px;display:inline-flex;align-items:center}
+nav a:hover,nav a:focus-visible{border-color:var(--ink)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:2}}
+html{scroll-padding-top:80px}
+.card{max-width:880px;margin:0 auto;border-bottom:1px solid var(--line)}
+.num{font:400 96px/.8 Anton,Impact,sans-serif;margin:0;color:var(--volt);-webkit-text-stroke:2px var(--ink)}
+h2{font:400 clamp(40px,7vw,64px)/1 Anton,Impact,sans-serif;text-transform:uppercase;margin:6px 0 20px;text-wrap:balance}
+h3{font-size:21px;margin:28px 0 10px}
+p{max-width:68ch}
+ol,ul{padding-left:1.3em}li{margin:6px 0}
+li.box{list-style:none;margin-left:-1.3em;padding:12px 14px;background:var(--mist);margin-bottom:8px}
+li.box::before{content:"";display:inline-block;width:16px;height:16px;border:2px solid var(--ink);margin-right:10px;vertical-align:-3px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--soft);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{vertical-align:top;padding:12px 10px;border-bottom:1px solid var(--line)}
+td:first-child{font-weight:600;width:22%}
+.chk{display:inline-block;margin-top:6px;background:var(--volt);color:#111;font-size:12px;font-weight:600;padding:3px 9px;border-radius:30px;white-space:nowrap}
+.check h2{font-size:40px}
+footer{color:var(--soft);font-size:14px}
+pre,.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:14px}td:first-child{width:auto}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;color:var(--soft);font-size:13px;font-weight:600}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header class="band"><div class="wrap"><span class="tag">Draft for your review</span><h1>Boxing cards</h1>
+<p>Five movement cards: stance, guard, jab, cross and slip. You approve the text here first. Then each card goes into the app as "in review", and you approve it again on the /review page before it goes live.</p>
+<p>A volt "camera" tag marks a fault the form check will measure. The other faults stay as teaching text only, because one camera cannot measure them.</p></div></header>
+<nav class="scroll" aria-label="Cards"><a href="#card-1">Stance</a><a href="#card-2">Guard</a><a href="#card-3">The Jab</a><a href="#card-4">The Cross</a><a href="#card-5">Slipping the jab</a><a href="#checklist">Your checklist</a></nav>
+<section class="card band" id="card-1"><p class="num">1</p><h2>Stance</h2>
+<p><strong>Summary:</strong> Your stance is the base for every punch, every block and every step. A good stance keeps you balanced, lets you push off either foot, and keeps your head out of the line of fire.</p>
+<h3>Steps</h3>
+<ol>
+<li>Setup: stand with your feet about shoulder-width apart. Step your lead foot forward, the left if you are orthodox and the right if you are southpaw.</li>
+<li>Turn your whole body about 45 degrees away from the target, so your lead shoulder points at it.</li>
+<li>Point your lead toes at the target. Turn your rear foot out to about 45 degrees and lift the rear heel a little.</li>
+<li>Keep the feet on two separate lines, like railway tracks, not one behind the other on a tightrope.</li>
+<li>Bend your knees a little and keep your weight in the middle, on the balls of both feet.</li>
+<li>Tuck your chin, and let your shoulders hang loose.</li>
+</ol>
+<h3>Key cues</h3>
+<ul>
+<li>Railway tracks, not a tightrope.</li>
+<li>Soft knees, ready to spring.</li>
+<li>Weight on the balls of the feet.</li>
+<li>Rear heel up.</li>
+<li>Chin down, shoulders loose.</li>
+</ul>
+<h3>Common faults</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Fault</th><th>What it looks like</th><th>Cue</th><th>How to fix</th></tr></thead><tbody>
+<tr><td>Feet in one line</td><td>Your rear foot sits straight behind the lead foot. A light push from the side tips you over.</td><td>Railway tracks.</td><td>Step the rear foot out to about hip width. Check it in a mirror from the front: you see two separate feet.</td></tr>
+<tr><td>Stance too short or too long <span class="chk">camera: stance.length</span></td><td>The feet are close together, so you cannot push off. Or they are spread wide, so you cannot step.</td><td>One big step, no more.</td><td>Walk forward, stop and freeze: that is close to your natural length. Aim for about one shoulder width between the feet, front to back.</td></tr>
+<tr><td>Straight legs <span class="chk">camera: stance.knees</span></td><td>Your knees are locked. You bounce on stiff legs and react late.</td><td>Sit 5 cm lower.</td><td>Bend the knees until you feel the thighs work a little. Hold it for 30 s, then move without standing up taller.</td></tr>
+<tr><td>Weight stuck on one foot <span class="chk">camera: stance.balance</span></td><td>You sit back on the rear leg, or your head sits over the lead knee.</td><td>Nose over the middle.</td><td>Rock gently front to back, then stop in the middle. Your nose should sit between your feet, not over one of them.</td></tr>
+<tr><td>Flat rear heel</td><td>The rear heel stays on the floor, so you cannot drive forward.</td><td>Rear heel up.</td><td>Lift the rear heel the height of a coin. Keep it there while you shadowbox for one round.</td></tr>
+</tbody></table></div>
+<h3>Drills</h3>
+<ul>
+<li><strong>Mirror check:</strong> stand side on to a mirror for 30 s. Fix one thing at a time: the feet, then the knees, then the head.</li>
+<li><strong>Push test:</strong> a partner gives you light pushes from the front, back and side. Hold your stance without stepping.</li>
+</ul>
+<p><strong>Easier:</strong> practise without moving. Hold your stance for 20 s, rest, and repeat.</p>
+<p><strong>Harder:</strong> hold your stance while you step forward, back and to each side, and keep the same width after every step.</p>
+<p><strong>Safety:</strong> warm up your ankles and hips first. Stop if a knee or ankle hurts. Hold on to a wall if your balance is poor at the start.</p>
+<p><strong>Beginner dose:</strong> 3 × 30 s hold, rest 30 s between holds · then 2 × 1 min of stepping in stance.</p>
+<p><strong>Mistakes summary (for search):</strong> Feet in one line. Stance too short or too long. Straight legs. Weight stuck on one foot. Flat rear heel.</p>
+</section>
+<section class="card band" id="card-2"><p class="num">2</p><h2>Guard</h2>
+<p><strong>Summary:</strong> Your guard protects your head and body between punches. The hands stay up, the elbows cover the ribs, and the chin stays down. A guard you can hold while you are tired matters more than a perfect one you drop.</p>
+<h3>Steps</h3>
+<ol>
+<li>Setup: start in your stance, with your lead side forward.</li>
+<li>Raise both fists so the gloves touch your cheekbones.</li>
+<li>Bring the elbows down and in, in front of your ribs.</li>
+<li>Move the lead hand a little forward, about a fist's width from your face. Keep the rear hand against your chin.</li>
+<li>Tuck your chin, and look at your partner through your eyebrows, over the top of your gloves.</li>
+<li>Breathe out and let your shoulders drop.</li>
+</ol>
+<h3>Key cues</h3>
+<ul>
+<li>Gloves on your cheekbones.</li>
+<li>Elbows on your ribs.</li>
+<li>Chin down, eyes up.</li>
+<li>Lead hand a little forward.</li>
+<li>Breathe out, shoulders down.</li>
+</ul>
+<h3>Common faults</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Fault</th><th>What it looks like</th><th>Cue</th><th>How to fix</th></tr></thead><tbody>
+<tr><td>Hands drop <span class="chk">camera: guard.hands</span></td><td>The gloves sink below your chin, often when you are tired or after a punch.</td><td>Touch your cheek.</td><td>After every punch or step, touch your rear glove to your cheek. Hold light dumbbells or a water bottle in a 30 s guard hold to build the shoulders.</td></tr>
+<tr><td>Elbows flare <span class="chk">camera: guard.elbows</span></td><td>The elbows point out to the sides, so the ribs and body are open.</td><td>Elbows on the ribs.</td><td>Hold a small towel under each arm and keep it there for one round of shadowboxing.</td></tr>
+<tr><td>Chin up</td><td>The jaw shows above the gloves. You look over your hands, not through your eyebrows.</td><td>Look through your eyebrows.</td><td>Hold a tennis ball between your chin and chest for 30 s, then try to keep the same head position.</td></tr>
+<tr><td>Hands too far out</td><td>The gloves are well out in front of your face. You are slow to block and easy to punch through.</td><td>A fist's width, no more.</td><td>Bring the lead glove back until it is about a fist from your face. The rear glove stays on the chin.</td></tr>
+<tr><td>Shrugged shoulders</td><td>Your shoulders sit up by your ears. Your neck and arms tire fast.</td><td>Breathe out, drop the shoulders.</td><td>Breathe out slowly and let the shoulders fall, while you keep the gloves at the same height.</td></tr>
+</tbody></table></div>
+<h3>Drills</h3>
+<ul>
+<li><strong>Guard hold:</strong> hold your guard for 30 s in front of a mirror. Rest 30 s and repeat 3 times.</li>
+<li><strong>Touch and return:</strong> a partner taps your gloves lightly at random. Return to your guard after every touch.</li>
+</ul>
+<p><strong>Easier:</strong> hold the guard without moving, for 15 s at a time.</p>
+<p><strong>Harder:</strong> hold the guard while you move in your stance for a full round, and return it after every punch.</p>
+<p><strong>Safety:</strong> keep the shoulders relaxed, so the neck does not stiffen. Stop if your shoulder hurts. Partner drills use light, open-hand taps only.</p>
+<p><strong>Beginner dose:</strong> 3 × 30 s guard hold, rest 30 s between holds.</p>
+<p><strong>Mistakes summary (for search):</strong> Hands drop. Elbows flare. Chin up. Hands too far out. Shrugged shoulders.</p>
+</section>
+<section class="card band" id="card-3"><p class="num">3</p><h2>The Jab</h2>
+<p><strong>Summary:</strong> The jab is a straight punch with your lead hand. It is the fastest punch, it measures the distance, and it sets up everything else. A good jab goes out fast and comes back on the same line.</p>
+<h3>Steps</h3>
+<ol>
+<li>Setup: start in your stance with your guard up.</li>
+<li>Push off a little from the rear foot.</li>
+<li>Extend the lead hand straight at the target, and turn the fist so the palm faces down as the arm straightens.</li>
+<li>Raise the lead shoulder to protect your chin as the arm reaches out.</li>
+<li>Keep the rear glove on your cheek the whole time.</li>
+<li>Bring the hand straight back to your guard, along the same line, as fast as it went out.</li>
+</ol>
+<h3>Key cues</h3>
+<ul>
+<li>Snap out, snap back.</li>
+<li>Turn the fist over.</li>
+<li>Shoulder up to the chin.</li>
+<li>Rear hand stays home.</li>
+<li>Breathe out on the punch.</li>
+</ul>
+<h3>Common faults</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Fault</th><th>What it looks like</th><th>Cue</th><th>How to fix</th></tr></thead><tbody>
+<tr><td>Short jab <span class="chk">camera: jab.reach</span></td><td>The arm stays bent at the end of the punch, so it falls short.</td><td>Reach, then snap back.</td><td>Stand a little further from the bag or mirror than usual. Reach the full length of the arm, but do not lock the elbow.</td></tr>
+<tr><td>Rear hand drops <span class="chk">camera: jab.rear_hand</span></td><td>Your rear glove leaves the cheek while you jab, which opens your face.</td><td>Rear hand stays home.</td><td>Hold a light pad or towel against your cheek with the rear glove while you jab. If it falls, start again.</td></tr>
+<tr><td>Returns low <span class="chk">camera: jab.return</span></td><td>After the punch, the hand comes back by your chest instead of to your face.</td><td>Same line out and back.</td><td>Jab slowly, and touch your lead glove to your cheekbone after every jab. Then speed up.</td></tr>
+<tr><td>Leans past the lead foot</td><td>Your head goes forward past your lead knee as you punch.</td><td>Nose behind the lead knee.</td><td>Shadowbox side on to a mirror. Your nose should stay behind your lead knee at full reach.</td></tr>
+<tr><td>Wind-up</td><td>Your lead hand or shoulder pulls back before the punch. A partner sees it coming.</td><td>Straight from the guard.</td><td>Throw the jab with no movement first. Film yourself, or ask a partner to say "now" when they see the jab start.</td></tr>
+</tbody></table></div>
+<h3>Drills</h3>
+<ul>
+<li><strong>Touch jab:</strong> jab, then touch your lead glove to your cheek, 10 times slowly.</li>
+<li><strong>Mirror jab:</strong> stand side on to a mirror and throw 3 rounds of single jabs, checking your rear hand each time.</li>
+</ul>
+<p><strong>Easier:</strong> jab at half speed with no bag, and focus only on the straight line out and back.</p>
+<p><strong>Harder:</strong> double jab: two jabs in a row, stepping forward on the second, and back to guard after each.</p>
+<p><strong>Safety:</strong> do not lock the elbow at full reach. Wrap your hands and wear gloves for bag work. Start slowly, then add speed.</p>
+<p><strong>Beginner dose:</strong> 3 rounds × 1 min of single jabs, rest 1 min between rounds.</p>
+<p><strong>Mistakes summary (for search):</strong> Short jab. Rear hand drops. Jab returns low. Leans past the lead foot. Wind-up before the jab.</p>
+</section>
+<section class="card band" id="card-4"><p class="num">4</p><h2>The Cross</h2>
+<p><strong>Summary:</strong> The cross is a straight punch with your rear hand. It is your strongest straight punch, because the power comes from the rear foot, then the hips, then the shoulder. The lead hand stays home to protect your face.</p>
+<h3>Steps</h3>
+<ol>
+<li>Setup: start in your stance with your guard up.</li>
+<li>Turn the rear foot so the heel turns out, as if you are squashing a bug under the ball of the foot.</li>
+<li>Turn the rear hip, then the rear shoulder, toward the target.</li>
+<li>Extend the rear hand straight at the target, and turn the fist so the palm faces down.</li>
+<li>Keep the lead glove on your cheek and your chin behind your lead shoulder.</li>
+<li>Bring the hand straight back to the guard and reset your feet.</li>
+</ol>
+<h3>Key cues</h3>
+<ul>
+<li>Squash the bug.</li>
+<li>Hip, then shoulder, then fist.</li>
+<li>Lead hand stays home.</li>
+<li>Out and back on one line.</li>
+<li>Chin behind the shoulder.</li>
+</ul>
+<h3>Common faults</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Fault</th><th>What it looks like</th><th>Cue</th><th>How to fix</th></tr></thead><tbody>
+<tr><td>Arm-only punch <span class="chk">camera: cross.turn</span></td><td>Your shoulders stay square and only the arm moves, so the punch has no power.</td><td>Hip, then shoulder, then fist.</td><td>Without punching, practise only the turn: the rear foot, the hip and the shoulder, 10 times slowly. Then add the arm.</td></tr>
+<tr><td>Lead hand drops <span class="chk">camera: cross.lead_hand</span></td><td>Your lead glove leaves the cheek or falls to your chest as the cross goes out.</td><td>Lead hand stays home.</td><td>Hold a light pad against your cheek with the lead glove while you throw the cross.</td></tr>
+<tr><td>Short cross <span class="chk">camera: cross.reach</span></td><td>The rear arm stays bent at the end of the punch.</td><td>Reach through the target.</td><td>Stand at the distance of your full reach, and aim for a point just behind the target. Do not lock the elbow.</td></tr>
+<tr><td>Flat rear heel</td><td>The rear heel stays on the floor, so the hips cannot turn.</td><td>Squash the bug.</td><td>Let the rear heel turn out as the hip turns. Practise the turn on its own first.</td></tr>
+<tr><td>Over-leaning</td><td>Your head goes past your lead knee and you lose balance after the punch.</td><td>Head over the lead foot.</td><td>Throw the cross slowly and freeze at full reach. Your head should sit over your lead foot, not past it.</td></tr>
+</tbody></table></div>
+<h3>Drills</h3>
+<ul>
+<li><strong>Turn only:</strong> turn the rear foot, hip and shoulder, with the hands in guard, 10 times.</li>
+<li><strong>1-2 slow:</strong> jab, then cross, at half speed, freezing at the end of each punch to check your balance.</li>
+</ul>
+<p><strong>Easier:</strong> throw the cross at half speed with no bag, and focus on the turn.</p>
+<p><strong>Harder:</strong> throw the 1-2 (jab then cross) on the bag, and reset your stance after every combination.</p>
+<p><strong>Safety:</strong> build speed before power. Wrap your hands and wear gloves on the bag. Stop if your shoulder, elbow or wrist hurts.</p>
+<p><strong>Beginner dose:</strong> 3 rounds × 1 min of single crosses, rest 1 min between rounds.</p>
+<p><strong>Mistakes summary (for search):</strong> Arm-only punch. Lead hand drops. Short cross. Flat rear heel. Over-leaning past the lead foot.</p>
+</section>
+<section class="card band" id="card-5"><p class="num">5</p><h2>Slipping the jab</h2>
+<p><strong>Summary:</strong> A slip moves your head just off the line of a punch, so it misses. You stay close enough to punch back at once. A small, quick move is better than a big one.</p>
+<h3>Steps</h3>
+<ol>
+<li>Setup: start in your stance with your guard up.</li>
+<li>Bend your knees a little to lower your body.</li>
+<li>Turn your shoulders, so your head moves a few centimetres to the side, just off the line of the punch.</li>
+<li>Keep your eyes on your partner the whole time.</li>
+<li>Keep your guard up while you move.</li>
+<li>Come back to the centre at once, ready to punch.</li>
+</ol>
+<h3>Key cues</h3>
+<ul>
+<li>Small move, big result.</li>
+<li>Bend the knees, not the waist.</li>
+<li>Eyes on your partner.</li>
+<li>Turn the shoulders.</li>
+<li>Come back ready to punch.</li>
+</ul>
+<h3>Common faults</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Fault</th><th>What it looks like</th><th>Cue</th><th>How to fix</th></tr></thead><tbody>
+<tr><td>Bending at the waist</td><td>Your head drops forward and down, and you lose sight of your partner.</td><td>Knees, not waist.</td><td>Keep your back straight and drop by bending the knees. Practise in front of a mirror.</td></tr>
+<tr><td>Moving too far</td><td>Your head moves far to the side and your balance goes with it.</td><td>Just off the line.</td><td>Hang a string at head height and slip just enough to clear it, a few centimetres each way.</td></tr>
+<tr><td>Eyes close or look down</td><td>You look at the floor or blink as the punch comes.</td><td>Watch the chest.</td><td>Look at your partner's chest, not the glove. Start with very slow punches.</td></tr>
+<tr><td>Head-only slip</td><td>Only the neck moves, so the neck strains and the move is small and slow.</td><td>Turn the shoulders.</td><td>Turn the shoulders and let the head follow. Your nose should stay over your knee on that side.</td></tr>
+<tr><td>Staying out</td><td>You slip, but you do not come back, so you never counter.</td><td>Slip, then jab.</td><td>After every slip, come back to the centre and throw a jab.</td></tr>
+</tbody></table></div>
+<h3>Drills</h3>
+<ul>
+<li><strong>String slips:</strong> hang a string at head height and slip from side to side under it, 10 each side.</li>
+<li><strong>Slow partner jabs:</strong> a partner throws slow jabs with an open glove; you slip each one, then jab back.</li>
+</ul>
+<p><strong>Easier:</strong> slip alone in front of a mirror, with no punches coming.</p>
+<p><strong>Harder:</strong> slip a slow jab from a partner, then counter with a cross.</p>
+<p><strong>Safety:</strong> partner drills use slow, light punches only. Never practise slips with full-speed punches without a coach. Wear head guards and gloves for partner work.</p>
+<p><strong>Beginner dose:</strong> 3 rounds × 1 min of slips, alternating sides, rest 1 min between rounds.</p>
+<p><strong>Mistakes summary (for search):</strong> Bending at the waist. Moving too far. Eyes close or look down. Head-only slip. Staying out after the slip.</p>
+</section>
+<section class="card band check" id="checklist"><h2>Owner review checklist</h2>
+<ul>
+<li class="box">The technique in each card is correct.</li>
+<li class="box">The cues are short and clear for a beginner.</li>
+<li class="box">Each fault's fix is safe to try without a coach.</li>
+<li class="box">The doses suit a beginner.</li>
+<li class="box">Nothing reads as medical or injury advice.</li>
+</ul>
+</section>
+<footer class="band"><div class="wrap">Original text, written for FitSphere. Source: docs/plans/boxing-cards-content.md. Spec: docs/plans/boxing-cards.md.</div></footer>
+</body></html>

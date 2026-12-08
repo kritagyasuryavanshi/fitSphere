@@ -2,6 +2,8 @@
 -- through coach_can_read, and only for programs they own.
 begin;
 select plan(31);
+-- The boxing cards start in review (20270102000000_movement_cards.sql). This test needs them published, as after the owner approves.
+update public.content_items set status = 'published', published_at = now() where slug in ('stance', 'guard', 'jab', 'cross', 'slip');
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('a2000000-0000-0000-0000-0000000000a1', 'coach-a@t.test', now()),

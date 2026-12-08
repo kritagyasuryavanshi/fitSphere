@@ -1,6 +1,8 @@
 -- M2-05: library search with Postgres full-text.
 begin;
 select plan(5);
+-- The boxing cards start in review (20270102000000_movement_cards.sql). This test needs them published, as after the owner approves.
+update public.content_items set status = 'published', published_at = now() where slug in ('stance', 'guard', 'jab', 'cross', 'slip');
 
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
