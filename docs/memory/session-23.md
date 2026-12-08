@@ -25,4 +25,6 @@ Follows [[session-22]]. Touched: [[decision-redesign-home]], [[design-system]], 
 - A swipe row without links fails axe `scrollable-region-focusable`; give it `tabIndex={0}` and a label.
 
 ## Next
-- PR #98 merged on green CI (owner: "merge it when green"). Next: rerun `/design-review` on production.
+- PR #98 merged on green CI (owner: "merge it when green").
+- Design review on production after the merge: design C+ -> B+, AI slop C -> B+. Report: `~/.gstack/projects/kritagyasuryavanshi-fitSphere/designs/design-audit-20261208/design-audit-after-pr98.md`.
+- Open, all medium: boxing tile photos repeat and look near black; "Sample" on every library tile; the 4 home gym tiles are all chest; phone home 4,293 px (goal 3,500).
