@@ -305,8 +305,12 @@ function Results({ report, name, cut, show, again }: { report: Exclude<Report, {
                   <span>
                     {report.joint} {r.angle}°
                   </span>
-                  <span>
-                    {report.phaseNames[0]} {r.phases[0].toFixed(1)} s · {report.phaseNames[1]} {r.phases[1].toFixed(1)} s
+                  <span className="flex flex-wrap gap-x-2">
+                    {report.phaseNames.map((p, i) => (
+                      <span key={p} className="whitespace-nowrap">
+                        {p} {r.phases[i]!.toFixed(1)} s
+                      </span>
+                    ))}
                   </span>
                 </span>
               </button>
