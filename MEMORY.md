@@ -5,6 +5,7 @@ Read `docs/memory/INDEX.md` next, then open only the notes the task needs.
 How the graph works: `docs/memory/memory-system.md`. See the graph in the board's Memory tab: https://claude.ai/artifact/BPCG8ghatzZkV7v1haJ1z1
 
 ## Current state
+- **Latest (2026-12-09, movement cards):** form check fixes and nav merged (#107 to #112). Boxing movement cards: M0 approved, M1 merged (#113, migration `20270102000000_movement_cards.sql`, not on production yet), M2 merged (#115). Production has the migration; the 5 cards wait in review for the owner. New direction: [[decision-new-user-path]] (`docs/memory/decision-new-user-path.md`), spec next. `docs/memory/decision-movement-cards.md`, `docs/memory/session-25.md`.
 - **Latest (2026-12-08, exercises):** PRs #105 and #106 merged: the Reference tier (875 exercises at `/exercises`, static file, no migration). The on-phone AI form check (`/form-check`, squat, deadlift, push-up, overhead press, lunge, jab; no uploads) is built. Next: the owner tries it on a phone with a real set. `docs/memory/decision-reference-exercises.md`.
 - **Latest (2026-12-08, CI):** PR #104 merged: CI retries `supabase start` 3 times (`docs/memory/session-24.md`). No open PRs.
 - **Latest (2026-12-08, later):** PR #98 merged (CI green, Codex reviewed): the home and /for-coaches redesign with real app screenshots and picture tiles. No migration. `docs/memory/decision-redesign-home.md`, `docs/memory/session-23.md`. Design review after: C+ -> B+ (AI slop C -> B+). PRs #99 and #100 fixed its findings and are tested live; PR #101 polished /coaches, /programs and /learn; PR #102 replaced the muscle map with real anatomy art. Next: the owner's items (invite testers, domain); for better tiles, real per-lesson videos.
@@ -14,7 +15,7 @@ How the graph works: `docs/memory/memory-system.md`. See the graph in the board'
 - **LENOVO PC (2026-11-25):** on main, `npm ci` and `npm run verify` pass. The local Supabase works again since 2026-11-27 (link pins moved to `.temp.off`): `docs/memory/lesson-lenovo-local-storage.md`. The owner said: delete nothing on this PC.
 - **Phase:** building. Every build task in the plan is merged; what is left waits on the owner (keys, accounts, lawyer, CA).
 - **Current milestone:** M6 launch, step 1 (18+ invite beta). M3 to M5 builds are merged; M4-09b, M4-11b, M4-13 phase b and M4-16 wait for Razorpay (O-04), and M5-05 waits for the judge run.
-- **Open PRs:** none (2026-12-08). Merge only after the CI run for the PR's head commit is green (`docs/memory/lesson-merge-checks-head-sha.md`).
+- **Open PRs:** none (2026-12-09). Merge only after the CI run for the PR's head commit is green (`docs/memory/lesson-merge-checks-head-sha.md`).
 - **Both PCs:** Docker works; local DB, pgTAP and Playwright run. WELCOME PC details: `docs/memory/env-welcome-pc.md`. Start Docker Desktop first.
 - **Money terms (owner, 2026-11-20, "use the defaults"; O-05):** platform fee 15% (`fee_bps=1500`, FitSphere pays the gateway fee from it); a full refund within 7 days of the first payment, no refund on renewals, 1:1 sessions refundable up to 24 hours before; the coach payout is held 7 days. The coach agreement wording is still a draft (O-05b).
 - **Owner, 2026-11-20: spend nothing for now; build payment gateways later.** Live payments wait for the Razorpay keys (O-04).

@@ -25,3 +25,10 @@ The spec is in `docs/plans/boxing-cards.md`.
 - **D4, calibration:** the owner films 3 good and 3 faulty clips per camera check. Only pose numbers are kept as test data, never video. M3 and M4 ship only when each check gets at least 5 of 6 clips right.
 - **M0 outline approved:** Claude drafts the full text in `docs/plans/boxing-cards-content.md`.
 - **Lesson learned:** an angle read from raw MediaPipe x and y is skewed on a tall video. Measure angles only after scaling x by width ÷ height (PR #111).
+
+## Build status (2026-12-09)
+- **M0:** the owner approved the 5 cards ("cards approved"). The text is in `docs/plans/boxing-cards-content.md`.
+- **M1 (PR #113, merged):** `content_notes` and `content_faults`, the seed and the AI `coaching` column. The seed reads the approved text file, so nothing was copied by hand.
+- **M2 (PR #115):** `CardSections` on the lesson and review pages, `checksFor(hasVideo)`, and the jab form-check link.
+- **E2E:** a Playwright global setup publishes the 5 cards before the run, as the owner will after the push. A test that needs a card in review makes its own.
+- **Next:** the owner says yes to `db push --remote`, then approves the 5 cards on `/review` at once (D2). After that: M3 hold mode, which needs the calibration clips.

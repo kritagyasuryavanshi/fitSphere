@@ -5,7 +5,9 @@ Build tasks live on the board: `docs/plans/board.json` (rendered at https://clau
 ## Now
 - [ ] Owner: push the `suryavanshi-claude` rulebook commit that brings Codex back (the push from LENOVO gets 403).
 - [ ] Owner: push the rulebook, and switch off unused plugins. The tooling audit lists the steps: https://claude.ai/artifact/NAWsRxJUah4godqxBrXA6T.
-- [ ] Owner: try `/form-check` on your phone: film 3 squats side on, one of them shallow on purpose, and say what it reported.
+- [ ] Owner: approve the 5 boxing cards on `/review` now (production has them in review).
+- [ ] Owner: film calibration clips for the stance and guard checks (3 good, 3 faulty each). Instructions come with M3.
+- [ ] Owner: try the new form check design on your phone.
 - [ ] Owner: invite the first 3 to 5 testers on `/admin/people` and send them the site link.
 - [ ] Owner: buy a domain, then Resend replaces Gmail so emails reach the inbox.
 - [ ] Owner: Razorpay test keys (O-04). Parked 2026-12-02: signup asks for business documents. Do it after the CA registers the company (M6-14).
@@ -22,6 +24,8 @@ Build tasks live on the board: `docs/plans/board.json` (rendered at https://clau
 - [ ] Later (owner, 2026-12-08): realistic 3D muscle render for lesson pages, like the Levels reference. Free route: Z-Anatomy `MuscularSystem100.fbx` (CC BY-SA 4.0, 37 MB, github.com/LluisV/Z-Anatomy) rendered in Blender as a grey base plus one mask per muscle, tinted in the browser. Keep the SVG on tiles. Paused: the owner stopped the download and will do it later.
 
 ## Done
+- [x] 2026-12-09: Tried `/form-check` on a real squat video; the 1-rep miscount and the angle bug are fixed (PRs #107 to #111).
+- [x] 2026-12-09: Approved the 5 boxing card texts (M0).
 - [x] 2026-12-02: O-09: accepted the defaults for Q-01 to Q-15 (`docs/memory/decision-o09-defaults.md`).
 - [x] 2026-12-02: Backups and the daily health alert live in `fitsphere-ops` (M6-12); invalid Vercel secret key found and replaced; auth rate limit and Confirm email set.
 - [x] 2026-12-02: Owner setup: Gmail email, Turnstile, Sentry, Google sign-in, GitHub token and Gemini key rotated (session 19). PRs #90 to #92.
