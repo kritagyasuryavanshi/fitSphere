@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { musclesVars, viewsFor } from './muscle-map';
+import { MAIN, musclesVars, viewsFor } from './muscle-map';
 
 describe('musclesVars', () => {
   it('colours the art parts of each worked muscle, the main muscle darkest', () => {
@@ -8,18 +8,18 @@ describe('musclesVars', () => {
       { id: 'triceps', primary: false },
       { id: 'front_shoulders', primary: false },
     ]);
-    expect(v).toEqual({ '--chest': 'var(--color-ink)', '--triceps': 'var(--color-volt)', '--deltoids': 'var(--color-volt)' });
+    expect(v).toEqual({ '--chest': MAIN, '--triceps': 'var(--color-volt)', '--deltoids': 'var(--color-volt)' });
   });
   it('leaves out parts the view does not show', () => {
     expect(musclesVars('front', [{ id: 'lats', primary: true }])).toEqual({});
-    expect(musclesVars('back', [{ id: 'lats', primary: true }])).toEqual({ '--upper-back': 'var(--color-ink)' });
+    expect(musclesVars('back', [{ id: 'lats', primary: true }])).toEqual({ '--upper-back': MAIN });
   });
   it('keeps the main colour when a part is both main and secondary', () => {
     const v = musclesVars('front', [
       { id: 'upper_chest', primary: true },
       { id: 'chest', primary: false },
     ]);
-    expect(v['--chest']).toBe('var(--color-ink)');
+    expect(v['--chest']).toBe(MAIN);
   });
 });
 

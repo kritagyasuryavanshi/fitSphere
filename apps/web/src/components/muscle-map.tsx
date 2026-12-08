@@ -1,8 +1,11 @@
 import type { CSSProperties } from 'react';
 
-// A front and back body with the worked muscles filled: the main muscle in ink, the rest in volt.
+// A front and back body with the worked muscles filled: the main muscle in red, the rest in volt.
 // The art is one cached file, public/images/muscles.svg (MIT, from react-muscle-highlighter). Each <use> colours
 // its parts through CSS variables, so a page of tiles does not repeat the paths. Plain SVG, no client code.
+
+// Bright red for the main muscle; the danger token is a dark error red.
+export const MAIN = '#e5142a';
 
 type View = 'front' | 'back';
 type Worked = { id: string; primary: boolean };
@@ -28,11 +31,11 @@ const parts: Record<string, Partial<Record<View, string[]>>> = {
   calves: { front: ['calves'], back: ['calves'] },
 };
 
-/** The CSS variables that colour one view: main muscles in ink, the others in volt. Main wins a shared part. */
+/** The CSS variables that colour one view: main muscles in red, the others in volt. Main wins a shared part. */
 export function musclesVars(view: View, muscles: Worked[]): Record<string, string> {
   const vars: Record<string, string> = {};
   for (const m of [...muscles].sort((a, b) => Number(a.primary) - Number(b.primary)))
-    for (const part of parts[m.id]?.[view] ?? []) vars[`--${part}`] = m.primary ? 'var(--color-ink)' : 'var(--color-volt)';
+    for (const part of parts[m.id]?.[view] ?? []) vars[`--${part}`] = m.primary ? MAIN : 'var(--color-volt)';
   return vars;
 }
 
@@ -78,7 +81,7 @@ export function MuscleMap({ muscles }: { muscles: { id: string; name: string; pr
         {main.length ? (
           <div className="flex items-baseline gap-2">
             <dt className="flex items-center gap-2 font-medium">
-              <span aria-hidden="true" className="inline-block size-3 bg-ink" />
+              <span aria-hidden="true" className="inline-block size-3 bg-[#e5142a]" />
               Main
             </dt>
             <dd className="m-0">{main.map((m) => m.name).join(', ')}</dd>
