@@ -1,9 +1,10 @@
 import { formatInr } from '@fitsphere/core';
-import { Tag } from '@fitsphere/ui';
+import { buttonClass, Tag } from '@fitsphere/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { FilterForm } from '@/app/(public)/learn/[category]/filter-form';
+import { h3 } from '@/components/type';
 import { rupeesToPaise } from '@/lib/money';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getViewer } from '@/lib/viewer';
@@ -94,39 +95,44 @@ async function Directory({ searchParams }: PageProps<'/coaches'>) {
   // Filter choices come from every live coach, so each one can match someone.
   const of = (kind: string): Options => choices.data.filter((o) => o.kind === kind).map((o) => [o.value, o.value] as const);
 
+  // Nine filters for a handful of coaches outweigh the coaches. They show from 5 live coaches, or when a link sets one.
+  const showFilters = filtered || shown.data.length >= 5;
+
   return (
-    <div className="mt-8 grid gap-10 md:grid-cols-[280px_1fr]">
-      <aside aria-label="Filters">
-        <FilterForm>
-          <div className="flex flex-col gap-4">
-            <Select name="specialty" label="Specialty" value={f.specialty} options={of('specialty')} />
-            <Select name="format" label="Format" value={f.format} options={[['online', 'Online'], ['in_person', 'In person']]} />
-            <Select name="city" label="City" value={f.city} options={of('city')} />
-            <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
-              <legend className="pb-1.5 text-[15px] font-medium">Monthly price</legend>
-              <div className="flex gap-2">
-                <label className="flex flex-1 flex-col gap-1 text-[13px] text-muted">
-                  Min ₹
-                  <input name="min" inputMode="decimal" defaultValue={f.min ?? ''} className="min-h-11 w-full border border-line-strong px-3 text-[15px] text-ink" />
-                </label>
-                <label className="flex flex-1 flex-col gap-1 text-[13px] text-muted">
-                  Max ₹
-                  <input name="max" inputMode="decimal" defaultValue={f.max ?? ''} className="min-h-11 w-full border border-line-strong px-3 text-[15px] text-ink" />
-                </label>
-              </div>
-              {(f.min && minPaise === null) || (f.max && maxPaise === null) ? <p className="m-0 text-[13px] text-danger">Enter prices as rupees, like 4500.</p> : null}
-            </fieldset>
-            <Select name="rating" label="Rating" value={f.rating} options={[['4.5', '4.5 and up'], ['4', '4.0 and up']]} />
-            <Select name="experience" label="Experience" value={f.experience} options={EXPERIENCE} />
-            <label className="flex min-h-11 items-center gap-2.5 text-[15px]">
-              <input type="checkbox" name="checked" defaultChecked={f.checked} className="size-[18px] accent-ink" />
-              Credentials checked
-            </label>
-            <Select name="language" label="Language" value={f.language} options={of('language')} />
-            <Select name="sort" label="Sort by" value={f.sort === 'best' ? undefined : f.sort} options={SORTS.slice(1)} empty="Best match" />
-          </div>
-        </FilterForm>
-      </aside>
+    <div className={`mt-8 grid gap-10 ${showFilters ? 'md:grid-cols-[280px_1fr]' : ''}`}>
+      {showFilters ? (
+        <aside aria-label="Filters">
+          <FilterForm>
+            <div className="flex flex-col gap-4">
+              <Select name="specialty" label="Specialty" value={f.specialty} options={of('specialty')} />
+              <Select name="format" label="Format" value={f.format} options={[['online', 'Online'], ['in_person', 'In person']]} />
+              <Select name="city" label="City" value={f.city} options={of('city')} />
+              <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
+                <legend className="pb-1.5 text-[15px] font-medium">Monthly price</legend>
+                <div className="flex gap-2">
+                  <label className="flex flex-1 flex-col gap-1 text-[13px] text-muted">
+                    Min ₹
+                    <input name="min" inputMode="decimal" defaultValue={f.min ?? ''} className="min-h-11 w-full border border-line-strong px-3 text-[15px] text-ink" />
+                  </label>
+                  <label className="flex flex-1 flex-col gap-1 text-[13px] text-muted">
+                    Max ₹
+                    <input name="max" inputMode="decimal" defaultValue={f.max ?? ''} className="min-h-11 w-full border border-line-strong px-3 text-[15px] text-ink" />
+                  </label>
+                </div>
+                {(f.min && minPaise === null) || (f.max && maxPaise === null) ? <p className="m-0 text-[13px] text-danger">Enter prices as rupees, like 4500.</p> : null}
+              </fieldset>
+              <Select name="rating" label="Rating" value={f.rating} options={[['4.5', '4.5 and up'], ['4', '4.0 and up']]} />
+              <Select name="experience" label="Experience" value={f.experience} options={EXPERIENCE} />
+              <label className="flex min-h-11 items-center gap-2.5 text-[15px]">
+                <input type="checkbox" name="checked" defaultChecked={f.checked} className="size-[18px] accent-ink" />
+                Credentials checked
+              </label>
+              <Select name="language" label="Language" value={f.language} options={of('language')} />
+              <Select name="sort" label="Sort by" value={f.sort === 'best' ? undefined : f.sort} options={SORTS.slice(1)} empty="Best match" />
+            </div>
+          </FilterForm>
+        </aside>
+      ) : null}
 
       <section aria-label="Coaches">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -140,7 +146,7 @@ async function Directory({ searchParams }: PageProps<'/coaches'>) {
           ) : null}
         </div>
         {shown.data.length ? (
-          <ul className="m-0 mt-4 grid list-none gap-6 p-0 lg:grid-cols-2">
+          <ul className={`m-0 mt-4 grid list-none gap-6 p-0 ${showFilters ? 'lg:grid-cols-2' : 'md:grid-cols-2 lg:grid-cols-3'}`}>
             {shown.data.map((c) => (
               <li key={c.coach_id} className="flex flex-col gap-2 border border-line p-5">
                 {c.checked ? (
@@ -169,6 +175,17 @@ async function Directory({ searchParams }: PageProps<'/coaches'>) {
                 {viewer?.userId === c.coach_id ? null : <ShortlistButton coachId={c.coach_id} on={listed.has(c.coach_id)} signedIn={!!viewer} name={c.name} />}
               </li>
             ))}
+            {showFilters ? null : (
+              <li className="flex flex-col justify-between gap-6 bg-volt p-6">
+                <div className="flex flex-col gap-3">
+                  <h2 className={h3}>Founding coaches wanted</h2>
+                  <p className="m-0 text-[16px] leading-[1.5]">FitSphere is starting with a few coaches in boxing, S&amp;C and the gym. Build programs, share one link, and see who trained.</p>
+                </div>
+                <Link href="/for-coaches" className={`${buttonClass()} self-start`}>
+                  Coach with FitSphere
+                </Link>
+              </li>
+            )}
           </ul>
         ) : (
           <p className="mt-4 text-[16px]">

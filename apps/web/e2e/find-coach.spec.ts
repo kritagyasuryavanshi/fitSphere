@@ -8,12 +8,15 @@ test.describe('Find a coach', () => {
     await liveCoach('Meera', city, 300000);
     await liveCoach('Kunal', city, 500000);
     await liveCoach('Tara', city, 900000);
+    // Five coaches, so the filters show (they hide below 5 live coaches).
+    await liveCoach('Asha', city, 100000);
+    await liveCoach('Dev', city, 1500000);
 
     await page.goto('/coaches');
     await expect(page.getByRole('heading', { level: 1, name: 'Find a coach' })).toBeVisible();
     await page.getByLabel('City').selectOption(city);
     const results = page.getByRole('region', { name: 'Coaches' });
-    await expect(results.getByText('3 coaches')).toBeVisible();
+    await expect(results.getByText('5 coaches')).toBeVisible();
 
     await page.getByLabel('Min ₹').fill('4,000');
     await page.getByLabel('Max ₹').fill('6000');
@@ -26,7 +29,7 @@ test.describe('Find a coach', () => {
 
     // Price sort, low to high, with the range cleared.
     await page.goto(`/coaches?city=${encodeURIComponent(city)}&sort=price`);
-    await expect(results.locator('a[href^="/coaches/"]')).toHaveText(['Meera', 'Kunal', 'Tara']);
+    await expect(results.locator('a[href^="/coaches/"]')).toHaveText(['Asha', 'Meera', 'Kunal', 'Tara', 'Dev']);
 
     // A card opens the coach's public profile.
     await results.getByRole('link', { name: 'Kunal', exact: true }).click();
