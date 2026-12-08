@@ -88,6 +88,12 @@ describe('squat', () => {
     expect(depth.reps).toEqual([3]);
     expect(depth.tip).toMatch(/\w/);
     expect(r.findings.filter((f) => f.ok).every((f) => f.tip === undefined)).toBe(true);
+    // The numbers behind each rep: the joint read, its angle at the bottom, and the rep's length.
+    expect(r.joint).toBe('Knee');
+    expect(r.perRep[0]!.angle).toBe(Math.round(angle(deep[23]!, deep[25]!, deep[27]!)));
+    expect(r.perRep[2]!.angle).toBeGreaterThan(r.perRep[0]!.angle);
+    expect(r.perRep[0]!.seconds).toBeGreaterThan(1);
+    expect(r.perRep[0]!.seconds).toBeLessThan(2);
   });
 
   it('flags the chest dropping forward', () => {

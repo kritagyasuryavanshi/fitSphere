@@ -15,9 +15,9 @@ export type Finding = {
   /** How to improve, for a fault only. */
   tip?: string;
 };
-/** One rep: its number, the time of its deepest point, and the names of its faults ("Depth"). */
-export type RepResult = { n: number; t: number; faults: string[] };
-export type Report = { reps: number; good: number; perRep: RepResult[]; findings: Finding[] } | { error: string };
+/** One rep: its number, the time of its deepest point, the joint angle there, its length in seconds, and its faults ("Depth"). */
+export type RepResult = { n: number; t: number; angle: number; seconds: number; faults: string[] };
+export type Report = { reps: number; good: number; joint: string; perRep: RepResult[]; findings: Finding[] } | { error: string };
 
 // Every movement is filmed side on: it shows depth, lockout and body line, and a jab crosses the picture.
 export const movements: { id: Movement; name: string; slugs: string[] }[] = [
@@ -58,10 +58,12 @@ const hip = (s: Side) => angle(s.S, s.H, s.K);
 const elbow = (s: Side) => angle(s.S, s.E, s.W);
 
 /** at/body/v: the rep's extreme frame. start: the last frame before the rep left the rest zone. */
-type Rep = { n: number; at: Frame; body: Body; v: number; start: Body; frames: { t: number; body: Body }[] };
+type Rep = { n: number; from: number; to: number; at: Frame; body: Body; v: number; start: Body; frames: { t: number; body: Body }[] };
 
 type Spec = {
   need: Key[];
+  /** The joint the signal reads, for the per-rep numbers. */
+  joint: string;
   /** The number that rises and falls once per rep. */
   signal: (b: Body) => number;
   /** A rep leaves the rest zone, reaches the work zone, and comes back. */
@@ -84,6 +86,7 @@ const facing = (b: Body) => Math.abs(b.near.S.x - b.far.S.x) > 0.35 * Math.hypot
 
 const specs: Record<Movement, Spec> = {
   squat: {
+    joint: 'Knee',
     need: ['S', 'H', 'K', 'A'],
     signal: (b) => knee(b.near),
     // A phone video reads a standing knee at 150 to 160 degrees, rarely straight; 145 still sits well above the work zone.
@@ -109,6 +112,7 @@ const specs: Record<Movement, Spec> = {
     },
   },
   deadlift: {
+    joint: 'Hip',
     need: ['S', 'H', 'K', 'A'],
     signal: (b) => hip(b.near),
     rest: (v) => v < 100,
@@ -126,6 +130,7 @@ const specs: Record<Movement, Spec> = {
     ],
   },
   'push-up': {
+    joint: 'Elbow',
     need: ['S', 'E', 'W', 'H', 'A'],
     signal: (b) => elbow(b.near),
     rest: (v) => v > 150,
@@ -147,6 +152,7 @@ const specs: Record<Movement, Spec> = {
     },
   },
   'overhead-press': {
+    joint: 'Elbow',
     need: ['S', 'E', 'W', 'H', 'K'],
     signal: (b) => elbow(b.near),
     rest: (v) => v < 100,
@@ -158,6 +164,7 @@ const specs: Record<Movement, Spec> = {
     ],
   },
   lunge: {
+    joint: 'Knee',
     need: ['S', 'H', 'K', 'A'],
     signal: (b) => Math.min(knee(b.near), knee(b.far)),
     rest: (v) => v > 155,
@@ -169,6 +176,7 @@ const specs: Record<Movement, Spec> = {
     ],
   },
   jab: {
+    joint: 'Elbow',
     need: ['S', 'E', 'W'],
     signal: (b) => elbow(b.near),
     rest: (v) => v < 100,
@@ -220,20 +228,23 @@ export function analyse(m: Movement, frames: Frame[]): Report {
   let phase: 'start' | 'rest' | 'work' = 'start';
   let current: Rep | null = null;
   let resting: Body | null = null;
+  let restT = 0;
   for (const s of seen) {
     const v = spec.signal(s.body);
     if (phase !== 'work') {
       if (spec.rest(v)) {
         phase = 'rest';
         resting = s.body;
+        restT = s.t;
       } else if (phase === 'rest' && spec.work(v)) {
         phase = 'work';
-        current = { n: reps.length + 1, at: s.frame, body: s.body, v, start: resting!, frames: [] };
+        current = { n: reps.length + 1, from: restT, to: 0, at: s.frame, body: s.body, v, start: resting!, frames: [] };
       }
     } else if (spec.rest(v)) {
-      reps.push(current!);
+      reps.push({ ...current!, to: s.t });
       phase = 'rest';
       resting = s.body;
+      restT = s.t;
       current = null;
     }
     if (current) {
@@ -243,6 +254,6 @@ export function analyse(m: Movement, frames: Frame[]): Report {
   }
   if (!reps.length) return { error: `No reps found. Start in the starting position, film at least one full rep, and stay side on to the camera with your whole body in frame.` };
   const findings = spec.rules(reps);
-  const perRep = reps.map((r) => ({ n: r.n, t: r.at.t, faults: findings.filter((f) => f.reps?.includes(r.n)).map((f) => f.text.split(':')[0]!) }));
-  return { reps: reps.length, good: perRep.filter((r) => !r.faults.length).length, perRep, findings };
+  const perRep = reps.map((r) => ({ n: r.n, t: r.at.t, angle: Math.round(r.v), seconds: Math.round((r.to - r.from) * 10) / 10, faults: findings.filter((f) => f.reps?.includes(r.n)).map((f) => f.text.split(':')[0]!) }));
+  return { reps: reps.length, joint: spec.joint, good: perRep.filter((r) => !r.faults.length).length, perRep, findings };
 }
