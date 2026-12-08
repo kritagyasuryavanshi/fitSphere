@@ -14,3 +14,11 @@ The owner (2026-12-09): FitSphere is not only for people who want a coach. A beg
 - **AI model at launch:** the Gemini free tier with a daily limit per person, because the owner spends nothing for now. Claude can replace it later.
 
 Related: [[decision-movement-cards]] (the same draft, review and publish flow for the new content).
+
+## Spec approved (2026-12-09)
+The owner read `docs/plans/new-user-path.md` and agreed ("I have read and I agree"). So M0 is approved: the plan and nutrition outlines in section 8, and every recommendation in section 10:
+- **D1:** the Gemini free tier may run in production only with a prompt of question, sport and level; a notice on `/ask`; a privacy notice update; and a global daily cap. This replaces the "local test run only" rule in `apps/web/src/lib/ai/model.ts` once M5 builds those guards.
+- **D2:** Boxing plan first, then S&C, then Gym. **D3:** 4 weeks, 3 sessions a week. **D4:** a starter plan may run beside a coach program.
+- **D5:** 5 AI questions a day per person. **D6:** general answers block nutrition and drug amounts and allow training counts.
+- **D7:** phone tabs Today, Learn, Form check, Ask, Progress. **D8:** Tele-MANAS 14416, which the owner confirms before ship. **D9:** "invite a training partner" waits.
+- **Data model:** starter plans use `programs.kind = 'starter'` with no coach, never a house account, so no account can read starter users' logs.
