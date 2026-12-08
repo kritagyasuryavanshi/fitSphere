@@ -15,9 +15,9 @@ export type Finding = {
   /** How to improve, for a fault only. */
   tip?: string;
 };
-/** One rep: its number, the time of its deepest point, the joint angle there, its length in seconds, and its faults ("Depth"). */
-export type RepResult = { n: number; t: number; angle: number; seconds: number; faults: string[] };
-export type Report = { reps: number; good: number; joint: string; perRep: RepResult[]; findings: Finding[] } | { error: string };
+/** One rep: its number, the time of its deepest point, the joint angle there, the seconds of its two halves (see phaseNames), and its faults ("Depth"). */
+export type RepResult = { n: number; t: number; angle: number; phases: [number, number]; faults: string[] };
+export type Report = { reps: number; good: number; joint: string; phaseNames: [string, string]; perRep: RepResult[]; findings: Finding[] } | { error: string };
 
 // Every movement is filmed side on: it shows depth, lockout and body line, and a jab crosses the picture.
 export const movements: { id: Movement; name: string; slugs: string[] }[] = [
@@ -64,6 +64,10 @@ type Spec = {
   need: Key[];
   /** The joint the signal reads, for the per-rep numbers. */
   joint: string;
+  /** The two halves of a rep: leaving the rest position, then coming back. */
+  phases: [string, string];
+  /** The first half lowers the body under load, so its speed is judged. */
+  tempo?: true;
   /** The number that rises and falls once per rep. */
   signal: (b: Body) => number;
   /** A rep leaves the rest zone, reaches the work zone, and comes back. */
@@ -87,6 +91,8 @@ const facing = (b: Body) => Math.abs(b.near.S.x - b.far.S.x) > 0.35 * Math.hypot
 const specs: Record<Movement, Spec> = {
   squat: {
     joint: 'Knee',
+    phases: ['Down', 'Up'],
+    tempo: true,
     need: ['S', 'H', 'K', 'A'],
     signal: (b) => knee(b.near),
     // A phone video reads a standing knee at 150 to 160 degrees, rarely straight; 145 still sits well above the work zone.
@@ -113,6 +119,7 @@ const specs: Record<Movement, Spec> = {
   },
   deadlift: {
     joint: 'Hip',
+    phases: ['Up', 'Down'],
     need: ['S', 'H', 'K', 'A'],
     signal: (b) => hip(b.near),
     rest: (v) => v < 100,
@@ -131,6 +138,8 @@ const specs: Record<Movement, Spec> = {
   },
   'push-up': {
     joint: 'Elbow',
+    phases: ['Down', 'Up'],
+    tempo: true,
     need: ['S', 'E', 'W', 'H', 'A'],
     signal: (b) => elbow(b.near),
     rest: (v) => v > 150,
@@ -153,6 +162,7 @@ const specs: Record<Movement, Spec> = {
   },
   'overhead-press': {
     joint: 'Elbow',
+    phases: ['Up', 'Down'],
     need: ['S', 'E', 'W', 'H', 'K'],
     signal: (b) => elbow(b.near),
     rest: (v) => v < 100,
@@ -165,6 +175,8 @@ const specs: Record<Movement, Spec> = {
   },
   lunge: {
     joint: 'Knee',
+    phases: ['Down', 'Up'],
+    tempo: true,
     need: ['S', 'H', 'K', 'A'],
     signal: (b) => Math.min(knee(b.near), knee(b.far)),
     rest: (v) => v > 155,
@@ -177,6 +189,7 @@ const specs: Record<Movement, Spec> = {
   },
   jab: {
     joint: 'Elbow',
+    phases: ['Out', 'Back'],
     need: ['S', 'E', 'W'],
     signal: (b) => elbow(b.near),
     rest: (v) => v < 100,
@@ -194,6 +207,48 @@ const specs: Record<Movement, Spec> = {
     },
   },
 };
+
+// Degrees a second: a controlled 2-second squat moves about 60, a drop 200 or more. Speed, not time, so a short shallow rep is not called a drop.
+const FAST = 120;
+const SPREAD = 20; // degrees between the best and worst rep before depth counts as uneven
+
+/** Tempo: the joint closing faster than FAST on the way down means the body dropped instead of being lowered. */
+function tempo(spec: Spec, reps: Rep[], halves: (r: Rep) => [number, number]): Finding[] {
+  if (!spec.tempo) return [];
+  const word = spec.phases[0].toLowerCase();
+  const speed = (r: Rep) => Math.abs(spec.signal(r.start) - r.v) / Math.max(halves(r)[0], 0.1);
+  return [
+    rule(
+      reps,
+      (r) => speed(r) > FAST,
+      `Tempo: you lowered under control on every rep.`,
+      (n) => `Tempo: ${n} dropped ${word} too fast. Lower for about 2 seconds.`,
+      `Count "one, two" on the way ${word} and pause for a moment at the bottom. Control builds more strength than speed, and it protects your joints.`,
+    ),
+  ];
+}
+
+/** Consistency: compare each rep's extreme angle; the worst rep is the one furthest from the best. */
+function consistency(spec: Spec, reps: Rep[]): Finding[] {
+  if (reps.length < 2) return [];
+  const better = (a: number, b: number) => (spec.extreme === 'min' ? a < b : a > b);
+  const best = reps.reduce((a, r) => (better(r.v, a.v) ? r : a));
+  const worst = reps.reduce((a, r) => (better(a.v, r.v) ? r : a));
+  const spread = Math.round(Math.abs(best.v - worst.v));
+  if (spread < SPREAD) return [{ ok: true, text: `Consistency: every rep matched, within ${spread} degrees.` }];
+  const last = worst.n === reps.length;
+  return [
+    {
+      ok: false,
+      text: `Consistency: your ${spec.joint.toLowerCase()} angle varied by ${spread} degrees between reps. Rep ${worst.n}${last ? ', your last,' : ''} was the furthest off${last ? ', which often means fatigue' : ''}.`,
+      t: worst.at.t,
+      reps: [worst.n],
+      tip: last
+        ? 'End the set one rep earlier, while every rep still looks like your best one. Add reps as you get stronger.'
+        : 'Pick a target you can hit on every rep, such as a box for squats, and match it each time.',
+    },
+  ];
+}
 
 function sideOf(pose: Point[], side: 'left' | 'right'): Side {
   const i = IDX[side];
@@ -253,7 +308,8 @@ export function analyse(m: Movement, frames: Frame[]): Report {
     }
   }
   if (!reps.length) return { error: `No reps found. Start in the starting position, film at least one full rep, and stay side on to the camera with your whole body in frame.` };
-  const findings = spec.rules(reps);
-  const perRep = reps.map((r) => ({ n: r.n, t: r.at.t, angle: Math.round(r.v), seconds: Math.round((r.to - r.from) * 10) / 10, faults: findings.filter((f) => f.reps?.includes(r.n)).map((f) => f.text.split(':')[0]!) }));
-  return { reps: reps.length, joint: spec.joint, good: perRep.filter((r) => !r.faults.length).length, perRep, findings };
+  const halves = (r: Rep): [number, number] => [Math.round((r.at.t - r.from) * 10) / 10, Math.round((r.to - r.at.t) * 10) / 10];
+  const findings = [...spec.rules(reps), ...tempo(spec, reps, halves), ...consistency(spec, reps)];
+  const perRep = reps.map((r) => ({ n: r.n, t: r.at.t, angle: Math.round(r.v), phases: halves(r), faults: findings.filter((f) => f.reps?.includes(r.n)).map((f) => f.text.split(':')[0]!) }));
+  return { reps: reps.length, joint: spec.joint, phaseNames: spec.phases, good: perRep.filter((r) => !r.faults.length).length, perRep, findings };
 }
