@@ -46,7 +46,7 @@ export default function HelpPage() {
     <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-20 pt-10 md:px-10">
       <h1 className="m-0 font-display text-[56px] font-normal uppercase leading-[0.95] md:text-[72px]">Help</h1>
       <div className="grid gap-10 md:grid-cols-[240px_1fr]">
-        <nav aria-label="Help topics" className="flex flex-col gap-2 md:sticky md:top-6 md:self-start">
+        <nav aria-label="Help topics" className="flex flex-col gap-2 md:sticky md:top-24 md:self-start">
           {topics.map(([id, title]) => (
             <a key={id} href={`#${id}`} className="text-[16px] font-medium underline-offset-4 hover:underline">
               {title}

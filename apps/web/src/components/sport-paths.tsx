@@ -16,7 +16,7 @@ export function SportPaths({ paths, planned }: { paths: SportPath[]; planned: st
           <li key={p.id} className="w-[80%] flex-none snap-start md:w-auto">
             <Link
               href={`/learn/${p.id}`}
-              className={`group flex h-full min-h-[230px] flex-col gap-3 p-6 transition-transform duration-200 hover:-translate-y-1 motion-reduce:transition-none md:min-h-[340px] md:p-8 ${tones[i % tones.length]}`}
+              className={`lift group flex h-full min-h-[230px] flex-col gap-3 rounded-panel p-6 md:min-h-[340px] md:p-8 ${tones[i % tones.length]}`}
             >
               <span className="font-display text-[32px] uppercase leading-none md:text-[40px]">{p.name}</span>
               <span className="max-w-[36ch] text-[16px] leading-[1.5] opacity-80">{sportPitch[p.id] ?? p.tagline}</span>
@@ -29,7 +29,7 @@ export function SportPaths({ paths, planned }: { paths: SportPath[]; planned: st
                 ) : (
                   <span className="text-[16px] font-medium">Open the library</span>
                 )}
-                <span aria-hidden="true" className="text-[32px] leading-none transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none">
+                <span aria-hidden="true" className="text-[32px] leading-none transition-transform duration-300 ease-out group-hover:translate-x-1.5">
                   →
                 </span>
               </span>

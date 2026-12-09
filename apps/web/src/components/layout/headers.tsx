@@ -44,7 +44,10 @@ function coachLinks(viewer: Viewer, desktop: boolean): NavItem[] {
 
 function Logo({ badge }: { badge?: string }) {
   return (
-    <Link href="/" className="flex items-center gap-2.5">
+    <Link href="/" className="group flex items-center gap-2.5 hover:text-ink">
+      <span aria-hidden="true" className="grid size-8 place-items-center rounded-[10px] bg-ink transition-transform duration-300 ease-out group-hover:rotate-[-8deg] md:size-9">
+        <span className="size-3 rounded-full bg-volt" />
+      </span>
       <span className="font-display text-[24px] uppercase md:text-[28px]">FitSphere</span>
       {badge ? <span className="rounded-pill bg-volt px-2.5 py-1 text-[12px] font-semibold">{badge}</span> : null}
     </Link>
@@ -53,7 +56,7 @@ function Logo({ badge }: { badge?: string }) {
 
 function Frame({ label, logo, links, right }: { label: string; logo: ReactNode; links: ReactNode; right: ReactNode }) {
   return (
-    <header className="border-b border-line bg-paper">
+    <header className="sticky top-0 z-40 border-b border-line/80 bg-paper/85 backdrop-blur-md backdrop-saturate-150">
       <nav aria-label={label} className="mx-auto flex min-h-16 max-w-[1440px] items-center justify-between gap-5 py-2 pl-4 pr-2 md:px-10">
         {logo}
         {links}

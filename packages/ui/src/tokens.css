@@ -17,6 +17,24 @@
   --color-danger-soft: #fde8eb;
 
   --radius-pill: 30px;
+  /* Makeover 2026-12: soft cards and panels; photos sit in the same frames. */
+  --radius-card: 20px;
+  --radius-panel: 28px;
+
+  --shadow-lift: 0 18px 40px -18px rgb(17 17 17 / 0.35);
+
+  /* Emil Kowalski's strong curves: ease-out for enter and hover, ease-in-out for movement on screen. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* Heroes enter once on load; children stagger with style="--d:120ms". */
+  --animate-enter: enter 700ms var(--ease-out) var(--d, 0ms) both;
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+  }
 
   /* --font-anton and --font-inter are set by next/font in the root layout. */
   --font-display: var(--font-anton), Impact, sans-serif;
@@ -39,9 +57,58 @@
     color: var(--color-muted);
   }
 
+  /* Under reduced motion everything rests where it ends. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
   /* The ring for anything interactive that does not set its own. */
   :focus-visible {
     outline: 2px solid var(--color-ink);
     outline-offset: 2px;
+  }
+}
+
+/* A linked card lifts 2px; only where a real pointer hovers. */
+@utility lift {
+  transition:
+    transform 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    background-color 220ms ease;
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lift);
+    }
+  }
+}
+
+/* A photo zooms a little inside its frame when its card is hovered. */
+@utility zoom {
+  overflow: hidden;
+  & img {
+    transition: transform 500ms var(--ease-out);
+  }
+  @media (hover: hover) {
+    &:hover img,
+    :where(.group):hover & img {
+      transform: scale(1.03);
+    }
+  }
+}
+
+/* A link whose underline draws in from the left on hover. */
+@utility draw {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat;
+  transition: background-size 250ms var(--ease-out);
+  &:hover,
+  &[data-current] {
+    background-size: 100% 1.5px;
   }
 }
