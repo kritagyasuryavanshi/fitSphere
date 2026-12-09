@@ -70,8 +70,8 @@ function Tile({ category, item }: { category: string; item: LibraryItem }) {
     <Link href={`/learn/${category}/${item.slug}`} className="group flex flex-col gap-1">
       <LessonPicture category={category} item={item} sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 90vw" />
       {tag ? <span className="mt-2.5 text-[13px] font-semibold">{tag}</span> : null}
-      {/* Samples are named once, above the grid; a tile says only what a coach verified. */}
-      {item.isSample ? null : <span className={`${tag ? '' : 'mt-2.5 '}text-[13px] font-semibold text-muted`}>Coach-verified</span>}
+      {/* Samples are named once, above the grid. A card with no coach author was written by FitSphere, so it never says Coach-verified (decision D1). */}
+      {item.isSample ? null : <span className={`${tag ? '' : 'mt-2.5 '}text-[13px] font-semibold text-muted`}>{item.authorName ? 'Coach-verified' : 'Reviewed by FitSphere'}</span>}
       <span className="text-[16px] font-medium">{item.title}</span>
       <span className="text-[15px] text-muted">{meta}</span>
     </Link>
@@ -121,7 +121,7 @@ async function Library({ params, searchParams }: PageProps<'/learn/[category]'>)
       {shown.some((i) => i.isSample) ? (
         <p className="mt-4 mb-0 flex flex-wrap items-center gap-2 text-[14px] text-muted">
           <Tag variant="warning">Sample, awaiting a coach</Tag>
-          {shown.every((i) => i.isSample) ? `All ${shown.length} ${noun} here are` : 'Tiles without “Coach-verified” are'} placeholders until a coach replaces them. The AI guide never cites them.
+          {shown.every((i) => i.isSample) ? `All ${shown.length} ${noun} here are` : 'Tiles with no label are'} placeholders until a coach replaces them. The AI guide never cites them.
         </p>
       ) : null}
 

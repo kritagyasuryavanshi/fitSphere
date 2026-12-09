@@ -13,6 +13,12 @@ describe('the AI usage log and the daily limit', () => {
     expect(costMicroUsd({ input_tokens: 5000, output_tokens: 900, provider: 'gemini' })).toBe(0);
   });
 
+  it('says the guide is busy past the global daily cap (new-user path M5)', () => {
+    const busy = reservationRefusal('ai_busy', 5);
+    expect(busy).toMatchObject({ kind: 'busy', label: AI_LABEL, citations: [] });
+    expect(busy!.text).toContain('Try again tomorrow');
+  });
+
   it('blocks the 11th question of the day with a clear message', () => {
     const blocked = reservationRefusal('ai_daily_limit', 10);
     expect(blocked).toEqual(limitAnswer(10));

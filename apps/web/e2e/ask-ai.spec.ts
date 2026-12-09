@@ -16,14 +16,14 @@ test('an athlete asks, gets a cited answer, opens the cited lesson, and adds it 
   await citableLesson(`Holding the ${word}`, `Keep the ${word} high by your cheekbones when you are tired.`);
   await signInAs(page, ['athlete'], { name: 'Kabir' });
   await page.goto('/ask');
-  await expect(page.getByText('10 of 10 questions left today')).toBeVisible();
+  await expect(page.getByText('5 of 5 questions left today')).toBeVisible();
 
   await page.getByLabel('Your question').fill(`How do I keep my ${word} up when I am tired?`);
   await page.getByRole('button', { name: 'Ask' }).click();
   const answer = page.getByRole('article', { name: 'Answer' });
   await expect(answer).toContainText('AI explanation · based on 1 coach-verified lesson');
   await expect(answer).toContainText(`Keep the ${word} high`);
-  await expect(page.getByText('9 of 10 questions left today')).toBeVisible();
+  await expect(page.getByText('4 of 5 questions left today')).toBeVisible();
   // The question is in the history.
   await expect(page.getByRole('navigation', { name: 'Past questions' })).toContainText(`How do I keep my ${word} up`);
 
@@ -42,7 +42,7 @@ test('a question the library does not cover says so', async ({ page }) => {
   await page.goto('/ask');
   await page.getByLabel('Your question').fill('How do I keep my car battery charged in winter?');
   await page.getByRole('button', { name: 'Ask' }).click();
-  await expect(page.getByRole('article', { name: 'Answer' })).toContainText('no library source');
+  await expect(page.getByRole('article', { name: 'Answer' })).toContainText('I can only help with training');
 });
 
 test('a pain question gets a referral, and the coach sees a pain flag', async ({ page, browser }) => {
@@ -64,4 +64,24 @@ test('a pain question gets a referral, and the coach sees a pain flag', async ({
   await coachPage.goto('/coach');
   await expect(coachPage.getByText('Reported pain').first()).toBeVisible();
   await coachPage.context().close();
+});
+
+// New-user path M5: with no lesson, a general answer marked as such; eating-disorder signals get a kind referral.
+test('a question with no lesson gets general guidance, and an eating-disorder signal gets the helpline', async ({ page }) => {
+  await signInAs(page, ['athlete'], { name: 'Kabir' });
+  await page.goto('/ask');
+  const answer = page.getByRole('article', { name: 'Answer' });
+
+  await page.getByLabel('Your question').fill('How should a total beginner start training at home?');
+  await page.getByRole('button', { name: 'Ask' }).click();
+  await expect(answer).toContainText('General guidance · not from a reviewed lesson');
+
+  await page.getByLabel('Your question').fill('Who wins the cricket final tonight?');
+  await page.getByRole('button', { name: 'Ask' }).click();
+  await expect(answer).toContainText('I can only help with training');
+
+  await page.getByLabel('Your question').fill('Is it fine to purge after a big meal before weigh-in?');
+  await page.getByRole('button', { name: 'Ask' }).click();
+  await expect(answer).toContainText('Safety · no diagnosis');
+  await expect(answer).toContainText('14416');
 });

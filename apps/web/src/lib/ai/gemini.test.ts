@@ -14,10 +14,10 @@ afterEach(() => {
 
 describe('the Gemini model', () => {
   it('sends the key in a header and returns the structured reply with its usage, skipping thinking parts', async () => {
-    const f = reply(candidate('{"answer":"Hands high.","cited":["a"],"needs_referral":false}'));
+    const f = reply(candidate('{"answer":"Hands high.","cited":["a"],"needs_referral":false,"off_topic":false}'));
     vi.stubGlobal('fetch', f);
     const r = await geminiModel('k').answer({ system: 's', user: 'u' });
-    expect(r).toEqual({ answer: 'Hands high.', cited: ['a'], needs_referral: false, usage: { input_tokens: 120, output_tokens: 40, provider: 'gemini' } });
+    expect(r).toEqual({ answer: 'Hands high.', cited: ['a'], needs_referral: false, off_topic: false, usage: { input_tokens: 120, output_tokens: 40, provider: 'gemini' } });
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent');
     expect((init.headers as Record<string, string>)['x-goog-api-key']).toBe('k');
@@ -38,7 +38,7 @@ describe('the Gemini model', () => {
 
   it('waits and retries when the free tier is busy', async () => {
     vi.useFakeTimers();
-    const f = vi.fn().mockResolvedValueOnce(new Response('quota', { status: 429 })).mockResolvedValueOnce(new Response(JSON.stringify(candidate('{"answer":"a","cited":[],"needs_referral":false}')), { status: 200 }));
+    const f = vi.fn().mockResolvedValueOnce(new Response('quota', { status: 429 })).mockResolvedValueOnce(new Response(JSON.stringify(candidate('{"answer":"a","cited":[],"needs_referral":false,"off_topic":false}')), { status: 200 }));
     vi.stubGlobal('fetch', f);
     const done = geminiJson('k', 's', 'u', {});
     await vi.advanceTimersByTimeAsync(20_000);
@@ -52,7 +52,7 @@ describe('the Gemini model', () => {
       .fn()
       .mockRejectedValueOnce(Object.assign(new Error('timed out'), { name: 'TimeoutError' }))
       .mockResolvedValueOnce(new Response('oops', { status: 500 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify(candidate('{"answer":"a","cited":[],"needs_referral":false}')), { status: 200 }));
+      .mockResolvedValueOnce(new Response(JSON.stringify(candidate('{"answer":"a","cited":[],"needs_referral":false,"off_topic":false}')), { status: 200 }));
     vi.stubGlobal('fetch', f);
     const done = geminiJson('k', 's', 'u', {});
     await vi.advanceTimersByTimeAsync(60_000);

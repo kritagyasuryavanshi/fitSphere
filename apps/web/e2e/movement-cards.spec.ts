@@ -61,7 +61,7 @@ test('a reviewer approves a movement card with 3 checks, and the lesson shows it
   await page.context().clearCookies();
   await page.goto(`/learn/boxing/${c.slug}`);
   await expect(page.getByRole('heading', { level: 1, name: 'Catch block' })).toBeVisible();
-  await expect(page.getByText('Reviewed by FitSphere')).toBeVisible();
+  await expect(page.getByText('Reviewed by FitSphere', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Reviewed by Rohan')).toBeVisible();
   await expect(page.getByRole('heading', { level: 3, name: 'Reaching for the punch' })).toBeVisible();
   await expect(page.getByText('Catch, then counter.')).toBeVisible();
