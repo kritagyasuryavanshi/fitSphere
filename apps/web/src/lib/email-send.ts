@@ -55,7 +55,10 @@ export async function queueSessionReminders() {
   const db = createDbClient(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', process.env.SUPABASE_SECRET_KEY);
   const { data, error } = await db.rpc('queue_session_reminders');
   if (error) throw error;
-  return data;
+  // Starter plan reminders on plan days 2 and 4 (new-user path M6), in the same daily job.
+  const nudged = await db.rpc('queue_starter_nudges');
+  if (nudged.error) throw nudged.error;
+  return data + nudged.data;
 }
 
 /** Ends paid coaching that ran out, and lapses renewals the provider went silent on (sweep_engagements). */

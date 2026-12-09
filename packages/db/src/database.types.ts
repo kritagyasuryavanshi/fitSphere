@@ -1915,6 +1915,9 @@ isOneToOne: false
 "queue_session_reminders":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"queue_starter_nudges":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "record_consent":
 { Args: { "answer": boolean,"notice": string,"uid": string,"what": Database["public"]['Enums']["consent_purpose"] }; Returns: undefined
                            },

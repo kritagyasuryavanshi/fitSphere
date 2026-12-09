@@ -11,6 +11,10 @@ export function StartForm({ program, label = 'Start free' }: { program: string; 
   return (
     <form action={action} className="flex flex-col items-start gap-3">
       <input type="hidden" name="program" value={program} />
+      <label className="flex items-center gap-2 text-[15px]">
+        <input type="checkbox" name="remind" className="size-5 accent-ink" />
+        Email me a reminder before my sessions
+      </label>
       <Button type="submit" variant="volt" disabled={!hydrated || pending}>
         {label}
       </Button>

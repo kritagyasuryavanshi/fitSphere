@@ -28,6 +28,11 @@ export async function startPlan(_prev: StartState, formData: FormData): Promise<
     if (!known) console.error('start_starter failed', error.code, error.message);
     return { error: known ? messages[known] : 'We could not start this plan. Try again.' };
   }
+  // The opt-in box: reminder emails, off unless ticked (new-user path M6). A failure here must not stop the start.
+  if (formData.get('remind') === 'on') {
+    const pref = await supabase.rpc('set_email_pref', { kind: 'session_reminder', enabled: true });
+    if (pref.error) console.error('set_email_pref failed', pref.error.code, pref.error.message);
+  }
   // Week 1, day 1 is today, so Today shows the first session.
   revalidatePath('/today');
   redirect('/today');

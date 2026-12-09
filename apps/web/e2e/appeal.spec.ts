@@ -1,0 +1,52 @@
+import { expect, test } from '@playwright/test';
+import { admin, createUser, signInWithEmail } from './helpers';
+
+// New-user path M6 (docs/plans/new-user-path.md, section 7): the weekly goal ring, reminders, the session summary and
+// the "Ask about this lesson" chips.
+test('a new boxer opts into reminders, finishes day 1, and sees what they learned and the weekly ring move', async ({ page }) => {
+  const { id, email } = await createUser(['athlete']);
+  expect((await admin().from('athlete_prefs').insert({ user_id: id, category_id: 'boxing' })).error).toBeNull();
+  await signInWithEmail(page, email);
+
+  await page.goto('/today');
+  const offer = page.getByRole('region', { name: 'Boxing Basics' });
+  await offer.getByLabel('Email me a reminder before my sessions').check();
+  await offer.getByRole('button', { name: 'Start your first session' }).click();
+  await expect(page.getByText('0 of 3 sessions this week')).toBeVisible();
+
+  // Log all 4 drills of week 1, day 1.
+  await page.getByRole('link', { name: 'Start session: Stance and guard' }).click();
+  const log = page.getByRole('region', { name: 'Log it' });
+  for (let i = 0; i < 4; i++) {
+    await log.getByLabel('Technique 4 of 5').check({ force: true });
+    await log.getByLabel('Effort 5 of 10').check({ force: true });
+    await log.getByRole('button', { name: /Save and (next drill|finish)/ }).click();
+    if (i < 3) await expect(page.getByText(`Drill ${i + 2} of 4`)).toBeVisible();
+  }
+  await expect(page.getByRole('heading', { name: 'Session done.' })).toBeVisible();
+  const learned = page.getByRole('region', { name: 'What you learned' });
+  await expect(learned).toContainText('Stance:');
+  await expect(learned).toContainText('Boxing warm-up:');
+  await expect(page.getByText(/^Next session: \w+day/)).toBeVisible();
+
+  await page.goto('/today');
+  await expect(page.getByText('1 of 3 sessions this week')).toBeVisible();
+  await page.goto('/account/notifications');
+  await expect(page.getByLabel('A reminder on days I have a session')).toBeChecked();
+});
+
+test('a lesson offers questions for the AI guide, and the guide opens with one filled in', async ({ page }) => {
+  const { email } = await createUser(['athlete']);
+  await signInWithEmail(page, email);
+  await page.goto('/learn/boxing/jab');
+  await expect(page.getByRole('heading', { name: 'Ask about this lesson' })).toBeVisible();
+  await page.getByRole('link', { name: 'How do I make the jab harder?' }).click();
+  await expect(page.getByLabel('Your question')).toHaveValue('How do I make the jab harder?');
+});
+
+test('the plan preview tells a visitor how to get an invite, and the landing page hooks the form check', async ({ page }) => {
+  await page.goto('/start/boxing-basics');
+  await expect(page.getByText(/No invite yet\? Ask the friend or coach/)).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Check your jab now. The video stays on your phone.' })).toHaveAttribute('href', '/form-check');
+});
