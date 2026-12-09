@@ -42,3 +42,8 @@ Follows [[session-26]]. Touched: [[overnight]], [[decision-new-user-path]], [[de
 - Below 1280 px, "For coaches" leaves the header, because the header wrapped at 1024 px even before this work.
 - Lesson: a PR that needs another PR's data fails e2e until it merges main. Merge the data PR first, then update the branch.
 - Kept: "Reviewed by FitSphere" on each tile (decision D1). The owner can ask to change it.
+
+## Later: Learn catalogue and exercise links (PR #132, merged and live)
+- The Learn hub was a copy of the home page: the same sport cards and "start here" tiles. It is now the catalogue: every lesson of each sport, grouped by topic, with jump links, then Exercise reference and Nutrition and diet.
+- 22 reference exercises link to their full lesson through the map in `lib/exercises.ts`. Their pages say "FitSphere has a full lesson", and their list tiles say "Full lesson". One-Arm Kettlebell Swings has no steps in the dataset, so it is hidden and not linked.
+- Merging needs the owner's "merge" in chat. The auto-mode classifier blocks `gh pr merge` without it, even with the merge rule.
