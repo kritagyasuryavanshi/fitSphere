@@ -1,15 +1,16 @@
 import { Tag } from '@fitsphere/ui';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { type Movement, movements } from '@/lib/form-check';
+import { movementsFor } from '@/lib/form-check';
+import { getViewer } from '@/lib/viewer';
 import { Checker } from './checker';
 
 export const metadata: Metadata = { title: 'Form check · FitSphere', description: 'Film a set and get instant feedback on your form. Your video stays on your phone.' };
 
 async function WithMovement({ searchParams }: PageProps<'/form-check'>) {
-  const m = (await searchParams).m;
-  const initial = movements.find((x) => x.id === m)?.id as Movement | undefined;
-  return <Checker initial={initial} />;
+  const [{ m }, viewer] = await Promise.all([searchParams, getViewer()]);
+  const list = movementsFor(!!viewer?.roles.includes('admin'));
+  return <Checker initial={list.find((x) => x.id === m)?.id} list={list} />;
 }
 
 export default function FormCheckPage(props: PageProps<'/form-check'>) {

@@ -3,7 +3,7 @@
 import { Tag } from '@fitsphere/ui';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/layout/icons';
-import { analyse, type Finding, type Frame, type Movement, movements, type Point, type Report } from '@/lib/form-check';
+import { analyse, type Finding, type Frame, type Movement, type MovementInfo, type Point, type Report } from '@/lib/form-check';
 
 // shortcut: the WASM runtime and the model load from public CDNs (pinned versions); self-host them if a CDN is blocked.
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm';
@@ -73,7 +73,8 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   );
 }
 
-export function Checker({ initial }: { initial?: Movement }) {
+/** list: the movements this person may pick (movementsFor), so admins also get the ones waiting for calibration. */
+export function Checker({ initial, list }: { initial?: Movement; list: MovementInfo[] }) {
   const [movement, setMovement] = useState<Movement>(initial ?? 'squat');
   const [src, setSrc] = useState<string | null>(null);
   const [fileName, setFileName] = useState('');
@@ -143,14 +144,15 @@ export function Checker({ initial }: { initial?: Movement }) {
 
   const busy = state.step === 'loading' || state.step === 'reading';
   const percent = state.step === 'reading' ? state.done : state.step === 'loading' ? 0 : null;
-  const name = movements.find((m) => m.id === movement)!.name;
+  const info = list.find((m) => m.id === movement)!;
+  const name = info.name;
 
   return (
     <div className="flex flex-col gap-12">
       <Step n={1} title="Pick the movement">
         <fieldset className="m-0 flex flex-wrap gap-2 border-0 p-0" disabled={busy}>
           <legend className="sr-only">Movement</legend>
-          {movements.map((m) => (
+          {list.map((m) => (
             <label
               key={m.id}
               className={`inline-flex min-h-12 cursor-pointer items-center rounded-pill px-6 text-[16px] font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-disabled:cursor-not-allowed ${m.id === movement ? 'bg-ink text-paper' : 'border border-line-strong hover:border-ink'}`}
@@ -167,6 +169,7 @@ export function Checker({ initial }: { initial?: Movement }) {
                 className="sr-only"
               />
               {m.name}
+              {m.calibrated ? null : <span className="ml-2 text-[12px] font-normal opacity-70">Not calibrated</span>}
             </label>
           ))}
         </fieldset>
@@ -174,7 +177,7 @@ export function Checker({ initial }: { initial?: Movement }) {
 
       <Step n={2} title="Add your video">
         <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="How to film">
-          {['Side on to the camera', '2 to 3 metres away', 'Whole body in frame', '2 to 5 reps'].map((tip) => (
+          {[info.camera === 'front' ? 'Facing the camera' : 'Side on to the camera', '2 to 3 metres away', 'Whole body in frame', '2 to 5 reps'].map((tip) => (
             <li key={tip}>
               <Tag>{tip}</Tag>
             </li>

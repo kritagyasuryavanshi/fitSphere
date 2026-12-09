@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { exercises } from './exercises';
-import { analyse, angle, type Frame, movementFor, type Point } from './form-check';
+import { analyse, angle, type Frame, movementFor, movementsFor, type Point } from './form-check';
 
 // MediaPipe pose indices: 0 nose, 11/12 shoulders, 13/14 elbows, 15/16 wrists, 23/24 hips, 25/26 knees, 27/28 ankles.
 type XY = [number, number];
@@ -269,5 +269,99 @@ describe('movementFor', () => {
 
   it('links the jab lesson card to the jab check', () => {
     expect(movementFor('jab')).toBe('jab');
+  });
+});
+
+describe('calibration gate', () => {
+  it('shows athletes only calibrated movements, and admins all of them', () => {
+    expect(movementsFor(false).every((m) => m.calibrated)).toBe(true);
+    expect(movementsFor(false).map((m) => m.id)).not.toContain('romanian-deadlift');
+    expect(movementsFor(true).map((m) => m.id)).toContain('romanian-deadlift');
+  });
+
+  it('links no exercise page to a movement that is not calibrated', () => {
+    expect(movementFor('romanian-deadlift')).toBeUndefined();
+  });
+});
+
+describe('romanian deadlift', () => {
+  const stand = pose({ S: [0.5, 0.2], H: [0.5, 0.5], K: [0.5, 0.7], A: [0.5, 0.9] });
+  const hinge = pose({ S: [0.28, 0.48], H: [0.6, 0.5], K: [0.54, 0.7], A: [0.5, 0.9] });
+  const short = pose({ S: [0.36, 0.3], H: [0.56, 0.5], K: [0.52, 0.7], A: [0.5, 0.9] });
+  const squat = pose({ S: [0.32, 0.5], H: [0.62, 0.6], K: [0.42, 0.68], A: [0.5, 0.9] });
+  const soft = pose({ S: [0.44, 0.23], H: [0.52, 0.5], K: [0.5, 0.7], A: [0.5, 0.9] });
+
+  it('passes a deep hinge with soft knees and a full lockout', () => {
+    const r = analyse('romanian-deadlift', clip([stand, hinge, stand, hinge, stand]));
+    expect('error' in r ? r.error : r.reps).toBe(2);
+    for (const w of ['depth:', 'knees:', 'lockout:']) expect(ok(r, w), w).toBe(true);
+  });
+
+  it('flags a short hinge', () => {
+    const r = analyse('romanian-deadlift', clip([stand, short, stand]));
+    expect(ok(r, 'depth:')).toBe(false);
+    expect(ok(r, 'knees:')).toBe(true);
+  });
+
+  it('flags squatting the weight down', () => {
+    expect(ok(analyse('romanian-deadlift', clip([stand, squat, stand])), 'knees:')).toBe(false);
+  });
+
+  it('flags standing up short of straight', () => {
+    const r = analyse('romanian-deadlift', clip([stand, hinge, soft, hinge, soft]));
+    expect(ok(r, 'lockout:')).toBe(false);
+  });
+});
+
+describe('glute bridge', () => {
+  // Lying side on: shoulders on the floor at the left, feet at the right.
+  const floor = pose({ S: [0.2, 0.8], H: [0.5, 0.8], K: [0.65, 0.62], A: [0.75, 0.8] });
+  const top = pose({ S: [0.2, 0.8], H: [0.5, 0.68], K: [0.65, 0.62], A: [0.75, 0.8] });
+  const low = pose({ S: [0.2, 0.8], H: [0.5, 0.725], K: [0.65, 0.62], A: [0.75, 0.8] });
+  const arched = pose({ S: [0.2, 0.8], H: [0.5, 0.63], K: [0.65, 0.62], A: [0.75, 0.8] });
+
+  it('passes hips driven up into one straight line', () => {
+    const r = analyse('glute-bridge', clip([floor, top, floor, top, floor]));
+    expect('error' in r ? r.error : r.reps).toBe(2);
+    expect(ok(r, 'lockout:')).toBe(true);
+    expect(ok(r, 'lower back:')).toBe(true);
+  });
+
+  it('flags hips that stop short of the line', () => {
+    expect(ok(analyse('glute-bridge', clip([floor, low, floor])), 'lockout:')).toBe(false);
+  });
+
+  it('flags arching past the line', () => {
+    const r = analyse('glute-bridge', clip([floor, arched, floor]));
+    expect(ok(r, 'lower back:')).toBe(false);
+    expect(ok(r, 'lockout:')).toBe(true);
+  });
+});
+
+describe('kettlebell swing', () => {
+  const hinge = pose({ S: [0.3, 0.48], E: [0.42, 0.6], W: [0.52, 0.7], H: [0.6, 0.5], K: [0.54, 0.7], A: [0.5, 0.9] });
+  const chest = pose({ S: [0.5, 0.2], E: [0.38, 0.24], W: [0.26, 0.26], H: [0.5, 0.5], K: [0.5, 0.7], A: [0.5, 0.9] });
+  const overhead = pose({ S: [0.5, 0.2], E: [0.48, 0.08], W: [0.46, -0.04], H: [0.5, 0.5], K: [0.5, 0.7], A: [0.5, 0.9] });
+  const low = pose({ S: [0.5, 0.2], E: [0.44, 0.34], W: [0.38, 0.46], H: [0.5, 0.5], K: [0.5, 0.7], A: [0.5, 0.9] });
+  const squat = pose({ S: [0.34, 0.52], E: [0.46, 0.62], W: [0.54, 0.7], H: [0.62, 0.62], K: [0.42, 0.68], A: [0.5, 0.9] });
+  const soft = pose({ S: [0.43, 0.24], E: [0.33, 0.28], W: [0.22, 0.3], H: [0.52, 0.5], K: [0.5, 0.7], A: [0.5, 0.9] });
+
+  it('passes a hip hinge that snaps to straight with the bell at chest height', () => {
+    const r = analyse('kettlebell-swing', clip([chest, hinge, chest, hinge, chest]));
+    expect('error' in r ? r.error : r.reps).toBe(2);
+    for (const w of ['hinge:', 'hips:', 'bell:']) expect(ok(r, w), w).toBe(true);
+  });
+
+  it('flags squatting the swing', () => {
+    expect(ok(analyse('kettlebell-swing', clip([chest, squat, chest])), 'hinge:')).toBe(false);
+  });
+
+  it('flags hips that do not finish', () => {
+    expect(ok(analyse('kettlebell-swing', clip([chest, hinge, soft, hinge, soft])), 'hips:')).toBe(false);
+  });
+
+  it('flags the bell going overhead, and the bell staying low', () => {
+    expect(ok(analyse('kettlebell-swing', clip([chest, hinge, overhead, hinge, chest])), 'bell:')).toBe(false);
+    expect(ok(analyse('kettlebell-swing', clip([chest, hinge, low, hinge, low])), 'bell:')).toBe(false);
   });
 });
