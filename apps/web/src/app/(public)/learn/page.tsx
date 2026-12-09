@@ -71,6 +71,13 @@ export default function LearnPage() {
       <Suspense fallback={<div className="min-h-[240px]" />}>
         <Paths />
       </Suspense>
+      <Link href="/nutrition" className="flex flex-col gap-2 bg-mist p-6 md:flex-row md:items-center md:justify-between md:p-8">
+        <span className="flex flex-col gap-1">
+          <span className="font-display text-[32px] uppercase leading-none">Nutrition</span>
+          <span className="text-[16px] text-ink-soft">Guides to eating and drinking for training, with protein and water calculators.</span>
+        </span>
+        <span className="text-[15px] font-semibold">Open nutrition</span>
+      </Link>
     </main>
   );
 }
