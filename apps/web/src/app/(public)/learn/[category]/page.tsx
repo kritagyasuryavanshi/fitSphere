@@ -159,7 +159,7 @@ async function Library({ params, searchParams }: PageProps<'/learn/[category]'>)
             </ul>
           ) : null}
           {shown.length ? (
-            <div className="grid grid-cols-2 gap-x-2 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
+            <div className="grid grid-cols-2 gap-x-2 gap-y-8 lg:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
               {shown.map((item) => (
                 <Tile key={item.slug} category={category} item={item} />
               ))}
