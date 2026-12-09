@@ -46,6 +46,7 @@ export function PeopleTable({ people }: { people: Person[] }) {
                       <input type="hidden" name="person" value={person.id} />
                       <input type="hidden" name={`before:${person.id}`} value={person.roles.join(',')} />
                       <input type="hidden" name={`name:${person.id}`} value={person.name || person.email} />
+                      <input type="hidden" name={`email:${person.id}`} value={person.email} />
                     </>
                   )}
                   <fieldset className="m-0 flex flex-wrap gap-x-4 border-0 p-0" disabled={person.self}>

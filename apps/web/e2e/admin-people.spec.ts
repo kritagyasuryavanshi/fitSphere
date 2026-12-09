@@ -28,6 +28,9 @@ test('an admin finds a person, makes them a coach, and the change is audited', a
   expect(audit?.at(-1)).toEqual({ action: 'role_granted', details: { role: 'coach' } });
   // After the save the box shows what the database holds.
   await expect(row.getByLabel('Coach')).toBeChecked();
+  // A role from an admin is an invite too, so the new coach gets past the beta gate.
+  const { data: invite } = await admin().from('beta_invites').select('email').eq('email', target.email.toLowerCase());
+  expect(invite).toHaveLength(1);
 });
 
 test('saving from the full list, which holds the own row of the admin, shows no false error', async ({ page }) => {

@@ -47,10 +47,13 @@ export function sessionsOn<S extends PlanSession>(plans: Plan<S>[], date: string
   });
 }
 
-/** The weekly goal ring: days with a finished session in the calendar week of `today`, against a goal (new-user path M6). */
-export function weekProgress(finishedDates: string[], today: string, goal = 3): { done: number; goal: number } {
+/**
+ * The weekly goal ring: days with a finished session in the calendar week of `today`, against a goal of 3
+ * (new-user path M6). A plan with fewer session days this week (`plannedDays`) lowers the goal to match it.
+ */
+export function weekProgress(finishedDates: string[], today: string, plannedDays?: number): { done: number; goal: number } {
   const week = new Set(calendarWeek(today).map((d) => d.date));
-  return { done: new Set(finishedDates.filter((d) => week.has(d))).size, goal };
+  return { done: new Set(finishedDates.filter((d) => week.has(d))).size, goal: plannedDays ? Math.min(3, plannedDays) : 3 };
 }
 
 /** The first date after `from` with a session in any plan, or null when every plan has ended. */

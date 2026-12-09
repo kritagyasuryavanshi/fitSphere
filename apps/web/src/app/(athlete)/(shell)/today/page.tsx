@@ -305,6 +305,7 @@ async function Today() {
   const goal = weekProgress(
     weekLogs.data.map((l) => l.on_date),
     today,
+    week.filter((d) => d.sessions.length).length,
   );
 
   return (

@@ -12,6 +12,13 @@ describe('weekProgress (new-user path M6, the weekly goal ring)', () => {
   it('starts each week at zero', () => {
     expect(weekProgress(['2026-12-13'], '2026-12-14')).toEqual({ done: 0, goal: 3 });
   });
+  it('asks no more than the days that have a session this week', () => {
+    expect(weekProgress([], '2026-12-10', 1)).toEqual({ done: 0, goal: 1 });
+    expect(weekProgress([], '2026-12-10', 5)).toEqual({ done: 0, goal: 3 });
+  });
+  it('keeps the goal of 3 in a week with nothing planned', () => {
+    expect(weekProgress([], '2026-12-10', 0)).toEqual({ done: 0, goal: 3 });
+  });
 });
 
 describe('nextSessionDate', () => {
