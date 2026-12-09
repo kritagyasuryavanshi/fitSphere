@@ -24,7 +24,8 @@ export type Report = { reps: number; good: number; joint: string; phaseNames: [s
  * calibrated: the check got at least 5 of 6 real clips right (D4 in docs/memory/decision-movement-cards.md). Athletes see only
  * calibrated movements; admins see all, to film the clips. camera: how to film it.
  */
-export type MovementInfo = { id: Movement; name: string; slugs: string[]; camera: 'side' | 'front'; calibrated: boolean; hold?: true };
+/** film: the faulty clips to act out for calibration, one per fault the check names. */
+export type MovementInfo = { id: Movement; name: string; slugs: string[]; camera: 'side' | 'front'; calibrated: boolean; hold?: true; film?: string[] };
 
 // Every movement is filmed side on: it shows depth, lockout and body line, and a jab crosses the picture.
 export const movements: MovementInfo[] = [
@@ -36,16 +37,16 @@ export const movements: MovementInfo[] = [
   // A jab straight at the camera foreshortens and would look short; side on, it crosses the picture.
   // The jab lesson card (/learn/boxing/jab) links here too.
   { id: 'jab', name: 'Jab', slugs: ['jab'], camera: 'side', calibrated: true },
-  { id: 'romanian-deadlift', name: 'Romanian deadlift', slugs: ['romanian-deadlift', 'stiff-legged-dumbbell-deadlift'], camera: 'side', calibrated: false },
-  { id: 'glute-bridge', name: 'Glute bridge', slugs: ['glute-bridge', 'butt-lift-bridge', 'barbell-glute-bridge'], camera: 'side', calibrated: false },
-  { id: 'kettlebell-swing', name: 'Kettlebell swing', slugs: ['kettlebell-swing', 'one-arm-kettlebell-swings'], camera: 'side', calibrated: false },
-  { id: 'cross', name: 'Cross', slugs: ['cross'], camera: 'side', calibrated: false },
+  { id: 'romanian-deadlift', name: 'Romanian deadlift', slugs: ['romanian-deadlift', 'stiff-legged-dumbbell-deadlift'], camera: 'side', calibrated: false, film: ['Stop the hinge well above the knees', 'Bend the knees into a squat at the bottom', 'Stand up with the hips still bent'] },
+  { id: 'glute-bridge', name: 'Glute bridge', slugs: ['glute-bridge', 'butt-lift-bridge', 'barbell-glute-bridge'], camera: 'side', calibrated: false, film: ['Stop the hips below the line from knees to shoulders', 'Arch the lower back past the line at the top', 'Mix: one short rep, two good'] },
+  { id: 'kettlebell-swing', name: 'Kettlebell swing', slugs: ['kettlebell-swing', 'one-arm-kettlebell-swings'], camera: 'side', calibrated: false, film: ['Squat the bell down instead of hinging', 'Stop the hips short of straight at the top', 'Swing the bell above your head'] },
+  { id: 'cross', name: 'Cross', slugs: ['cross'], camera: 'side', calibrated: false, film: ['Stop the punch short of full length', 'Drop the lead hand as you throw', 'Lunge the head past the front knee'] },
   // A hook travels across the body, towards the camera in a side view: film it from the front.
-  { id: 'lead-hook', name: 'Lead hook', slugs: ['lead-hook'], camera: 'front', calibrated: false },
-  { id: 'dumbbell-row', name: 'Dumbbell row', slugs: ['dumbbell-row', 'one-arm-dumbbell-row', 'bent-over-two-dumbbell-row'], camera: 'side', calibrated: false },
-  { id: 'plank', name: 'Plank', slugs: ['plank', 'plank-variations'], camera: 'side', calibrated: false, hold: true },
-  { id: 'stance-guard', name: 'Stance and guard', slugs: ['stance', 'guard'], camera: 'front', calibrated: false, hold: true },
-  { id: 'bicep-curl', name: 'Bicep curl', slugs: ['dumbbell-curl', 'dumbbell-bicep-curl', 'dumbbell-alternate-bicep-curl', 'barbell-curl'], camera: 'side', calibrated: false },
+  { id: 'lead-hook', name: 'Lead hook', slugs: ['lead-hook'], camera: 'front', calibrated: false, film: ['Keep the elbow low, like a shovel hook', 'Swing the arm out nearly straight', 'Drop the rear hand as you hook'] },
+  { id: 'dumbbell-row', name: 'Dumbbell row', slugs: ['dumbbell-row', 'one-arm-dumbbell-row', 'bent-over-two-dumbbell-row'], camera: 'side', calibrated: false, film: ['Stop the elbow below your back', 'Jerk the back up to move the weight', 'Mix: one short pull, two good'] },
+  { id: 'plank', name: 'Plank', slugs: ['plank', 'plank-variations'], camera: 'side', calibrated: false, hold: true, film: ['Let the hips sag for 10 seconds', 'Pike the hips up for 10 seconds', 'Mix: 10 seconds straight, then sag'] },
+  { id: 'stance-guard', name: 'Stance and guard', slugs: ['stance', 'guard'], camera: 'front', calibrated: false, hold: true, film: ['Drop one hand to the chest', 'Flare both elbows out', 'Stand with the feet together'] },
+  { id: 'bicep-curl', name: 'Bicep curl', slugs: ['dumbbell-curl', 'dumbbell-bicep-curl', 'dumbbell-alternate-bicep-curl', 'barbell-curl'], camera: 'side', calibrated: false, film: ['Stop halfway up', 'Let the elbow drift forward', 'Swing the body to lift the weight'] },
 ];
 
 /** The movements a person may pick: admins see the ones still waiting for calibration too. */
