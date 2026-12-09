@@ -87,13 +87,16 @@ const menuLink = (
   </Link>
 );
 
+const isAthlete = (viewer: Viewer | null) => !!viewer?.roles.includes('athlete');
+
 async function PublicRight() {
   const viewer = await getViewer();
   if (viewer)
     return (
       <>
         <Avatar viewer={viewer} label={`${viewer.name || 'You'}, your account`} />
-        {menuLink}
+        {/* A signed-in athlete has the bottom tabs, so only others need the visitor menu. */}
+        {isAthlete(viewer) ? null : menuLink}
       </>
     );
   return (
@@ -107,13 +110,36 @@ async function PublicRight() {
   );
 }
 
-/** Visitors: Learn, Exercises, Form check, Programs, Coaches and For coaches; Join free; a menu on phones. */
+// A signed-in athlete keeps the athlete links on public pages (Learn, Exercises, Nutrition), so Today is one tap away.
+async function PublicLinks() {
+  const viewer = await getViewer();
+  return <HeaderLinks items={isAthlete(viewer) ? linksFor(aiModel() !== null) : publicLinks} wide />;
+}
+
+async function AthleteTabs() {
+  return isAthlete(await getViewer()) ? <BottomTabs items={linksFor(aiModel() !== null)} label="App" /> : null;
+}
+
+/** The athlete's phone tab bar on public pages; nothing for visitors. Goes last in the layout, as the bar is sticky. */
+export function PublicTabs() {
+  return (
+    <Suspense fallback={null}>
+      <AthleteTabs />
+    </Suspense>
+  );
+}
+
+/** Visitors: Learn, Exercises, Form check, Programs, Coaches and For coaches; Join free; a menu on phones. Athletes: their own links. */
 export function PublicHeader() {
   return (
     <Frame
       label="Main"
       logo={<Logo />}
-      links={<HeaderLinks items={publicLinks} wide />}
+      links={
+        <Suspense fallback={<HeaderLinks items={publicLinks} wide />}>
+          <PublicLinks />
+        </Suspense>
+      }
       right={
         <>
           <SearchLink />

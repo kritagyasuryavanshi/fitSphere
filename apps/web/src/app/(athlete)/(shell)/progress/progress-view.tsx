@@ -113,7 +113,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
 
       {!mine.length && !history.data!.length ? (
         <p className="m-0 bg-mist p-6 text-[16px] text-ink-soft">
-          {gym ? 'No gym program yet.' : 'No boxing or S&C program yet.'} Join your coach&rsquo;s program from their invite link, and your progress shows here as you log.
+          {gym ? 'No gym program yet.' : 'No boxing or S&C program yet.'} Start a <Link href="/start" className="underline underline-offset-4">free plan</Link> or join your coach&rsquo;s program, and your progress shows here as you log.
         </p>
       ) : null}
 

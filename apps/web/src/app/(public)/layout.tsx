@@ -1,4 +1,4 @@
-import { PublicHeader } from '@/components/layout/headers';
+import { PublicHeader, PublicTabs } from '@/components/layout/headers';
 import { PublicFooter } from '@/components/layout/public-footer';
 
 export default function PublicLayout({ children }: LayoutProps<'/'>) {
@@ -7,6 +7,7 @@ export default function PublicLayout({ children }: LayoutProps<'/'>) {
       <PublicHeader />
       <div className="flex-1">{children}</div>
       <PublicFooter />
+      <PublicTabs />
     </>
   );
 }

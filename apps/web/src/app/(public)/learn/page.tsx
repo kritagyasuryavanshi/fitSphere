@@ -66,7 +66,7 @@ export default function LearnPage() {
     <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-20 pt-8 md:px-10">
       <div className="flex flex-col gap-3">
         <h1 className="m-0 font-display text-[clamp(56px,9vw,140px)] font-normal uppercase leading-[0.85]">Learn</h1>
-        <p className="m-0 max-w-[60ch] text-[18px] leading-[1.5] text-ink-soft">Pick a path. Every lesson has steps, common mistakes and safety notes, and a second coach checks it before it goes live.</p>
+        <p className="m-0 max-w-[60ch] text-[18px] leading-[1.5] text-ink-soft">Pick a path. Every lesson has steps, common mistakes and safety notes, and each one is reviewed before it goes live.</p>
       </div>
       <Suspense fallback={<div className="min-h-[240px]" />}>
         <Paths />
