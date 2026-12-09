@@ -210,6 +210,10 @@ export default function Home({ searchParams }: PageProps<'/'>) {
               Explore lessons
             </Link>
           </div>
+          {/* New-user path M6: the form check is the hook for someone who knows nothing yet. */}
+          <Link href="/form-check" className="self-start text-[16px] font-semibold text-paper underline underline-offset-4 hover:text-volt">
+            Check your jab now. The video stays on your phone.
+          </Link>
         </div>
       </section>
 

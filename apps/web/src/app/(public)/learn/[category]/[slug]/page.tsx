@@ -174,6 +174,18 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
         <Block title="Safety">
           <p className="m-0 text-[16px] leading-[1.5]">{item.safety}</p>
         </Block>
+        {/* New-user path M6: a way into the AI guide from the lesson. Signed-out visitors go through sign-in first. */}
+        <Block title="Ask about this lesson">
+          <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+            {[`How do I know I am doing ${item.title.toLowerCase()} right?`, `What should I practise before ${item.title.toLowerCase()}?`, `How do I make ${item.title.toLowerCase()} harder?`].map((q) => (
+              <li key={q}>
+                <Link href={`/ask?ask=${encodeURIComponent(q)}`} className="flex min-h-11 items-center rounded-full border border-line-strong px-4 text-[15px] hover:border-ink">
+                  {q}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Block>
         {repTable.length ? (
           <Block title="How to dose it for your goal">
             <div className="overflow-x-auto">

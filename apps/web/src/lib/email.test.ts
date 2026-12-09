@@ -62,6 +62,15 @@ describe('renderEmail', () => {
     expect(m!.text).toContain('https://fit-sphere-xi.vercel.app/account/feedback');
   });
 
+  it('writes the starter plan reminder for tomorrow, with the switch to turn it off (new-user path M6)', () => {
+    const m = renderEmail('starter_nudge', { what: 'Moving in stance', plan: 'Boxing Basics' }, 'https://x');
+    expect(m!.subject).toBe('Tomorrow: Moving in stance');
+    expect(m!.text).toContain('Boxing Basics');
+    expect(m!.text).toContain('https://x/today');
+    expect(m!.text).toContain('https://x/account/notifications');
+    expect(TEMPLATES).toContain('starter_nudge');
+  });
+
   it('falls back to "Your coach" without a name', () => {
     expect(renderEmail('coach_feedback', { excerpt: 'Hi' }, 'https://x')!.subject).toBe('Your coach sent you feedback');
   });

@@ -18,7 +18,8 @@ type Stored = { text?: string; citations?: { id: string; title: string; href: st
 // RLS shows each athlete only their own questions.
 async function Ask({ searchParams }: PageProps<'/ask'>) {
   await requireRole('athlete');
-  const { q, added } = await searchParams;
+  const { q, added, ask: asked } = await searchParams;
+  const prefill = typeof asked === 'string' ? asked.slice(0, 500) : '';
   const supabase = await supabaseServer();
   const [history, left, limit] = await Promise.all([
     supabase.from('ai_questions').select('id, question, kind, answer, created_at').eq('status', 'answered').order('created_at', { ascending: false }).limit(30),
@@ -115,7 +116,7 @@ async function Ask({ searchParams }: PageProps<'/ask'>) {
           </article>
         ) : null}
 
-        {on ? <AskForm key={chosen?.id ?? 'none'} left={left.data ?? 0} limit={limit.data ?? 10} /> : <p className="m-0 text-[15px] text-muted">The AI guide is not switched on yet.</p>}
+        {on ? <AskForm key={chosen?.id ?? 'none'} left={left.data ?? 0} limit={limit.data ?? 5} prefill={prefill} /> : <p className="m-0 text-[15px] text-muted">The AI guide is not switched on yet.</p>}
       </div>
     </div>
   );

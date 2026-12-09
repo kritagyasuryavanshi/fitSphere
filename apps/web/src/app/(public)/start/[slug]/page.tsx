@@ -20,7 +20,9 @@ async function Action({ program }: { program: string }) {
       <Link href="/sign-in" className={buttonClass({ variant: 'volt' })}>
         Sign in to start free
       </Link>
-      <p className="m-0 text-[14px] text-muted">FitSphere is for adults 18 and over.</p>
+      <p className="m-0 max-w-[56ch] text-[14px] text-muted">
+        FitSphere is invite only during the beta, for adults 18 and over. No invite yet? Ask the friend or coach who told you about FitSphere to invite you.
+      </p>
     </div>
   );
 }
