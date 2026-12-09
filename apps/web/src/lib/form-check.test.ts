@@ -365,6 +365,7 @@ describe('kettlebell swing', () => {
     expect(ok(analyse('kettlebell-swing', clip([chest, hinge, low, hinge, low])), 'bell:')).toBe(false);
   });
 });
+<<<<<<< HEAD
 
 describe('cross', () => {
   // Side view from the rear-hand side: the near (right) hand throws; the lead hand guards the chin.
@@ -514,3 +515,5 @@ describe('stance and guard (hold)', () => {
     expect(ok(analyse('stance-guard', hold(body({ la: [0.55, 0.9], ra: [0.45, 0.9] }), 10)), 'feet:')).toBe(false);
   });
 });
+=======
+>>>>>>> origin/main

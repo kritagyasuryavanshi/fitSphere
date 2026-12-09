@@ -177,7 +177,11 @@ export function Checker({ initial, list }: { initial?: Movement; list: MovementI
 
       <Step n={2} title="Add your video">
         <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="How to film">
+<<<<<<< HEAD
           {[info.camera === 'front' ? 'Facing the camera' : 'Side on to the camera', '2 to 3 metres away', 'Whole body in frame', info.hold ? 'Hold 10 to 30 seconds' : '2 to 5 reps'].map((tip) => (
+=======
+          {[info.camera === 'front' ? 'Facing the camera' : 'Side on to the camera', '2 to 3 metres away', 'Whole body in frame', '2 to 5 reps'].map((tip) => (
+>>>>>>> origin/main
             <li key={tip}>
               <Tag>{tip}</Tag>
             </li>
