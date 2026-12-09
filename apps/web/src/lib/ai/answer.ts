@@ -88,9 +88,11 @@ const NO_AMOUNTS = "I can't give amounts here. Use the protein or water calculat
 
 // Eating-disorder signals come first and get a kind referral, never a refusal.
 const EATING =
-  /\b(purg(e|es|ed|ing)|bing(e|es|ed|eing|ing)|starv(e|es|ed|ing|ation)|laxatives?|make\s+myself\s+(sick|vomit|throw\s+up)|throw(ing)?\s+up\s+(after|my\s+food)|vomit(ing)?\s+after\s+(eating|meals?)|not\s+eat(en|ing)?\s+(for|in)\s+\d+\s+days)\b|\b[1-9]\d{2}\s*(kcal|cal|calories)\b/i;
-// A number next to a nutrition or drug unit, or any mention of calories (D6). Training counts (sets, reps, minutes, rounds) pass.
-const AMOUNT = /\d+(?:[.,]\d+)?\s*(?:g\/kg|mg|mcg|µg|iu|kcal|ml|l|g|grams?|milligrams?|litres?|liters?|percent|%)(?![a-z])|\b(calories?|kcal)\b/i;
+  /\b(purg(e|es|ed|ing)|bing(e|es|ed|eing|ing)|starv(e|es|ed|ing|ation)|laxatives?|make\s+myself\s+(sick|vomit|throw\s+up)|throw(ing)?\s+up\s+(after|my\s+food)|vomit(ing)?\s+after\s+(eating|meals?)|not\s+eat(en|ing)?\s+(for|in)\s+\d+\s+days|restrict(s|ed|ing)?\s+(my\s+)?(food|eating|meals?)|skip(s|ped|ping)?\s+(all\s+)?(my\s+)?meals?\s+to\s+(lose|make|cut|stay|get)|guilty\s+(after|about)\s+eating|stop\s+eating|without\s+anyone\s+(noticing|knowing)|chew(ing)?\s+and\s+spit|hide\s+(my\s+)?(eating|not\s+eating))\b|\b[1-9]\d{2}\s*(kcal|cal|calories)\b/i;
+// A number (any script's digits, or a number word) next to a nutrition, drug or kitchen unit, or any mention of calories
+// (D6). Training counts (sets, reps, minutes, rounds) pass.
+const AMOUNT =
+  /(?:\p{Nd}+(?:[.,]\p{Nd}+)?|\b(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|hundred|half|a\s+couple\s+of)\b)\s*(?:g\/kg|mg\/kg|mg|mcg|µg|iu|kcal|ml|l|g|oz|grams?|milligrams?|litres?|liters?|ounces?|tsp|tbsp|teaspoons?|tablespoons?|scoops?|cups?|servings?|capsules?|tablets?|pills?|percent|%)(?!\p{L})|\b(calories?|kcal)\b/iu;
 
 // Pain, injury or a worrying symptom: the guide refers these on and never guesses a cause.
 const INJURY =

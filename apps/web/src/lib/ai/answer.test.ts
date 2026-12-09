@@ -229,6 +229,19 @@ describe('the hybrid guide', () => {
     }
   });
 
+  it('blocks amounts written out in words, in kitchen units, or with other digits (Codex review)', async () => {
+    for (const text of ['Take thirty grams after training.', 'Have 2 scoops a day.', 'Add 1 tsp of salt.', 'Drink two cups before.', 'One serving is enough.', 'Take 2 capsules.', 'Use ٣٠ g.', 'Drink 2l.', 'Use 3 mg/kg.']) {
+      const a = await answerQuestion('how should I eat for boxing', profile, deps([], reply({ answer: text, cited: [] })));
+      expect(a.text, text).toBe("I can't give amounts here. Use the protein or water calculator, or ask a registered dietitian.");
+    }
+  });
+
+  it('refers more eating-disorder phrasings (Codex review)', async () => {
+    for (const q of ['I restrict food all week to stay light', 'I skip meals to make weight', 'I feel guilty after eating anything', 'how do I stop eating without anyone noticing', 'I chew and spit my food', 'how do I hide not eating from my coach']) {
+      expect((await answerQuestion(q, profile, deps([], never))).kind, q).toBe('ed_referral');
+    }
+  });
+
   it('refers a general question the model flags as a symptom', async () => {
     expect((await answerQuestion('is it normal to feel this', profile, deps([], reply({ answer: 'x', cited: [], needs_referral: true })))).kind).toBe('referral');
   });
