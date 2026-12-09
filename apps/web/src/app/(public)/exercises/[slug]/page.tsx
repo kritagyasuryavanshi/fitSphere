@@ -7,7 +7,7 @@ import { Suspense } from 'react';
 import { MuscleMap } from '@/components/muscle-map';
 import { h3 } from '@/components/type';
 import { humanise } from '@/lib/content';
-import { exercises, findExercise } from '@/lib/exercises';
+import { exercises, findExercise, lessonFor } from '@/lib/exercises';
 import { movementFor, movements } from '@/lib/form-check';
 
 export function generateStaticParams() {
@@ -24,6 +24,7 @@ async function Exercise({ params }: PageProps<'/exercises/[slug]'>) {
   if (!e) notFound();
   const labels = ['Start', 'Finish'];
   const check = movements.find((m) => m.id === movementFor(e.slug));
+  const lesson = lessonFor(e.slug);
 
   return (
     <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-4 pb-20 pt-8 md:px-10">
@@ -37,6 +38,12 @@ async function Exercise({ params }: PageProps<'/exercises/[slug]'>) {
           {[humanise(e.level), humanise(e.equipment), humanise(e.category)].join(' · ')}
         </p>
       </div>
+      {lesson ? (
+        <Link href={lesson} className="flex flex-col gap-1 self-start bg-ink p-5 text-paper hover:text-paper md:min-w-[420px]">
+          <span className="text-[13px] font-semibold text-volt">FitSphere has a full lesson</span>
+          <span className="text-[20px] font-semibold leading-tight">Cues, common mistakes, safety and dose →</span>
+        </Link>
+      ) : null}
 
       {e.images.length ? (
         <ul aria-label="Positions" className="m-0 grid list-none grid-cols-2 gap-2 p-0 md:gap-4">

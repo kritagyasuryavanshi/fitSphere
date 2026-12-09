@@ -38,3 +38,10 @@ test('an unknown exercise shows the not-found page', async ({ page }) => {
   await page.goto('/exercises/no-such-exercise');
   await expect(page.getByRole('heading', { level: 1, name: 'Page not found.' })).toBeVisible();
 });
+
+test('a reference exercise with a FitSphere lesson links to it', async ({ page }) => {
+  await page.goto('/exercises/barbell-squat');
+  await page.getByRole('link', { name: /full lesson/i }).click();
+  await expect(page).toHaveURL('/learn/gym/back-squat');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+});
