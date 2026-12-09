@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exercises, filterExercises, findExercise, toExercise } from './exercises';
+import { exercises, filterExercises, findExercise, lessonFor, lessonSlugs, toExercise } from './exercises';
 
 const raw = {
   id: 'Barbell_Squat',
@@ -69,5 +69,16 @@ describe('filterExercises', () => {
     expect(names({ muscle: 'glutes' })).toEqual(['Barbell Squat', 'Front Squat (Clean Grip)']);
     expect(names({ equipment: 'body only' })).toEqual(['Pushups']);
     expect(names({ muscle: 'quadriceps', level: 'expert' })).toEqual(['Front Squat (Clean Grip)']);
+  });
+});
+
+describe('lessonFor', () => {
+  it('links a reference exercise to its full Learn lesson', () => {
+    expect(lessonFor('barbell-squat')).toBe('/learn/gym/back-squat');
+    expect(lessonFor('dead-bug')).toBe('/learn/sc/dead-bug');
+    expect(lessonFor('cable-hammer-curls-rope-attachment')).toBeUndefined();
+  });
+  it('only names reference exercises that exist', () => {
+    for (const slug of lessonSlugs()) expect(findExercise(slug), slug).toBeDefined();
   });
 });

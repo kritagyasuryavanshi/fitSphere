@@ -108,3 +108,39 @@ export function filterChoices(list: Exercise[]) {
     level: ['beginner', 'intermediate', 'expert'],
   };
 }
+
+// Reference exercises that have a full FitSphere lesson. Close variations count, such as the barbell glute bridge.
+// A Learn slug that is unpublished just 404s; the e2e test checks a sample of these links.
+const lessons: Record<string, string> = {
+  'barbell-squat': 'gym/back-squat',
+  'barbell-bench-press-medium-grip': 'gym/barbell-bench-press',
+  'bent-over-barbell-row': 'gym/barbell-row',
+  'cable-crossover': 'gym/cable-fly',
+  'flat-bench-cable-flyes': 'gym/cable-fly',
+  'dumbbell-bench-press': 'gym/dumbbell-bench-press',
+  'dumbbell-bicep-curl': 'gym/dumbbell-curl',
+  'incline-dumbbell-press': 'gym/incline-dumbbell-press',
+  'wide-grip-lat-pulldown': 'gym/lat-pulldown',
+  'standing-military-press': 'gym/overhead-press',
+  'barbell-shoulder-press': 'gym/overhead-press',
+  pushups: 'gym/push-up',
+  'romanian-deadlift': 'gym/romanian-deadlift',
+  'barbell-deadlift': 'sc/barbell-deadlift',
+  'dead-bug': 'sc/dead-bug',
+  'one-arm-dumbbell-row': 'sc/dumbbell-row',
+  'barbell-glute-bridge': 'sc/glute-bridge',
+  'goblet-squat': 'sc/goblet-squat',
+  'pallof-press': 'sc/pallof-press',
+  plank: 'sc/plank-variations',
+  'dumbbell-rear-lunge': 'sc/reverse-lunge',
+  'battling-ropes': 'sc/battle-rope-intervals',
+};
+
+/** The Learn lesson for a reference exercise, if FitSphere has one. */
+export function lessonFor(slug: string): string | undefined {
+  return lessons[slug] ? `/learn/${lessons[slug]}` : undefined;
+}
+
+export function lessonSlugs(): string[] {
+  return Object.keys(lessons);
+}

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { FilterForm } from '@/app/(public)/learn/[category]/filter-form';
 import { humanise } from '@/lib/content';
-import { type Exercise, type ExerciseFilter, exercises, filterChoices, filterExercises } from '@/lib/exercises';
+import { type Exercise, type ExerciseFilter, exercises, filterChoices, filterExercises, lessonFor } from '@/lib/exercises';
 
 export const metadata: Metadata = { title: 'Exercise reference · FitSphere', description: 'Steps, photos and worked muscles for hundreds of exercises.' };
 
@@ -38,6 +38,7 @@ function ExerciseTile({ e }: { e: Exercise }) {
       <span className="mt-2.5 text-[13px] font-semibold">{humanise(e.primaryNames[0] ?? e.category)}</span>
       <span className="text-[16px] font-medium">{e.name}</span>
       <span className="text-[15px] text-muted">{[humanise(e.level), humanise(e.equipment)].join(' · ')}</span>
+      {lessonFor(e.slug) ? <span className="self-start bg-volt px-2 py-0.5 text-[13px] font-semibold">Full lesson</span> : null}
     </Link>
   );
 }
