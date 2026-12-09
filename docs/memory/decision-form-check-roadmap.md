@@ -1,0 +1,22 @@
+---
+name: decision-form-check-roadmap
+type: decision
+description: 2026-12-10: five-phase form check roadmap (trust, calibrate, AI coach, live cues, coverage), reviewed with Codex
+updated: 2026-12-10
+---
+
+# Form check roadmap
+
+The owner wants AI form check as the main selling point, with an "AI brain". Claude and Codex reviewed the code over three rounds on 2026-12-10 and agreed this order. Full plan and the Phase 1 prompt: `docs/plans/form-check-roadmap.md`. Page: https://claude.ai/artifact/GP8drSt1yG4AAgCkXeRM1H
+
+1. **Trust:** reliable frame reading, gaps and "couldn't see clearly", rep guards, stored clip fixtures, one fix first, setup check.
+2. **Calibrate:** 10 clips per movement (6 plus 4 held out); benchmark the full model and smoothing on them; scale-free rules.
+3. **AI coach:** Gemini explains findings only, never adds or removes one; then coach sharing and saved progress.
+4. **Live cues:** step-by-step analyser, then spoken cues.
+5. **Coverage:** boxing batch, stance setting, "Rep tracker", Hindi.
+
+- Why this order: a wrong result explained by AI, sent to a coach or spoken aloud spreads the error. Accuracy comes first.
+- Codex's biggest risk: owner-labelled clips are not proof for everyone. Keep "calibrated" narrow.
+- Rules stay: the rules measure; video never leaves the phone; Gemini free tier until launch, then a paid key (TASKS.md).
+- Market: other AI form apps exist (mostly iPhone). FitSphere's edge is AI check plus a real coach, on Android and the web.
+- The owner starts Phase 1 after the design PRs (#134, #135) merge. Builds on [[decision-form-check-more]] and [[ai-assistant]].
