@@ -39,9 +39,9 @@ function Links({ items, wide, pathname }: { items: NavItem[]; wide?: boolean; pa
             href={item.href}
             aria-current={current ? 'page' : undefined}
             // A desktop-only link waits for 1024 px, so a tablet header does not wrap.
-            className={`${item.wideOnly ? 'hidden xl:inline-flex' : item.desktop ? 'hidden lg:inline-flex' : 'inline-flex'} min-h-11 items-center gap-1.5 ${current ? 'underline underline-offset-[6px]' : ''}`}
+            className={`${item.wideOnly ? 'hidden xl:inline-flex' : item.desktop ? 'hidden lg:inline-flex' : 'inline-flex'} min-h-11 items-center gap-1.5 hover:text-ink`}
           >
-            {item.label}
+            <span className="draw pb-0.5" data-current={current || undefined}>{item.label}</span>
             {item.badge ? <span className="rounded-pill bg-ink px-[7px] py-0.5 text-[12px] text-paper">{item.badge}</span> : null}
           </Link>
         );
@@ -65,7 +65,7 @@ function CurrentTabs({ items, label }: { items: NavItem[]; label: string }) {
 
 function Tabs({ items, label, pathname }: { items: NavItem[]; label: string; pathname: string }) {
   return (
-    <nav aria-label={label} className="sticky bottom-0 z-10 flex border-t border-line bg-paper px-2 pb-5 pt-1 md:hidden">
+    <nav aria-label={label} className="sticky bottom-0 z-30 flex border-t border-line bg-paper px-2 pb-5 pt-1.5 md:hidden">
       {items.filter((item) => !item.desktop).map((item) => {
         const current = isCurrent(pathname, item);
         return (
@@ -75,7 +75,11 @@ function Tabs({ items, label, pathname }: { items: NavItem[]; label: string; pat
             aria-current={current ? 'page' : undefined}
             className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[12px] ${current ? 'font-semibold text-ink' : 'font-medium text-muted'}`}
           >
-            {item.icon ? <Icon name={item.icon} /> : null}
+            {item.icon ? (
+              <span className={`flex h-8 w-14 items-center justify-center rounded-pill transition-colors duration-200 ${current ? 'bg-volt' : ''}`}>
+                <Icon name={item.icon} />
+              </span>
+            ) : null}
             {item.label}
           </Link>
         );

@@ -291,7 +291,7 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
         </button>
       </div>
 
-      <aside className="flex flex-col gap-6 self-start md:sticky md:top-6">
+      <aside className="flex flex-col gap-6 self-start md:sticky md:top-24">
         {chosen && selected ? (
           <section aria-labelledby="selected" className="flex flex-col gap-4 border border-line-strong p-5">
             <h2 id="selected" className="m-0 text-[20px] font-medium">

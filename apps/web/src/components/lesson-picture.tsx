@@ -24,8 +24,8 @@ function hash(slug: string) {
 const crops = ['object-[20%_30%]', 'object-[80%_40%]', 'object-[50%_80%]', 'object-[35%_60%]', 'object-[65%_20%]'];
 
 export function LessonPicture({ category, item, sizes }: { category: string; item: Pick<LibraryItem, 'slug' | 'videoId' | 'worked' | 'discipline'>; sizes: string }) {
-  const frame = 'relative block aspect-[4/3] w-full overflow-hidden';
-  const zoom = 'transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none';
+  const frame = 'relative block aspect-[4/3] w-full overflow-hidden rounded-card';
+  const zoom = 'transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none';
   if (item.videoId)
     return (
       <span className={`${frame} bg-ink`}>

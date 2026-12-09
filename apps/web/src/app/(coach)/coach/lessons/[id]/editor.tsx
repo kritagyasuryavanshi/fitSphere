@@ -269,7 +269,7 @@ export function LessonEditor({ draft, disciplines, muscles, lessons }: { draft: 
         </details>
       </div>
 
-      <aside aria-labelledby="ready" className="flex flex-col gap-4 self-start border border-line-strong p-5 md:sticky md:top-6">
+      <aside aria-labelledby="ready" className="flex flex-col gap-4 self-start border border-line-strong p-5 md:sticky md:top-24">
         <h2 id="ready" className="m-0 text-[20px] font-medium">
           Ready for review?
         </h2>

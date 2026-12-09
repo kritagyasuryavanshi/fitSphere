@@ -15,7 +15,7 @@ export function initial(name: string) {
 export function CoachCard({ c, shortlist }: { c: FoundCoach; shortlist: { on: boolean; signedIn: boolean } | null }) {
   const where = [c.formats.map((x) => (x === 'in_person' ? 'In person' : 'Online')).join(' · '), c.coach_city, c.years ? `${c.years} years` : ''].filter(Boolean).join(' · ');
   return (
-    <li className="flex flex-col gap-4 border border-line bg-paper p-5 transition-colors hover:border-ink">
+    <li className="flex flex-col gap-4 lift rounded-card border border-line bg-paper p-5 hover:border-line-strong">
       <div className="flex items-start gap-4">
         <span aria-hidden="true" className="flex size-14 flex-none items-center justify-center rounded-full bg-ink font-display text-[26px] text-volt">
           {initial(c.name)}
