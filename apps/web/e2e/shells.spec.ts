@@ -45,6 +45,20 @@ test('an athlete lands on Today with the athlete header, and bottom tabs on a ph
   }
 });
 
+test('a signed-in athlete keeps the athlete links on public pages such as Learn', async ({ page }, testInfo) => {
+  await signInAs(page, ['athlete']);
+  await page.goto('/learn');
+  if (isPhone(testInfo.project.name)) {
+    const tabs = page.getByRole('navigation', { name: 'App' }).last();
+    await expect(tabs.getByRole('link', { name: 'Today' })).toBeVisible();
+    await expect(tabs.getByRole('link', { name: 'Learn' })).toHaveAttribute('aria-current', 'page');
+  } else {
+    const header = page.getByRole('navigation', { name: 'Main' });
+    for (const label of ['Today', 'Nutrition', 'Progress']) await expect(header.getByRole('link', { name: label, exact: true })).toBeVisible();
+    await expect(header.getByRole('link', { name: 'For coaches' })).toHaveCount(0);
+  }
+});
+
 test('an athlete opening /coach sees the not-allowed page', async ({ page }) => {
   await signInAs(page, ['athlete']);
   await page.goto('/coach');

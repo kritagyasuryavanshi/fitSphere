@@ -31,7 +31,7 @@ export function AskForm({ left, limit, prefill = '' }: { left: number; limit: nu
           {pending ? 'Thinking…' : 'Ask'}
         </Button>
         <p className="m-0 text-[13px] text-muted">
-          {left} of {limit} questions left today · AI can make mistakes. Coach-verified lessons are the source of truth.
+          {left} of {limit} questions left today · AI can make mistakes. Reviewed lessons are the source of truth.
         </p>
       </form>
     </>

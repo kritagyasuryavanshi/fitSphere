@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'About · FitSphere', description: 'O
 
 // P-About (M6-01). The rules are the ones the code enforces; keep them in step.
 const rules: [string, string][] = [
-  ['A second coach checks every lesson', 'before anyone sees it.'],
+  ['Every lesson is reviewed', 'before anyone sees it.'],
   ['Adults only for now.', 'A version for young athletes needs parental consent first.'],
   ['Your coach sees your data only while you train with them.', 'Leave, and access ends.'],
   ['No advertising, and we do not sell your data.', 'The privacy policy says what we keep and why.'],
