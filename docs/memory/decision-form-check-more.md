@@ -13,6 +13,7 @@ The owner chose all four sets (hinge, punches, upper body, hold mode) and "build
 - No database change. One PR per milestone, M1 to M6. One Codex review of the final diff.
 - Go-live per movement: the owner films on `/form-check/calibrate`, then Claude sets `calibrated: true`.
 - Builds on [[decision-reference-exercises]].
+- Next steps: [[decision-form-check-roadmap]].
 
 ## Built (2026-12-09)
 - PR #127: the calibration gate (`movementsFor`, `calibrated`, `camera`) and the hinge set.
