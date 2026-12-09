@@ -49,9 +49,11 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
   const { category, slug } = await params;
   const item = await lessonBySlug(category, slug);
   if (!item) notFound();
-  const meta = [levelLabel(category, item.level), item.durationMin ? `${item.durationMin} min` : null, item.equipment.length ? item.equipment.map(humanise).join(', ') : 'No equipment']
-    .filter(Boolean)
-    .join(' · ');
+  // A nutrition guide is an article: no video, no equipment, no level.
+  const guide = item.kind === 'guide';
+  const meta = guide
+    ? item.durationMin ? `${item.durationMin} min read` : ''
+    : [levelLabel(category, item.level), item.durationMin ? `${item.durationMin} min` : null, item.equipment.length ? item.equipment.map(humanise).join(', ') : 'No equipment'].filter(Boolean).join(' · ');
   const repTable = item.dose.filter((d) => d.goal);
   const typical = item.dose.filter((d) => d.value);
   // A reviewed card has no coach author: FitSphere wrote it and the owner reviewed it (decision D1).
@@ -61,13 +63,23 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
   return (
     <main className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-8 md:px-10">
       <nav aria-label="Breadcrumb" className="text-[14px] font-medium text-muted">
-        <Link href={`/learn/${category}`} className="underline underline-offset-4">
-          {item.categoryName}
-        </Link>{' '}
-        · {item.discipline}
+        {/* Guides belong to Nutrition and diet, though they are stored under S&C. */}
+        {guide ? (
+          <Link href="/nutrition" className="underline underline-offset-4">
+            Nutrition and diet
+          </Link>
+        ) : (
+          <>
+            <Link href={`/learn/${category}`} className="underline underline-offset-4">
+              {item.categoryName}
+            </Link>{' '}
+            · {item.discipline}
+          </>
+        )}
       </nav>
 
-      <div className="mt-6 grid gap-10 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className={`mt-6 grid gap-10 ${guide ? 'max-w-[760px]' : 'md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'}`}>
+        {guide ? null : (
         <div className="flex flex-col gap-6">
           {item.videoId ? (
             <Video id={item.videoId} title={item.title} start={item.videoStart} end={item.videoEnd} positions={item.positions} />
@@ -78,10 +90,11 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
             </>
           )}
         </div>
+        )}
 
         <div className="flex flex-col gap-4">
           <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">{item.title}</h1>
-          <p className="m-0 text-[16px] text-muted">{meta}</p>
+          {meta ? <p className="m-0 text-[16px] text-muted">{meta}</p> : null}
           <div className="flex flex-wrap gap-2">
             {item.isSample ? <Tag variant="warning">Sample, awaiting a coach</Tag> : <Tag variant="success">{card ? 'Reviewed by FitSphere' : 'Coach-verified'}</Tag>}
             {item.supports.map((s) => (
@@ -175,9 +188,12 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
           <p className="m-0 text-[16px] leading-[1.5]">{item.safety}</p>
         </Block>
         {/* New-user path M6: a way into the AI guide from the lesson. Signed-out visitors go through sign-in first. */}
-        <Block title="Ask about this lesson">
+        <Block title={guide ? 'Ask about this guide' : 'Ask about this lesson'}>
           <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-            {[`How do I know I am doing ${item.title.toLowerCase()} right?`, `What should I practise before ${item.title.toLowerCase()}?`, `How do I make ${item.title.toLowerCase()} harder?`].map((q) => (
+            {(guide
+              ? [`Explain ${item.title.toLowerCase()} in simple words.`, `How do I fit ${item.title.toLowerCase()} into my week?`]
+              : [`How do I know I am doing ${item.title.toLowerCase()} right?`, `What should I practise before ${item.title.toLowerCase()}?`, `How do I make ${item.title.toLowerCase()} harder?`]
+            ).map((q) => (
               <li key={q}>
                 <Link href={`/ask?ask=${encodeURIComponent(q)}`} className="flex min-h-11 items-center rounded-full border border-line-strong px-4 text-[15px] hover:border-ink">
                   {q}

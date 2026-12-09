@@ -12,11 +12,13 @@ import { BottomTabs, HeaderLinks, type NavItem } from './nav-links';
 const publicLinks: NavItem[] = [
   { href: '/learn', label: 'Learn' },
   { href: '/exercises', label: 'Exercises' },
+  { href: '/nutrition', label: 'Nutrition' },
   { href: '/form-check', label: 'Form check' },
   { href: '/start', label: 'Start free' },
   { href: '/programs', label: 'Programs' },
   { href: '/coaches', label: 'Coaches' },
-  { href: '/for-coaches', label: 'For coaches' },
+  // The footer and phone menu keep it; between 1024 and 1280 px eight links wrap the header.
+  { href: '/for-coaches', label: 'For coaches', wideOnly: true },
 ];
 
 
@@ -129,7 +131,7 @@ export function PublicTabs() {
   );
 }
 
-/** Visitors: Learn, Exercises, Form check, Programs, Coaches and For coaches; Join free; a menu on phones. Athletes: their own links. */
+/** Visitors: Learn, Exercises, Nutrition, Form check, Programs, Coaches and For coaches; Join free; a menu on phones. Athletes: their own links. */
 export function PublicHeader() {
   return (
     <Frame

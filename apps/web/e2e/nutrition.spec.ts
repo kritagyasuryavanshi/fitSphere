@@ -46,3 +46,15 @@ test('the water calculator plans the day, warns at 2% and refuses at 5%', async 
   await expect(page.getByText(/get medical help/)).toBeVisible();
   await expect(plan).toBeHidden();
 });
+
+test('guides live under Nutrition and diet, not in the S&C exercise grid', async ({ page }) => {
+  await page.goto('/learn/sc');
+  const tiles = page.getByRole('region', { name: 'Strength & Conditioning exercises' });
+  await expect(tiles.getByRole('link', { name: /Barbell deadlift/ })).toBeVisible();
+  await expect(tiles.getByRole('link', { name: /Protein for training/ })).toHaveCount(0);
+  await expect(page.getByText('Main muscle')).toBeVisible();
+
+  await page.goto('/learn/sc/protein-for-training');
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Nutrition and diet' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Nutrition and diet' })).toBeVisible();
+});

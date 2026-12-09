@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { facetKeys, humanise, legendFor, matches, parseFilters } from './content';
+import { facetKeys, facetsFor, humanise, legendFor, matches, parseFilters } from './content';
 
 const jab = { discipline: 'technical', level: 'beginner', equipment: [], environments: [], drill_type: 'technical', supports: [] };
 const bag = { ...jab, equipment: ['heavy_bag'], drill_type: 'conditioning' };
@@ -35,5 +35,12 @@ describe('legendFor', () => {
       const names = facetKeys.map((k) => legendFor(sport, k));
       expect(new Set(names).size).toBe(names.length);
     }
+  });
+});
+
+describe('facetsFor', () => {
+  it('drops the S&C filters that repeat Focus or split 21 items into ones', () => {
+    expect(facetsFor('sc')).toEqual(['discipline', 'level', 'environments', 'supports']);
+    expect(facetsFor('gym')).toEqual([...facetKeys]);
   });
 });
