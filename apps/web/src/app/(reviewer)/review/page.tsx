@@ -8,7 +8,7 @@ import { requireRole } from '@/lib/viewer';
 
 export const metadata: Metadata = { title: 'Review queue · FitSphere' };
 
-const kinds: Record<string, string> = { skill: 'Skill lesson', drill: 'Drill', exercise: 'Exercise' };
+const kinds: Record<string, string> = { skill: 'Skill lesson', drill: 'Drill', exercise: 'Exercise', guide: 'Guide' };
 const day = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
 const tabs = [
   { id: 'waiting', label: 'Waiting' },

@@ -6,12 +6,13 @@ select ok((select count(*) from public.content_items i join public.disciplines d
 select ok((select count(*) from public.content_items i join public.disciplines d on d.id = i.discipline_id where d.category_id = 'sc') >= 8, 'at least 8 S&C exercises');
 select ok((select count(*) from public.content_items i join public.disciplines d on d.id = i.discipline_id where d.category_id = 'gym') >= 10, 'at least 10 gym exercises');
 -- The boxing movement cards replace their samples (20270102000000_movement_cards.sql, 20270105000000_boxing_basics.sql).
-select is_empty($$ select 1 from public.content_items where not is_sample and slug not in ('stance', 'guard', 'jab', 'cross', 'slip', 'footwork-basics', 'one-two', 'skipping', 'parry', 'pivot', 'shadow-boxing', 'lead-hook', 'boxing-warm-up', 'boxing-cool-down') $$, 'every other seeded item is a sample');
+-- Nutrition guides are real FitSphere content and carry no training tags (20270106000100_nutrition_guides.sql).
+select is_empty($$ select 1 from public.content_items where not is_sample and slug not in ('stance', 'guard', 'jab', 'cross', 'slip', 'footwork-basics', 'one-two', 'skipping', 'parry', 'pivot', 'shadow-boxing', 'lead-hook', 'boxing-warm-up', 'boxing-cool-down') and kind <> 'guide' $$, 'every other seeded item is a sample');
 select is_empty($$ select 1 from public.content_items where status <> 'published' and is_sample $$, 'every sample is published');
 select is_empty($$ select 1 from public.content_items i where (select count(*) from public.content_steps s where s.item_id = i.id) < 3 or btrim(mistakes) = '' or btrim(safety) = '' $$,
   'every sample has 3 steps, mistakes and safety');
 select is_empty($$ select 1 from public.content_items i join public.disciplines d on d.id = i.discipline_id join public.categories c on c.id = d.category_id
-  where (c.uses_supports and cardinality(i.supports) = 0) or (c.uses_muscles and not exists (select 1 from public.content_muscles m where m.item_id = i.id)) $$,
+  where i.kind <> 'guide' and (c.uses_supports and cardinality(i.supports) = 0) or (c.uses_muscles and not exists (select 1 from public.content_muscles m where m.item_id = i.id)) $$,
   'S&C samples carry supports tags and gym samples carry muscle links');
 
 -- Running the seed again adds nothing.
