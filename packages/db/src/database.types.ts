@@ -1570,6 +1570,9 @@ isOneToOne: false
 "ai_daily_limit":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"ai_global_daily_cap":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "ai_questions_left":
 { Args: Record<PropertyKey, never>; Returns: number
                            },

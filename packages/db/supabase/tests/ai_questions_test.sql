@@ -1,4 +1,4 @@
--- M5-03: the daily question limit and the usage log. 10 questions a day (India time); the 11th is refused. Each
+-- M5-03: the daily question limit and the usage log. 5 questions a day (India time, D5 of the new-user path); the 6th is refused. Each
 -- question logs its user, tokens and cost; only its owner reads it.
 begin;
 select plan(15);
@@ -19,10 +19,10 @@ create function pg_temp.as_user(uid text) returns void language sql as $$ select
 set local role authenticated;
 select pg_temp.as_user('b3000000-0000-0000-0000-0000000000a1');
 
-select is(public.ai_daily_limit(), 10, 'ten questions a day');
-insert into ids select n, public.reserve_ai_question('Question ' || n) from generate_series(1, 10) n;
-select is((select count(*)::int from ids), 10, 'ten questions are taken');
-select throws_ok($$ select public.reserve_ai_question('Question 11') $$, '22023', 'ai_daily_limit', 'the 11th question of the day is refused');
+select is(public.ai_daily_limit(), 5, 'five questions a day');
+insert into ids select n, public.reserve_ai_question('Question ' || n) from generate_series(1, 5) n;
+select is((select count(*)::int from ids), 5, 'five questions are taken');
+select throws_ok($$ select public.reserve_ai_question('Question 6') $$, '22023', 'ai_daily_limit', 'the 6th question of the day is refused');
 select throws_ok($$ select public.reserve_ai_question('   ') $$, '22023', 'bad_question', 'an empty question is refused');
 select throws_ok($$ insert into public.ai_questions (user_id, question) values ('b3000000-0000-0000-0000-0000000000a1', 'x') $$, '42501', null, 'no direct writes');
 
@@ -41,8 +41,8 @@ select is((select row(status, kind, input_tokens, output_tokens, cost_micro_usd)
 reset role;
 set local role authenticated;
 select pg_temp.as_user('b3000000-0000-0000-0000-0000000000a1');
-select lives_ok($$ select public.reserve_ai_question('Question 11') $$, 'a failed answer that cost nothing gives the question back');
-select is((select count(*)::int from public.ai_questions), 11, 'the athlete reads their own questions');
+select lives_ok($$ select public.reserve_ai_question('Question 6') $$, 'a failed answer that cost nothing gives the question back');
+select is((select count(*)::int from public.ai_questions), 6, 'the athlete reads their own questions');
 -- A question still being answered counts all day: the server always finishes what it reserves.
 reset role;
 update public.ai_questions set created_at = created_at - interval '1 hour' where status = 'pending';

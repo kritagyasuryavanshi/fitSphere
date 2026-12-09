@@ -26,10 +26,10 @@ create function pg_temp.as_user(uid text) returns void language sql as $$ select
 set local role authenticated;
 select pg_temp.as_user('b4000000-0000-0000-0000-0000000000a1');
 
-select is(public.ai_questions_left(), 10, 'ten questions left at the start of the day');
+select is(public.ai_questions_left(), 5, 'five questions left at the start of the day');
 insert into ids select 'pain', public.reserve_ai_question('My right shoulder hurts after bag work');
 insert into ids select 'topic', public.reserve_ai_question('Does the jab strain the shoulder?');
-select is(public.ai_questions_left(), 8, 'one fewer for each question asked');
+select is(public.ai_questions_left(), 3, 'one fewer for each question asked');
 
 -- The referral records a pain report.
 reset role;

@@ -2,7 +2,7 @@ import { buttonClass } from '@fitsphere/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { AI_LABEL } from '@/lib/ai/answer';
+import { AI_LABEL, GENERAL_LABEL } from '@/lib/ai/answer';
 import { aiModel } from '@/lib/ai/model';
 import { isUuid } from '@/lib/programs';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -21,21 +21,31 @@ async function Ask({ searchParams }: PageProps<'/ask'>) {
   const { q, added } = await searchParams;
   const supabase = await supabaseServer();
   const [history, left, limit] = await Promise.all([
-    supabase.from('ai_questions').select('id, question, kind, answer, created_at').eq('status', 'answered').order('created_at', { ascending: false }).limit(30),
+    supabase
+      .from('ai_questions')
+      .select('id, question, kind, answer, created_at')
+      .eq('status', 'answered')
+      .order('created_at', { ascending: false })
+      .limit(30),
     supabase.rpc('ai_questions_left'),
     supabase.rpc('ai_daily_limit'),
   ]);
   for (const r of [history, left, limit]) if (r.error) throw r.error;
-  const chosen = history.data!.find((h) => h.id === (typeof q === 'string' && isUuid(q) ? q : undefined)) ?? history.data![0];
+  const chosen =
+    history.data!.find((h) => h.id === (typeof q === 'string' && isUuid(q) ? q : undefined)) ??
+    history.data![0];
   const stored = (chosen?.answer ?? {}) as Stored;
   const citations = stored.citations ?? [];
-  const on = aiModel() !== null;
+  const model = aiModel();
+  const on = model !== null;
 
   return (
     <div className="grid gap-8 md:grid-cols-[260px_1fr]">
       <nav aria-label="Past questions" className="order-2 md:order-1">
         <details open>
-          <summary className="cursor-pointer text-[15px] font-semibold md:pointer-events-none md:list-none">Past questions</summary>
+          <summary className="cursor-pointer text-[15px] font-semibold md:pointer-events-none md:list-none">
+            Past questions
+          </summary>
           {history.data!.length ? (
             <ul className="m-0 mt-2 flex list-none flex-col p-0">
               {history.data!.map((h) => (
@@ -62,22 +72,36 @@ async function Ask({ searchParams }: PageProps<'/ask'>) {
             How the AI guide works
           </h2>
           <p className="m-0 mt-1 text-[15px] text-ink-soft">
-            It answers from coach-verified FitSphere lessons and links them. Anything without a library source is marked. It never diagnoses injuries.
+            It answers from reviewed FitSphere lessons and links them. With no lesson, it gives general
+            guidance, marked as such, and never amounts of food, drink or supplements. It never diagnoses
+            injuries.
           </p>
+          {model?.minimal ? (
+            <p className="m-0 mt-2 text-[14px] text-muted">
+              Answers come from Google Gemini. Google may use questions to improve its products, so do not
+              include health details or anything personal.
+            </p>
+          ) : null}
         </section>
 
         {chosen ? (
           <article aria-label="Answer" className="flex flex-col gap-3">
             <p className="m-0 self-end bg-ink p-3 text-[16px] text-paper">{chosen.question}</p>
             <p className="m-0 text-[13px] font-semibold uppercase tracking-wide text-muted">
-              {chosen.kind === 'referral'
+              {chosen.kind === 'referral' || chosen.kind === 'ed_referral'
                 ? 'Safety · no diagnosis'
-                : chosen.kind === 'answer'
-                  ? `${AI_LABEL} · based on ${citations.length} coach-verified ${citations.length === 1 ? 'lesson' : 'lessons'}`
-                  : AI_LABEL}
+                : chosen.kind === 'general'
+                  ? GENERAL_LABEL
+                  : chosen.kind === 'answer'
+                    ? `${AI_LABEL} · based on ${citations.length} coach-verified ${citations.length === 1 ? 'lesson' : 'lessons'}`
+                    : AI_LABEL}
             </p>
             <p className="m-0 whitespace-pre-line text-[16px]">{stored.text}</p>
-            {chosen.kind === 'referral' ? <p className="m-0 text-[14px] text-muted">If you train in a coach&apos;s program, they can see that you reported pain.</p> : null}
+            {chosen.kind === 'referral' ? (
+              <p className="m-0 text-[14px] text-muted">
+                If you train in a coach&apos;s program, they can see that you reported pain.
+              </p>
+            ) : null}
             {citations.length ? (
               <section aria-labelledby="practise" className="flex flex-col gap-2 border-t border-line pt-3">
                 <h2 id="practise" className="m-0 text-[16px] font-semibold">
@@ -86,7 +110,10 @@ async function Ask({ searchParams }: PageProps<'/ask'>) {
                 <ul className="m-0 flex list-none flex-col p-0">
                   {citations.map((c) => (
                     <li key={c.id}>
-                      <Link href={c.href} className="flex min-h-11 items-center text-[16px] font-medium underline underline-offset-4">
+                      <Link
+                        href={c.href}
+                        className="flex min-h-11 items-center text-[16px] font-medium underline underline-offset-4"
+                      >
                         {c.title}
                       </Link>
                     </li>
@@ -103,11 +130,19 @@ async function Ask({ searchParams }: PageProps<'/ask'>) {
                 </form>
                 {added === undefined ? null : Number(added) > 0 ? (
                   <p role="status" className="m-0 text-[14px] text-success">
-                    Added to <Link href="/today" className="underline underline-offset-4">Today</Link>.
+                    Added to{' '}
+                    <Link href="/today" className="underline underline-offset-4">
+                      Today
+                    </Link>
+                    .
                   </p>
                 ) : (
                   <p role="status" className="m-0 text-[14px] text-muted">
-                    Already on <Link href="/today" className="underline underline-offset-4">Today</Link>, or Today is full (10 a day).
+                    Already on{' '}
+                    <Link href="/today" className="underline underline-offset-4">
+                      Today
+                    </Link>
+                    , or Today is full (10 a day).
                   </p>
                 )}
               </section>
@@ -115,7 +150,11 @@ async function Ask({ searchParams }: PageProps<'/ask'>) {
           </article>
         ) : null}
 
-        {on ? <AskForm key={chosen?.id ?? 'none'} left={left.data ?? 0} limit={limit.data ?? 10} /> : <p className="m-0 text-[15px] text-muted">The AI guide is not switched on yet.</p>}
+        {on ? (
+          <AskForm key={chosen?.id ?? 'none'} left={left.data ?? 0} limit={limit.data ?? 10} />
+        ) : (
+          <p className="m-0 text-[15px] text-muted">The AI guide is not switched on yet.</p>
+        )}
       </div>
     </div>
   );
