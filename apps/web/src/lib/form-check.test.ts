@@ -454,3 +454,63 @@ describe('bicep curl', () => {
     expect(ok(analyse('bicep-curl', clip([down, top, halfDown, top, halfDown])), 'bottom:')).toBe(false);
   });
 });
+
+/** The same pose for `seconds` at 10 frames a second. */
+const hold = (p: Point[], seconds: number, from = 0): Frame[] => Array.from({ length: seconds * 10 }, (_, i) => ({ t: from + i / 10, pose: p }));
+const join = (...parts: Frame[][]) => parts.flat().map((f, i) => ({ ...f, t: i / 10 }));
+
+describe('plank (hold)', () => {
+  const straight = pose({ S: [0.3, 0.6], E: [0.3, 0.7], W: [0.3, 0.8], H: [0.55, 0.65], K: [0.7, 0.68], A: [0.85, 0.71] });
+  const sag = pose({ S: [0.3, 0.6], E: [0.3, 0.7], W: [0.3, 0.8], H: [0.55, 0.75], K: [0.7, 0.72], A: [0.85, 0.71] });
+  const pike = pose({ S: [0.3, 0.6], E: [0.3, 0.7], W: [0.3, 0.8], H: [0.55, 0.52], K: [0.7, 0.62], A: [0.85, 0.71] });
+
+  it('times a straight hold and finds no faults', () => {
+    const r = analyse('plank', hold(straight, 20));
+    if ('error' in r) throw new Error(r.error);
+    expect(r.hold).toBe(true);
+    expect(r.reps).toBe(20);
+    expect(r.good).toBe(20);
+    expect(ok(r, 'hips:')).toBe(true);
+  });
+
+  it('names sagging and piking, with seconds and the first moment', () => {
+    const r = analyse('plank', join(hold(straight, 10), hold(sag, 6), hold(straight, 4)));
+    if ('error' in r) throw new Error(r.error);
+    expect(r.good).toBe(14);
+    const f = r.findings.find((x) => !x.ok)!;
+    expect(f.text).toMatch(/sagged for 6 of 20 seconds/);
+    expect(f.t).toBe(10);
+    const p = analyse('plank', hold(pike, 10));
+    expect('error' in p ? p.error : p.findings.find((x) => !x.ok)?.text).toMatch(/piked/);
+  });
+
+  it('ignores a short wobble', () => {
+    expect(ok(analyse('plank', join(hold(straight, 19), hold(sag, 0.5))), 'hips:')).toBe(true);
+  });
+
+  it('asks for a longer hold when there is none', () => {
+    expect(analyse('plank', hold(straight, 2))).toEqual({ error: expect.stringMatching(/hold/) });
+  });
+});
+
+describe('stance and guard (hold)', () => {
+  // Facing the camera: the athlete's left side on the right of the picture.
+  const body = (o: { lw?: XY; rw?: XY; le?: XY; re?: XY; la?: XY; ra?: XY; n?: XY } = {}) =>
+    pose(
+      { N: o.n ?? [0.5, 0.2], S: [0.6, 0.3], E: o.le ?? [0.6, 0.4], W: o.lw ?? [0.56, 0.24], H: [0.57, 0.55], K: [0.6, 0.72], A: o.la ?? [0.66, 0.9] },
+      { S: [0.4, 0.3], E: o.re ?? [0.4, 0.4], W: o.rw ?? [0.44, 0.24], H: [0.43, 0.55], K: [0.4, 0.72], A: o.ra ?? [0.34, 0.9] },
+    );
+
+  it('passes hands up, elbows in, chin down and feet wide', () => {
+    const r = analyse('stance-guard', hold(body(), 10));
+    if ('error' in r) throw new Error(r.error);
+    for (const w of ['hands:', 'elbows:', 'chin:', 'feet:']) expect(ok(r, w), w).toBe(true);
+  });
+
+  it('flags dropped hands, flared elbows, chin up and narrow feet', () => {
+    expect(ok(analyse('stance-guard', hold(body({ lw: [0.62, 0.45] }), 10)), 'hands:')).toBe(false);
+    expect(ok(analyse('stance-guard', hold(body({ le: [0.72, 0.36] }), 10)), 'elbows:')).toBe(false);
+    expect(ok(analyse('stance-guard', hold(body({ n: [0.5, 0.1] }), 10)), 'chin:')).toBe(false);
+    expect(ok(analyse('stance-guard', hold(body({ la: [0.55, 0.9], ra: [0.45, 0.9] }), 10)), 'feet:')).toBe(false);
+  });
+});

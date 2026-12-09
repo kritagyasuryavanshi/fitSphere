@@ -4,7 +4,7 @@
 
 export type Point = { x: number; y: number; visibility?: number };
 export type Frame = { t: number; pose: Point[] | null };
-export type Movement = 'squat' | 'deadlift' | 'push-up' | 'overhead-press' | 'lunge' | 'jab' | 'romanian-deadlift' | 'glute-bridge' | 'kettlebell-swing' | 'cross' | 'lead-hook' | 'dumbbell-row' | 'bicep-curl';
+export type Movement = 'squat' | 'deadlift' | 'push-up' | 'overhead-press' | 'lunge' | 'jab' | 'romanian-deadlift' | 'glute-bridge' | 'kettlebell-swing' | 'cross' | 'lead-hook' | 'dumbbell-row' | 'bicep-curl' | 'plank' | 'stance-guard';
 export type Finding = {
   ok: boolean;
   text: string;
@@ -17,13 +17,14 @@ export type Finding = {
 };
 /** One rep: its number, the time of its deepest point, the joint angle there, the seconds of its two halves (see phaseNames), and its faults ("Depth"). */
 export type RepResult = { n: number; t: number; angle: number; phases: [number, number]; faults: string[] };
-export type Report = { reps: number; good: number; joint: string; phaseNames: [string, string]; perRep: RepResult[]; findings: Finding[] } | { error: string };
+/** hold: a held position, not reps. Then reps is the seconds held in position and good the seconds with no fault; perRep is empty. */
+export type Report = { reps: number; good: number; joint: string; phaseNames: [string, string]; perRep: RepResult[]; findings: Finding[]; hold?: true } | { error: string };
 
 /**
  * calibrated: the check got at least 5 of 6 real clips right (D4 in docs/memory/decision-movement-cards.md). Athletes see only
  * calibrated movements; admins see all, to film the clips. camera: how to film it.
  */
-export type MovementInfo = { id: Movement; name: string; slugs: string[]; camera: 'side' | 'front'; calibrated: boolean };
+export type MovementInfo = { id: Movement; name: string; slugs: string[]; camera: 'side' | 'front'; calibrated: boolean; hold?: true };
 
 // Every movement is filmed side on: it shows depth, lockout and body line, and a jab crosses the picture.
 export const movements: MovementInfo[] = [
@@ -42,6 +43,8 @@ export const movements: MovementInfo[] = [
   // A hook travels across the body, towards the camera in a side view: film it from the front.
   { id: 'lead-hook', name: 'Lead hook', slugs: ['lead-hook'], camera: 'front', calibrated: false },
   { id: 'dumbbell-row', name: 'Dumbbell row', slugs: ['dumbbell-row', 'one-arm-dumbbell-row', 'bent-over-two-dumbbell-row'], camera: 'side', calibrated: false },
+  { id: 'plank', name: 'Plank', slugs: ['plank', 'plank-variations'], camera: 'side', calibrated: false, hold: true },
+  { id: 'stance-guard', name: 'Stance and guard', slugs: ['stance', 'guard'], camera: 'front', calibrated: false, hold: true },
   { id: 'bicep-curl', name: 'Bicep curl', slugs: ['dumbbell-curl', 'dumbbell-bicep-curl', 'dumbbell-alternate-bicep-curl', 'barbell-curl'], camera: 'side', calibrated: false },
 ];
 
@@ -116,7 +119,7 @@ const facing = (b: Body) => Math.abs(b.near.S.x - b.far.S.x) > 0.35 * Math.hypot
 /** How far the hip sits below (+) or above (-) the shoulder-to-knee line, in the picture's height. */
 const hipDrop = (b: Side) => b.H.y - (b.S.y + ((b.K.y - b.S.y) * (b.H.x - b.S.x)) / (b.K.x - b.S.x || 1e-6));
 
-const specs: Record<Movement, Spec> = {
+const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
   squat: {
     joint: 'Knee',
     phases: ['Down', 'Up'],
@@ -417,13 +420,98 @@ function consistency(spec: Spec, reps: Rep[]): Finding[] {
   ];
 }
 
+/** A held position: when the body is in it, and per check whether a frame shows the fault. */
+type Check = { bad: (b: Body) => boolean; okText: string; badText: (secs: number, total: number, first: Body) => string; tip: string };
+type HoldSpec = { need: Key[]; pick?: Spec['pick']; inPosition: (b: Body) => boolean; checks: Check[] };
+
+/** Degrees short of straight from shoulder through hip to ankle, and whether the hip sits below that line. */
+const bodyLine = (s: Side) => ({ bend: 180 - angle(s.S, s.H, s.A), low: s.H.y > s.S.y + ((s.A.y - s.S.y) * (s.H.x - s.S.x)) / (s.A.x - s.S.x || 1e-6) });
+const width = (b: Body) => Math.abs(b.near.S.x - b.far.S.x);
+
+const holds: Record<'plank' | 'stance-guard', HoldSpec> = {
+  plank: {
+    need: ['S', 'H', 'A'],
+    // In position: shoulder to ankle within 35 degrees of flat.
+    inPosition: (b) => Math.abs(b.near.A.y - b.near.S.y) < Math.tan((35 * Math.PI) / 180) * Math.abs(b.near.A.x - b.near.S.x),
+    checks: [
+      {
+        bad: (b) => bodyLine(b.near).bend > 15,
+        okText: 'Hips: one straight line from shoulders to ankles.',
+        badText: (secs, total, first) =>
+          bodyLine(first.near).low
+            ? `Hips: they sagged for ${secs} of ${total} seconds. Squeeze your glutes and lift them into line.`
+            : `Hips: they piked up for ${secs} of ${total} seconds. Lower them into one straight line.`,
+        tip: 'Squeeze your glutes and brace your stomach. Hold shorter sets, such as 3 of 20 seconds, and keep each one straight.',
+      },
+    ],
+  },
+  'stance-guard': {
+    need: ['S', 'E', 'W', 'H', 'A'],
+    inPosition: (b) => facing(b) && b.near.H.y > b.near.S.y && (b.far.S.visibility ?? 1) >= SURE && (b.far.W.visibility ?? 1) >= SURE,
+    checks: [
+      {
+        bad: (b) => b.near.W.y > b.near.S.y || b.far.W.y > b.far.S.y,
+        okText: 'Hands: both stayed up by your chin.',
+        badText: (secs, total) => `Hands: one dropped below your shoulder for ${secs} of ${total} seconds. Keep both fists at your cheeks.`,
+        tip: 'Touch your fists to your cheekbones. Shadowbox for 1 minute and check them in a mirror every few seconds.',
+      },
+      {
+        bad: (b) => {
+          const mid = (b.near.S.x + b.far.S.x) / 2;
+          const out = (s: Side) => Math.abs(s.E.x - mid) - Math.abs(s.S.x - mid);
+          return Math.max(out(b.near), out(b.far)) > 0.35 * Math.hypot(b.near.E.x - b.near.S.x, b.near.E.y - b.near.S.y);
+        },
+        okText: 'Elbows: tucked in to guard your body.',
+        badText: (secs, total) => `Elbows: they flared out for ${secs} of ${total} seconds. Keep them in front of your ribs.`,
+        tip: 'Hold a small towel between each elbow and your side while you shadowbox.',
+      },
+      {
+        bad: (b) => (b.near.S.y + b.far.S.y) / 2 - b.nose.y > 0.6 * width(b),
+        okText: 'Chin: tucked down behind your shoulder.',
+        badText: (secs, total) => `Chin: it was up for ${secs} of ${total} seconds. Tuck it down and look through your eyebrows.`,
+        tip: 'Hold a tennis ball under your chin while you shadowbox, without letting it drop.',
+      },
+      {
+        bad: (b) => Math.abs(b.near.A.x - b.far.A.x) < 0.9 * width(b),
+        okText: 'Feet: about shoulder width apart.',
+        badText: (secs, total) => `Feet: they were too close for ${secs} of ${total} seconds. Stand with them about shoulder width apart.`,
+        tip: 'Stand on two lines of tape, shoulder width apart, and step back to them after every combination.',
+      },
+    ],
+  },
+};
+
+/** How long the body held the position, and for each check how many seconds it failed. Short wobbles under 1 second, or under 15% of the hold, pass. */
+function analyseHold(spec: HoldSpec, frames: Frame[], sideName: 'left' | 'right'): Report {
+  const seen = frames.flatMap((f) => {
+    if (!f.pose) return [];
+    const near = sideOf(f.pose, sideName);
+    if (!spec.need.every((k) => (near[k].visibility ?? 1) >= SURE)) return [];
+    return [{ t: f.t, body: { near, far: sideOf(f.pose, sideName === 'left' ? 'right' : 'left'), nose: f.pose[0]! } }];
+  });
+  if (!frames.length || seen.length < 0.6 * frames.length)
+    return { error: 'We could not see your whole body in most of the video. Film from 2 to 3 metres away, with your whole body in frame.' };
+  const step = frames.length > 1 ? (frames.at(-1)!.t - frames[0]!.t) / (frames.length - 1) : 0.1;
+  const held = seen.filter((s) => spec.inPosition(s.body));
+  const secs = (n: number) => Math.round(n * step);
+  const total = secs(held.length);
+  if (total < 3) return { error: 'No hold found. Get into position, then hold it still for at least 10 seconds with your whole body in frame.' };
+  const findings: Finding[] = spec.checks.map((c) => {
+    const bad = held.filter((s) => c.bad(s.body));
+    if (bad.length * step < Math.max(1, 0.15 * total)) return { ok: true, text: c.okText };
+    return { ok: false, text: c.badText(secs(bad.length), total, bad[0]!.body), t: bad[0]!.t, tip: c.tip };
+  });
+  const good = secs(held.filter((s) => !spec.checks.some((c) => c.bad(s.body))).length);
+  return { hold: true, reps: total, good, joint: '', phaseNames: ['', ''], perRep: [], findings };
+}
+
 function sideOf(pose: Point[], side: 'left' | 'right'): Side {
   const i = IDX[side];
   return { S: pose[i.S]!, E: pose[i.E]!, W: pose[i.W]!, H: pose[i.H]!, K: pose[i.K]!, A: pose[i.A]! };
 }
 
 /** The side to read: the spec's pick (the punching arm), else the side the camera sees best. */
-function pickSide(spec: Spec, frames: Frame[]): 'left' | 'right' {
+function pickSide(spec: Pick<Spec, 'pick'>, frames: Frame[]): 'left' | 'right' {
   const score = (side: 'left' | 'right') =>
     frames.reduce((sum, f) => {
       if (!f.pose) return sum;
@@ -436,6 +524,7 @@ function pickSide(spec: Spec, frames: Frame[]): 'left' | 'right' {
 /** aspect: the video's width over its height. The model's x is a share of the width and y of the height, so x is scaled to match y before any angle. */
 export function analyse(m: Movement, raw: Frame[], aspect = 1): Report {
   const frames = aspect === 1 ? raw : raw.map((f) => ({ ...f, pose: f.pose && f.pose.map((p) => ({ ...p, x: p.x * aspect })) }));
+  if (m === 'plank' || m === 'stance-guard') return analyseHold(holds[m], frames, pickSide(holds[m], frames));
   const spec = specs[m];
   const sideName = pickSide(spec, frames);
   const seen: { t: number; body: Body; frame: Frame }[] = [];

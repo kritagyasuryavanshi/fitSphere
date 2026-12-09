@@ -177,7 +177,7 @@ export function Checker({ initial, list }: { initial?: Movement; list: MovementI
 
       <Step n={2} title="Add your video">
         <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="How to film">
-          {[info.camera === 'front' ? 'Facing the camera' : 'Side on to the camera', '2 to 3 metres away', 'Whole body in frame', '2 to 5 reps'].map((tip) => (
+          {[info.camera === 'front' ? 'Facing the camera' : 'Side on to the camera', '2 to 3 metres away', 'Whole body in frame', info.hold ? 'Hold 10 to 30 seconds' : '2 to 5 reps'].map((tip) => (
             <li key={tip}>
               <Tag>{tip}</Tag>
             </li>
@@ -244,7 +244,7 @@ export function Checker({ initial, list }: { initial?: Movement; list: MovementI
             {state.step === 'idle' ? (
               <div className="flex flex-col gap-2 bg-mist p-6">
                 <p className="m-0 text-[18px] font-semibold">Ready when you are</p>
-                <p className="m-0 text-[16px] text-ink-soft">Press Check my form. The checker reads your {name.toLowerCase()} rep by rep, in about 10 to 30 seconds.</p>
+                <p className="m-0 text-[16px] text-ink-soft">Press Check my form. The checker reads your {name.toLowerCase()} {info.hold ? 'second by second' : 'rep by rep'}, in about 10 to 30 seconds.</p>
               </div>
             ) : null}
             {busy ? (
@@ -281,47 +281,17 @@ function Results({ report, name, cut, show, again }: { report: Exclude<Report, {
           </p>
           <div className="flex flex-col gap-1 pb-1">
             <h2 id="result" className="m-0 text-[20px] font-semibold">
-              Clean {report.good === 1 ? 'rep' : 'reps'}
+              {report.hold ? 'Seconds in good position' : `Clean ${report.good === 1 ? 'rep' : 'reps'}`}
             </h2>
             <p className="m-0 text-[15px] text-faint">
-              {report.reps} {name.toLowerCase()} {report.reps === 1 ? 'rep' : 'reps'} found
+              {report.hold ? `${report.reps} seconds of ${name.toLowerCase()} held` : `${report.reps} ${name.toLowerCase()} ${report.reps === 1 ? 'rep' : 'reps'} found`}
             </p>
           </div>
         </div>
-        <ol className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-2 p-0">
-          {report.perRep.map((r) => (
-            <li key={r.n}>
-              <button
-                type="button"
-                onClick={() => show(r.t)}
-                aria-label={`Show me rep ${r.n}: ${r.faults.length ? `fix ${r.faults.join(' and ')}` : 'good'}`}
-                className={`flex w-full flex-col items-start gap-1 p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper ${
-                  r.faults.length ? 'border border-paper/30 hover:border-paper' : 'bg-volt text-ink hover:bg-paper'
-                }`}
-              >
-                <span className="flex w-full items-center justify-between text-[13px] font-medium opacity-80">
-                  Rep {r.n}
-                  <span className="tabular-nums">{clock(r.t)}</span>
-                </span>
-                <span className="text-[17px] font-semibold">{r.faults.length ? r.faults.join(', ') : 'Good'}</span>
-                <span className="flex flex-col text-[13px] tabular-nums opacity-80">
-                  <span>
-                    {report.joint} {r.angle}°
-                  </span>
-                  <span className="flex flex-wrap gap-x-2">
-                    {report.phaseNames.map((p, i) => (
-                      <span key={p} className="whitespace-nowrap">
-                        {p} {r.phases[i]!.toFixed(1)} s
-                      </span>
-                    ))}
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ol>
-        <p className="m-0 text-[14px] text-faint">Tap a rep to see it on your video. The angle is your {report.joint.toLowerCase()} at the turning point; the seconds are how long each half of the rep took.</p>
+        {/* A hold has no reps: the seconds above and the findings below say it all. */}
+        {report.hold ? null : <RepGrid report={report} show={show} />}
       </div>
+
 
       {faults.length ? (
         <div className="flex flex-col gap-4">
@@ -387,5 +357,45 @@ function Results({ report, name, cut, show, again }: { report: Exclude<Report, {
         {cut ? <p className="m-0 text-[14px] text-muted">Only the first {MAX_SECONDS} seconds were checked.</p> : null}
       </div>
     </section>
+  );
+}
+
+function RepGrid({ report, show }: { report: Exclude<Report, { error: string }>; show: (t: number) => void }) {
+  return (
+    <>
+        <ol className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-2 p-0">
+          {report.perRep.map((r) => (
+            <li key={r.n}>
+              <button
+                type="button"
+                onClick={() => show(r.t)}
+                aria-label={`Show me rep ${r.n}: ${r.faults.length ? `fix ${r.faults.join(' and ')}` : 'good'}`}
+                className={`flex w-full flex-col items-start gap-1 p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper ${
+                  r.faults.length ? 'border border-paper/30 hover:border-paper' : 'bg-volt text-ink hover:bg-paper'
+                }`}
+              >
+                <span className="flex w-full items-center justify-between text-[13px] font-medium opacity-80">
+                  Rep {r.n}
+                  <span className="tabular-nums">{clock(r.t)}</span>
+                </span>
+                <span className="text-[17px] font-semibold">{r.faults.length ? r.faults.join(', ') : 'Good'}</span>
+                <span className="flex flex-col text-[13px] tabular-nums opacity-80">
+                  <span>
+                    {report.joint} {r.angle}°
+                  </span>
+                  <span className="flex flex-wrap gap-x-2">
+                    {report.phaseNames.map((p, i) => (
+                      <span key={p} className="whitespace-nowrap">
+                        {p} {r.phases[i]!.toFixed(1)} s
+                      </span>
+                    ))}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <p className="m-0 text-[14px] text-faint">Tap a rep to see it on your video. The angle is your {report.joint.toLowerCase()} at the turning point; the seconds are how long each half of the rep took.</p>
+    </>
   );
 }
