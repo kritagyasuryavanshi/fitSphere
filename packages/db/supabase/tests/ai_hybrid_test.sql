@@ -1,10 +1,13 @@
 -- New-user path M5: the global daily cap and the new answer kinds (20270107000000_ai_hybrid.sql).
 begin;
-select plan(5);
+select plan(6);
 
 insert into auth.users (id, email, email_confirmed_at) values ('b7000000-0000-0000-0000-0000000000a1', 'ai-hybrid@t.test', now());
 update public.profiles set date_of_birth = '1995-01-01' where id = 'b7000000-0000-0000-0000-0000000000a1';
 create function pg_temp.as_user(uid text) returns void language sql as $$ select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', uid), true) $$;
+
+-- The Gemini free tier allows 20 requests a day per project; 15 leaves room for checks (20270110000000_ai_cap_15.sql).
+select is(public.ai_global_daily_cap(), 15, 'the global cap fits the free-tier quota');
 
 -- Fill today's global cap with other people's questions (straight in, as the table owner).
 insert into auth.users (id, email, email_confirmed_at)
