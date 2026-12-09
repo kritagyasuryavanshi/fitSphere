@@ -1,0 +1,1228 @@
+[
+ {
+  "slug": "sc-athletic-base",
+  "category": "sc",
+  "title": "S&C Athletic Base",
+  "weeks": 4,
+  "summary": "Four weeks of strength and conditioning basics, 3 sessions a week, about 30 minutes each. Squat, hinge, push, pull and land well, with one dumbbell or kettlebell at home.",
+  "sessions": [
+   {
+    "week": 1,
+    "day": 1,
+    "title": "Squat and bridge",
+    "items": [
+     {
+      "item": "sc-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 360
+      }
+     },
+     {
+      "item": "goblet-squat",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "glute-bridge",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 12
+      }
+     },
+     {
+      "item": "plank-variations",
+      "type": "rounds",
+      "prescription": {
+       "rounds": 3,
+       "work_s": 30,
+       "rest_s": 30
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 1,
+    "day": 3,
+    "title": "Hips and trunk",
+    "items": [
+     {
+      "item": "sc-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 360
+      }
+     },
+     {
+      "item": "hip-mobility-flow",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     },
+     {
+      "item": "goblet-squat",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "plank-variations",
+      "type": "rounds",
+      "prescription": {
+       "rounds": 3,
+       "work_s": 30,
+       "rest_s": 30
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 1,
+    "day": 5,
+    "title": "Patterns",
+    "items": [
+     {
+      "item": "sc-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 360
+      }
+     },
+     {
+      "item": "goblet-squat",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "glute-bridge",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 12
+      }
+     },
+     {
+      "item": "plank-variations",
+      "type": "rounds",
+      "prescription": {
+       "rounds": 3,
+       "work_s": 30,
+       "rest_s": 30
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 2,
+    "day": 1,
+    "title": "Push and pull",
+    "items": [
+     {
+      "item": "sc-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 360
+      }
+     },
+     {
+      "item": "guard-push-up",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "dumbbell-row",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "pallof-press",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 2,
+    "day": 3,
+    "title": "Legs and trunk",
+    "items": [
+     {
+      "item": "sc-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 360
+      }
+     },
+     {
+      "item": "goblet-squat",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "glute-bridge",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 12
+      }
+     },
+     {
+      "item": "pallof-press",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 2,
+    "day": 5,
+    "title": "Upper body",
+    "items": [
+     {
+      "item": "sc-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 360
+      }
+     },
+     {
+      "item": "guard-push-up",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "dumbbell-row",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "plank-variations",
+      "type": "rounds",
+      "prescription": {
+       "rounds": 3,
+       "work_s": 30,
+       "rest_s": 30
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 3,
+    "day": 1,
+    "title": "Hinge",
+    "items": [
+     {
+      "item": "sc-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 360
+      }
+     },
+     {
+      "item": "kettlebell-swing",
+      "type": "sets",
+      "prescription": {
+       "sets": 4,
+       "reps": 12
+      }
+     },
+     {
+      "item": "reverse-lunge",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "dead-bug",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 3,
+    "day": 3,
+    "title": "Single leg",
+    "items": [
+     {
+      "item": "sc-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 360
+      }
+     },
+     {
+      "item": "hip-mobility-flow",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     },
+     {
+      "item": "reverse-lunge",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "glute-bridge",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 12
+      }
+     },
+     {
+      "item": "dead-bug",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 3,
+    "day": 5,
+    "title": "Hinge and push",
+    "items": [
+     {
+      "item": "sc-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 360
+      }
+     },
+     {
+      "item": "kettlebell-swing",
+      "type": "sets",
+      "prescription": {
+       "sets": 4,
+       "reps": 12
+      }
+     },
+     {
+      "item": "guard-push-up",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "dumbbell-row",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 4,
+    "day": 1,
+    "title": "Land and swing",
+    "items": [
+     {
+      "item": "sc-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 360
+      }
+     },
+     {
+      "item": "snap-down",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 5
+      }
+     },
+     {
+      "item": "kettlebell-swing",
+      "type": "sets",
+      "prescription": {
+       "sets": 4,
+       "reps": 12
+      }
+     },
+     {
+      "item": "goblet-squat",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 4,
+    "day": 3,
+    "title": "Strength",
+    "items": [
+     {
+      "item": "sc-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 360
+      }
+     },
+     {
+      "item": "reverse-lunge",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "guard-push-up",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "dumbbell-row",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "dead-bug",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 4,
+    "day": 5,
+    "title": "Put it together",
+    "items": [
+     {
+      "item": "sc-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 360
+      }
+     },
+     {
+      "item": "snap-down",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 5
+      }
+     },
+     {
+      "item": "kettlebell-swing",
+      "type": "sets",
+      "prescription": {
+       "sets": 4,
+       "reps": 12
+      }
+     },
+     {
+      "item": "goblet-squat",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "pallof-press",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "gym-foundations",
+  "category": "gym",
+  "title": "Gym Foundations",
+  "weeks": 4,
+  "summary": "Four weeks to learn the main gym lifts, 3 full-body sessions a week, A and B days in turn. Start light, add sets, then add load. About 35 minutes each.",
+  "sessions": [
+   {
+    "week": 1,
+    "day": 1,
+    "title": "Day A",
+    "items": [
+     {
+      "item": "gym-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 480
+      }
+     },
+     {
+      "item": "back-squat",
+      "type": "sets",
+      "prescription": {
+       "sets": 2,
+       "reps": 10
+      }
+     },
+     {
+      "item": "dumbbell-bench-press",
+      "type": "sets",
+      "prescription": {
+       "sets": 2,
+       "reps": 10
+      }
+     },
+     {
+      "item": "barbell-row",
+      "type": "sets",
+      "prescription": {
+       "sets": 2,
+       "reps": 10
+      }
+     },
+     {
+      "item": "plank-variations",
+      "type": "rounds",
+      "prescription": {
+       "rounds": 3,
+       "work_s": 30,
+       "rest_s": 30
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 1,
+    "day": 3,
+    "title": "Day B",
+    "items": [
+     {
+      "item": "gym-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 480
+      }
+     },
+     {
+      "item": "romanian-deadlift",
+      "type": "sets",
+      "prescription": {
+       "sets": 2,
+       "reps": 10
+      }
+     },
+     {
+      "item": "overhead-press",
+      "type": "sets",
+      "prescription": {
+       "sets": 2,
+       "reps": 10
+      }
+     },
+     {
+      "item": "lat-pulldown",
+      "type": "sets",
+      "prescription": {
+       "sets": 2,
+       "reps": 10
+      }
+     },
+     {
+      "item": "dumbbell-curl",
+      "type": "sets",
+      "prescription": {
+       "sets": 2,
+       "reps": 10
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 1,
+    "day": 5,
+    "title": "Day A",
+    "items": [
+     {
+      "item": "gym-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 480
+      }
+     },
+     {
+      "item": "back-squat",
+      "type": "sets",
+      "prescription": {
+       "sets": 2,
+       "reps": 10
+      }
+     },
+     {
+      "item": "dumbbell-bench-press",
+      "type": "sets",
+      "prescription": {
+       "sets": 2,
+       "reps": 10
+      }
+     },
+     {
+      "item": "barbell-row",
+      "type": "sets",
+      "prescription": {
+       "sets": 2,
+       "reps": 10
+      }
+     },
+     {
+      "item": "plank-variations",
+      "type": "rounds",
+      "prescription": {
+       "rounds": 3,
+       "work_s": 30,
+       "rest_s": 30
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 2,
+    "day": 1,
+    "title": "Day B",
+    "items": [
+     {
+      "item": "gym-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 480
+      }
+     },
+     {
+      "item": "romanian-deadlift",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "overhead-press",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "lat-pulldown",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "dumbbell-curl",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 2,
+    "day": 3,
+    "title": "Day A",
+    "items": [
+     {
+      "item": "gym-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 480
+      }
+     },
+     {
+      "item": "back-squat",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "dumbbell-bench-press",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "barbell-row",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "plank-variations",
+      "type": "rounds",
+      "prescription": {
+       "rounds": 3,
+       "work_s": 30,
+       "rest_s": 30
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 2,
+    "day": 5,
+    "title": "Day B",
+    "items": [
+     {
+      "item": "gym-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 480
+      }
+     },
+     {
+      "item": "romanian-deadlift",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "overhead-press",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "lat-pulldown",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "dumbbell-curl",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 10
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 3,
+    "day": 1,
+    "title": "Day A",
+    "items": [
+     {
+      "item": "gym-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 480
+      }
+     },
+     {
+      "item": "back-squat",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "dumbbell-bench-press",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "barbell-row",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "plank-variations",
+      "type": "rounds",
+      "prescription": {
+       "rounds": 3,
+       "work_s": 30,
+       "rest_s": 30
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 3,
+    "day": 3,
+    "title": "Day B",
+    "items": [
+     {
+      "item": "gym-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 480
+      }
+     },
+     {
+      "item": "romanian-deadlift",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "overhead-press",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "lat-pulldown",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "dumbbell-curl",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 3,
+    "day": 5,
+    "title": "Day A",
+    "items": [
+     {
+      "item": "gym-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 480
+      }
+     },
+     {
+      "item": "back-squat",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "dumbbell-bench-press",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "barbell-row",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "plank-variations",
+      "type": "rounds",
+      "prescription": {
+       "rounds": 3,
+       "work_s": 30,
+       "rest_s": 30
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 4,
+    "day": 1,
+    "title": "Day B",
+    "items": [
+     {
+      "item": "gym-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 480
+      }
+     },
+     {
+      "item": "romanian-deadlift",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "overhead-press",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "lat-pulldown",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "dumbbell-curl",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 4,
+    "day": 3,
+    "title": "Day A",
+    "items": [
+     {
+      "item": "gym-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 480
+      }
+     },
+     {
+      "item": "back-squat",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "dumbbell-bench-press",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "barbell-row",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "plank-variations",
+      "type": "rounds",
+      "prescription": {
+       "rounds": 3,
+       "work_s": 30,
+       "rest_s": 30
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   },
+   {
+    "week": 4,
+    "day": 5,
+    "title": "Day B \u00b7 test your best sets",
+    "items": [
+     {
+      "item": "gym-warm-up",
+      "type": "time",
+      "prescription": {
+       "seconds": 480
+      }
+     },
+     {
+      "item": "romanian-deadlift",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "overhead-press",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "lat-pulldown",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "dumbbell-curl",
+      "type": "sets",
+      "prescription": {
+       "sets": 3,
+       "reps": 8
+      }
+     },
+     {
+      "item": "full-body-cool-down",
+      "type": "time",
+      "prescription": {
+       "seconds": 300
+      }
+     }
+    ]
+   }
+  ]
+ }
+]

@@ -36,3 +36,29 @@ test('a new boxer starts the plan from Today and logs a drill that only they see
   await log.getByRole('button', { name: 'Save and next drill' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Stance' })).toBeVisible();
 });
+
+// New-user path M7: S&C Athletic Base and Gym Foundations, and the suggestion rules of section 6.
+test('the start page lists all three free plans', async ({ page }) => {
+  await page.goto('/start');
+  for (const t of ['Boxing Basics', 'S&C Athletic Base', 'Gym Foundations']) await expect(page.getByRole('link', { name: new RegExp(t) })).toBeVisible();
+  await page.getByRole('link', { name: /Gym Foundations/ }).click();
+  await expect(page.getByText('Day A').first()).toBeVisible();
+});
+
+test('a home-gym lifter is offered S&C Athletic Base, and an experienced lifter sees "Find a coach" first', async ({ page, browser }) => {
+  const home = await createUser(['athlete']);
+  expect((await admin().from('athlete_prefs').insert({ user_id: home.id, category_id: 'gym', answers: { place: 'home', lifting: 'new' } })).error).toBeNull();
+  await signInWithEmail(page, home.email);
+  await page.goto('/today');
+  await expect(page.getByRole('region', { name: 'S&C Athletic Base' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Find a coach' })).toHaveCount(0);
+
+  const pro = await createUser(['athlete']);
+  expect((await admin().from('athlete_prefs').insert({ user_id: pro.id, category_id: 'gym', answers: { place: 'full_gym', lifting: '3_plus' } })).error).toBeNull();
+  const other = await browser.newPage();
+  await signInWithEmail(other, pro.email);
+  await other.goto('/today');
+  const offer = other.getByRole('region', { name: 'Gym Foundations' });
+  await expect(offer.getByRole('link', { name: 'Find a coach' })).toHaveAttribute('href', '/coaches');
+  await other.close();
+});

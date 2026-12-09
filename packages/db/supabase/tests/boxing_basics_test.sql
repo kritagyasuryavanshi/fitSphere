@@ -41,7 +41,7 @@ create temp table before as select (select count(*) from public.programs) p, (se
 select public.seed_boxing_basics();
 select is((select count(*) from public.programs) || '|' || (select count(*) from public.session_items) || '|' || (select count(*) from public.content_faults),
   (select p || '|' || s || '|' || f from before), 'the seed is idempotent');
-select is((select count(*)::int from public.programs where kind = 'starter'), 1, 'and makes one plan');
+select is((select count(*)::int from public.programs where slug = 'boxing-basics'), 1, 'and makes one Boxing Basics plan');
 
 select * from finish();
 rollback;
