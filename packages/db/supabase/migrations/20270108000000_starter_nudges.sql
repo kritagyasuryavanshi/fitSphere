@@ -29,8 +29,11 @@ declare
   n int := 0;
   r record;
 begin
+  -- One run at a time, so two overlapping cron calls cannot both queue the same email (Codex review).
+  perform pg_advisory_xact_lock(hashtext('queue_starter_nudges'));
   for r in
-    select e.athlete_id, v.title as plan, string_agg(distinct coalesce(nullif(s.title, ''), v.title), ' and ') as what
+    -- One email per athlete, naming every starter plan's session tomorrow.
+    select e.athlete_id, string_agg(distinct v.title, ' and ') as plan, string_agg(distinct coalesce(nullif(s.title, ''), v.title), ' and ') as what
     from public.enrollments e
     join public.programs p on p.id = e.program_id and p.kind = 'starter'
     join public.program_versions v on v.id = public.version_in_effect(e.program_id, today)
@@ -40,7 +43,7 @@ begin
       and public.email_wanted(e.athlete_id, 'starter_nudge')
       and not exists (select 1 from public.email_outbox o
         where o.user_id = e.athlete_id and o.template = 'starter_nudge' and o.created_at >= (today::timestamp at time zone 'Asia/Kolkata'))
-    group by e.athlete_id, v.title
+    group by e.athlete_id
   loop
     insert into public.email_outbox (user_id, to_email, template, data)
     select r.athlete_id, u.email, 'starter_nudge', jsonb_build_object('what', r.what, 'plan', r.plan)
