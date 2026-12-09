@@ -51,7 +51,7 @@ async function Story({ params, searchParams }: PageProps<'/coaching/[id]/story'>
 
   return (
     <>
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95]">Your story</h1>
+      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.92] md:text-[64px]">Your story</h1>
       <p className="m-0 text-[16px] text-ink-soft">Your coach wrote this about your coaching ({g.package_title}). Nothing shows in public unless you approve it.</p>
       {typeof ok === 'string' && done[ok] ? (
         <p role="status" className="m-0 text-[15px] font-medium text-success">
@@ -66,7 +66,7 @@ async function Story({ params, searchParams }: PageProps<'/coaching/[id]/story'>
           That did not save. Try again.
         </p>
       ) : null}
-      <blockquote className="m-0 border-l-4 border-volt bg-mist p-4 text-[17px] leading-[1.6]">{current.body}</blockquote>
+      <blockquote className="m-0 border-l-4 border-volt bg-mist p-4 text-[17px] leading-[1.6] rounded-card">{current.body}</blockquote>
       {photos.data.length ? (
         <div className="flex flex-wrap gap-3">
           {photos.data.map((p, n) =>

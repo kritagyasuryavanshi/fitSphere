@@ -73,7 +73,7 @@ async function Coaching() {
           ))}
         </ul>
       ) : (
-        <p className="m-0 bg-mist p-6 text-[16px] text-ink-soft">No other coaches are live yet. New coaches appear here once FitSphere approves them.</p>
+        <p className="m-0 bg-mist p-6 text-[16px] text-ink-soft rounded-card">No other coaches are live yet. New coaches appear here once FitSphere approves them.</p>
       )}
     </section>
   );
@@ -165,7 +165,7 @@ async function Coaching() {
         const refundable = quotes[i].data;
         const refunding = g.orders?.some((o) => o.payments?.some((p) => p.refunds?.some((r) => r.status === 'requested')));
         return (
-          <li key={g.id} className="flex flex-col items-start gap-2 border border-line p-5">
+          <li key={g.id} className="flex flex-col items-start gap-2 border border-line p-5 rounded-card">
             <div className="flex w-full items-center gap-4">
               <span aria-hidden="true" className="flex size-12 flex-none items-center justify-center rounded-full bg-ink font-display text-[22px] text-volt">
                 {initial(coach)}
@@ -250,7 +250,7 @@ export default function CoachingPage() {
     <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-12 px-4 pb-24 pt-8 md:px-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">Your coaching</h1>
+          <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Your coaching</h1>
           <p className="m-0 text-[17px] text-ink-soft">Your coach, your plan, and other coaches to compare.</p>
         </div>
         <Link href="/messages" className={buttonClass({ variant: 'light' })}>

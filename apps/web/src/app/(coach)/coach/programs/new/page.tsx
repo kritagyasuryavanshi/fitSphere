@@ -21,7 +21,7 @@ export default function NewProgramPage() {
       <Link href="/coach/programs" className="self-start text-[14px] font-medium underline underline-offset-4">
         Programs
       </Link>
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95]">New program</h1>
+      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.92] md:text-[64px]">New program</h1>
       <Suspense fallback={null}>
         <Form />
       </Suspense>

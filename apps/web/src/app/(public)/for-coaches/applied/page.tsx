@@ -13,7 +13,7 @@ export default function AppliedPage() {
           <path d="M5 12.5l4.5 4.5L19 7.5" />
         </svg>
       </span>
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">Application sent.</h1>
+      <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Application sent.</h1>
       <p className="m-0 text-[16px] leading-[1.6] text-ink-soft">
         Thanks. We read every application and reply by email. If you are a fit, an admin turns on your coach tools.
       </p>

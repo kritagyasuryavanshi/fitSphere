@@ -36,7 +36,7 @@ export function WaterCalculator() {
           </p>
         ) : null}
         {result?.ok ? (
-          <dl aria-label="Your water plan" className="m-0 flex flex-col gap-3 border border-line p-5">
+          <dl aria-label="Your water plan" className="m-0 flex flex-col gap-3 border border-line p-5 rounded-card">
             <div>
               <dt className="text-[14px] text-muted">Each day, from food and drink</dt>
               <dd className="m-0 font-display text-[40px] uppercase leading-none">About {result.baselineL} L</dd>

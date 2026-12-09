@@ -10,7 +10,7 @@ export function CopyLink({ url, title }: { url: string; title: string }) {
     <div className="flex flex-col gap-3">
       <label className="flex flex-col gap-2 text-[15px] font-medium">
         Invite link
-        <input readOnly value={url} onFocus={(e) => e.target.select()} className="min-h-12 border border-line-strong bg-mist px-3 font-mono text-[14px] font-normal" />
+        <input readOnly value={url} onFocus={(e) => e.target.select()} className="min-h-12 border border-line-strong bg-mist px-3 font-mono text-[14px] font-normal rounded-xl" />
       </label>
       <div className="flex flex-wrap gap-3">
         <Button

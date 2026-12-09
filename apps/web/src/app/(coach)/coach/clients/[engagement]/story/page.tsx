@@ -49,7 +49,7 @@ async function Story({ params, searchParams }: PageProps<'/coach/clients/[engage
 
   return (
     <>
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95]">Client story</h1>
+      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.92] md:text-[64px]">Client story</h1>
       <p className="m-0 text-[16px] text-ink-soft">
         About your client on {g.package_title}. It shows on your profile only after they approve these exact words. Photos need their second, separate approval.
       </p>
@@ -70,7 +70,7 @@ async function Story({ params, searchParams }: PageProps<'/coach/clients/[engage
           <label htmlFor="story-body" className="text-[15px] font-medium">
             The story
           </label>
-          <textarea id="story-body" name="body" required minLength={20} maxLength={2000} rows={7} defaultValue={current?.body ?? ''} className="border border-line-strong p-3 text-[16px]" />
+          <textarea id="story-body" name="body" required minLength={20} maxLength={2000} rows={7} defaultValue={current?.body ?? ''} className="border border-line-strong p-3 text-[16px] rounded-card" />
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor="story-photos" className="text-[15px] font-medium">

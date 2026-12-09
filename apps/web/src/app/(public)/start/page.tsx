@@ -19,7 +19,7 @@ async function Plans() {
   if (sports.error) throw sports.error;
   const names = new Map(sports.data.map((c) => [c.id, c.name]));
   if (!plans.data.length) {
-    return <p className="m-0 border border-dashed border-line-strong p-6 text-[16px] text-ink-soft">The first plans open soon. Start with the lessons in the library.</p>;
+    return <p className="m-0 border border-dashed border-line-strong p-6 text-[16px] text-ink-soft rounded-card">The first plans open soon. Start with the lessons in the library.</p>;
   }
   return (
     <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">

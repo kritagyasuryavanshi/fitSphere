@@ -44,7 +44,7 @@ export function CardSections({ notes, faults }: { notes: CardNote[]; faults: Car
         <Section title="Common faults">
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
             {sorted.map((f) => (
-              <li key={f.position} className="flex flex-col gap-3 bg-mist p-5">
+              <li key={f.position} className="flex flex-col gap-3 bg-mist p-5 rounded-card">
                 <h3 className="m-0 text-[18px] font-semibold">{f.name}</h3>
                 <dl className="m-0 grid gap-3 text-[15px] leading-[1.5] sm:grid-cols-[9rem_minmax(0,1fr)]">
                   <dt className="font-medium text-muted">What it looks like</dt>

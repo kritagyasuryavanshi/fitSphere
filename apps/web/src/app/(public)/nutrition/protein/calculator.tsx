@@ -13,7 +13,7 @@ export function ProteinCalculator() {
       <Input label="Body weight (kg)" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} error={result && !result.ok ? result.error : undefined} />
       <div aria-live="polite">
         {result?.ok ? (
-          <dl aria-label="Your protein range" className="m-0 flex flex-col gap-3 border border-line p-5">
+          <dl aria-label="Your protein range" className="m-0 flex flex-col gap-3 border border-line p-5 rounded-card">
             <div>
               <dt className="text-[14px] text-muted">Each day</dt>
               <dd className="m-0 font-display text-[40px] uppercase leading-none">

@@ -28,7 +28,7 @@ export function SendForm({ conversationId, to }: { conversationId: string; to: s
       <input type="hidden" name="conversation" value={conversationId} />
       <label className="flex flex-col gap-2 text-[15px] font-medium">
         Message {to}
-        <textarea name="body" rows={3} maxLength={2000} required defaultValue={state.draft ?? ''} className="resize-y border border-line-strong p-3 text-[16px] font-normal" />
+        <textarea name="body" rows={3} maxLength={2000} required defaultValue={state.draft ?? ''} className="resize-y border border-line-strong p-3 text-[16px] font-normal rounded-xl" />
       </label>
       {state.error ? (
         <p role="status" className="m-0 text-[14px] font-medium text-danger">

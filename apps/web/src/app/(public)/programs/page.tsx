@@ -26,7 +26,7 @@ async function ShownPrograms() {
   });
   if (!programs.length) {
     return (
-      <p className="m-0 border border-dashed border-line-strong p-6 text-[16px] text-ink-soft">
+      <p className="m-0 border border-dashed border-line-strong p-6 text-[16px] text-ink-soft rounded-card">
         No coach shows a program publicly yet. Your coach sends you an invite link to join theirs.
       </p>
     );

@@ -9,7 +9,7 @@ export type Sections = [string, string[]][];
 export function LegalPage({ title, updated, sections, other }: { title: string; updated: string; sections: Sections; other: { href: string; label: string } }) {
   return (
     <main className="mx-auto flex w-full max-w-[760px] flex-col gap-6 px-4 pb-20 pt-8 md:px-10">
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95]">{title}</h1>
+      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.92] md:text-[64px]">{title}</h1>
       <p role="note" className="m-0 border-l-4 border-warning bg-mist px-4 py-3 text-[15px] text-ink-soft">
         Draft for the invite beta. A lawyer is reviewing this text, and we will tell you before any change that affects you.
       </p>

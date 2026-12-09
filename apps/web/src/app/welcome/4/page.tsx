@@ -31,7 +31,7 @@ async function Summary() {
 
   return (
     <>
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px] md:leading-[0.9]">You’re in, {name}</h1>
+      <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px] md:leading-[0.9]">You’re in, {name}</h1>
       <dl className="m-0 border-t border-line">
         {rows.map(([term, value]) => (
           <div key={term} className="flex justify-between gap-4 border-b border-line py-3 text-[15px]">
@@ -50,7 +50,7 @@ async function Summary() {
           ['I have a coach’s invite link', 'Join their program'],
           ['Start on my own', 'Lessons and drills, no coach yet'],
         ].map(([title, hint]) => (
-          <Link key={title} href={homeFor(roles)} className="flex flex-col gap-1 border border-line-strong p-4 hover:border-ink">
+          <Link key={title} href={homeFor(roles)} className="flex flex-col gap-1 border border-line-strong p-4 hover:border-ink rounded-card">
             <span className="text-[16px] font-medium">{title}</span>
             <span className="text-[14px] text-muted">{hint}</span>
           </Link>

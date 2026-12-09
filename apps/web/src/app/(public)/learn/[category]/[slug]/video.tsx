@@ -101,7 +101,7 @@ export function Video({ id, title, start, end, positions }: { id: string; title:
               setPaused(!paused);
               if (paused) setHeld(null);
             }}
-            className="min-h-11 border border-line-strong px-4 text-[15px] font-medium"
+            className="min-h-11 border border-line-strong px-4 text-[15px] font-medium rounded-xl"
           >
             {paused ? 'Play' : 'Pause'}
           </button>
@@ -163,7 +163,7 @@ export function PositionList({ positions, held = null, onJump }: { positions: Po
                   {body}
                 </button>
               ) : (
-                <div className="flex h-full flex-col gap-2 border border-line-strong p-4">{body}</div>
+                <div className="flex h-full flex-col gap-2 border border-line-strong p-4 rounded-card">{body}</div>
               )}
             </li>
           );

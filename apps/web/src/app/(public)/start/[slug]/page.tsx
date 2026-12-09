@@ -57,7 +57,7 @@ async function Plan({ params }: PageProps<'/start/[slug]'>) {
       </div>
       <ol className="m-0 grid list-none gap-6 p-0 md:grid-cols-2">
         {weeks.map((w) => (
-          <li key={w} className="flex flex-col gap-3 border border-line p-5">
+          <li key={w} className="flex flex-col gap-3 border border-line p-5 rounded-card">
             <h2 className={h3}>Week {w}</h2>
             <ul className="m-0 flex list-none flex-col p-0">
               {sessions.data

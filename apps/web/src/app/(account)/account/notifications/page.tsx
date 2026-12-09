@@ -62,7 +62,7 @@ async function Notifications() {
           </ul>
         </>
       ) : (
-        <div className="flex flex-col items-start gap-3 bg-mist p-8">
+        <div className="flex flex-col items-start gap-3 bg-mist p-8 rounded-card">
           <p className="m-0 text-[18px] font-medium">No notifications yet</p>
           <p className="m-0 text-[16px] text-muted">Feedback from your coach, new lessons and today&rsquo;s session show up here.</p>
         </div>
@@ -85,7 +85,7 @@ export default function NotificationsPage() {
       <Link href="/account" className="self-start text-[14px] font-medium underline underline-offset-4">
         Account
       </Link>
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95]">Notifications</h1>
+      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.92] md:text-[64px]">Notifications</h1>
       <Suspense fallback={null}>
         <Notifications />
       </Suspense>

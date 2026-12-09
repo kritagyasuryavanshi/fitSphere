@@ -101,7 +101,7 @@ async function SearchBox({ searchParams }: PageProps<'/search'>) {
 export default function SearchPage(props: PageProps<'/search'>) {
   return (
     <main className="mx-auto w-full max-w-[900px] px-4 pb-20 pt-8 md:px-10">
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">Search</h1>
+      <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Search</h1>
       <Suspense fallback={null}>
         <SearchBox {...props} />
         <Results {...props} />

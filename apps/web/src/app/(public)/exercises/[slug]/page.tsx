@@ -49,7 +49,7 @@ async function Exercise({ params }: PageProps<'/exercises/[slug]'>) {
         <ul aria-label="Positions" className="m-0 grid list-none grid-cols-2 gap-2 p-0 md:gap-4">
           {e.images.map((src, i) => (
             <li key={src} className="flex flex-col gap-2">
-              <div className="relative aspect-[4/3] overflow-hidden bg-mist">
+              <div className="relative aspect-[4/3] overflow-hidden bg-mist rounded-card">
                 {/* unoptimized: outside photos would use up the Vercel image quota. */}
                 <Image src={src} alt={`${e.name}, ${(labels[i] ?? `position ${i + 1}`).toLowerCase()} position`} fill unoptimized priority={i === 0} sizes="(min-width: 768px) 560px, 50vw" className="object-cover" />
               </div>

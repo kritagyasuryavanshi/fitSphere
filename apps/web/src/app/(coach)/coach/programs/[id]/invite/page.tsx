@@ -25,7 +25,7 @@ async function Invite({ params, searchParams }: PageProps<'/coach/programs/[id]/
 
   return (
     <>
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">Invite athletes</h1>
+      <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Invite athletes</h1>
       <p className="m-0 text-[18px] font-medium">{program.title}</p>
       {reset === '1' ? (
         <p role="status" className="m-0 bg-success-soft p-4 text-[15px] font-medium text-success">
@@ -36,7 +36,7 @@ async function Invite({ params, searchParams }: PageProps<'/coach/programs/[id]/
           Removed. You no longer see their logs or sign-up answers, and the link does not let them back in.
         </p>
       ) : removed === 'gone' ? (
-        <p role="status" className="m-0 bg-mist p-4 text-[15px] font-medium">
+        <p role="status" className="m-0 bg-mist p-4 text-[15px] font-medium rounded-card">
           They had already left the program, so nothing was removed. Your access to their data has ended.
         </p>
       ) : reset === 'failed' ? (
@@ -67,11 +67,11 @@ async function Invite({ params, searchParams }: PageProps<'/coach/programs/[id]/
             ))}
           </ul>
         ) : (
-          <p className="m-0 bg-mist p-6 text-[16px] text-muted">Nobody has joined yet.</p>
+          <p className="m-0 bg-mist p-6 text-[16px] text-muted rounded-card">Nobody has joined yet.</p>
         )}
       </section>
 
-      <section aria-labelledby="reset" className="flex flex-col items-start gap-3 border border-line p-5">
+      <section aria-labelledby="reset" className="flex flex-col items-start gap-3 border border-line p-5 rounded-card">
         <h2 id="reset" className="m-0 text-[18px] font-medium">
           Link shared too widely?
         </h2>

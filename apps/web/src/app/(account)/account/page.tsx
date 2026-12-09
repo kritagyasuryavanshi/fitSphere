@@ -88,7 +88,7 @@ async function Account() {
 
       <nav aria-label="Your things" className="grid gap-3 sm:grid-cols-2">
         {SHORTCUTS.map(([href, title, hint]) => (
-          <Link key={href} href={href} className="group flex min-h-[88px] items-center justify-between gap-4 border border-line p-5 hover:border-ink hover:text-ink">
+          <Link key={href} href={href} className="group flex min-h-[88px] items-center justify-between gap-4 border border-line p-5 hover:border-ink hover:text-ink rounded-card">
             <span className="flex flex-col gap-1">
               <span className="text-[17px] font-semibold">{title}</span>
               <span className="text-[14px] text-muted">{hint}</span>
@@ -100,14 +100,14 @@ async function Account() {
         ))}
       </nav>
 
-      <section aria-labelledby="name" className="flex flex-col gap-4 border border-line p-5 md:p-6">
+      <section aria-labelledby="name" className="flex flex-col gap-4 border border-line p-5 md:p-6 rounded-card">
         <h2 id="name" className="m-0 text-[20px] font-semibold">
           Profile
         </h2>
         <NameForm name={viewer.name} />
       </section>
 
-      <section aria-labelledby="train" className="flex flex-col gap-3 border border-line p-5 md:p-6">
+      <section aria-labelledby="train" className="flex flex-col gap-3 border border-line p-5 md:p-6 rounded-card">
         <div className="flex items-center justify-between gap-4">
           <h2 id="train" className="m-0 text-[20px] font-semibold">
             Training
@@ -135,7 +135,7 @@ async function Account() {
         ))}
       </section>
 
-      <section aria-labelledby="data" className="flex flex-col gap-4 border border-line p-5 md:p-6">
+      <section aria-labelledby="data" className="flex flex-col gap-4 border border-line p-5 md:p-6 rounded-card">
         <h2 id="data" className="m-0 text-[20px] font-semibold">
           Your data
         </h2>
@@ -172,7 +172,7 @@ async function Account() {
 export default function AccountPage() {
   return (
     <main className="mx-auto flex w-full max-w-[880px] flex-col gap-6 px-4 py-10 md:px-10">
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">Account</h1>
+      <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Account</h1>
       <Suspense fallback={null}>
         <Account />
       </Suspense>

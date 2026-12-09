@@ -17,7 +17,7 @@ export function HireForm({ coachName, packages, today, latest }: { coachName: st
       <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
         <legend className="mb-2 text-[18px] font-semibold">Package</legend>
         {packages.map((k, i) => (
-          <label key={k.id} className="flex min-h-11 items-start gap-3 border border-line p-4 text-[16px] has-[:checked]:border-ink">
+          <label key={k.id} className="flex min-h-11 items-start gap-3 border border-line p-4 text-[16px] has-[:checked]:border-ink rounded-card">
             <input type="radio" name="package" value={k.id} required defaultChecked={f ? f.package === k.id : i === 0} className="mt-1 size-[18px] accent-ink" />
             <span className="flex flex-col">
               <span className="font-medium">{k.title}</span>
@@ -32,7 +32,7 @@ export function HireForm({ coachName, packages, today, latest }: { coachName: st
         <Input label="Start date" name="start" type="date" min={today} max={latest} required defaultValue={f?.start ?? today} />
         <label className="flex flex-col gap-2 text-[15px] font-medium">
           Days you can train
-          <select name="days" defaultValue={f?.days ?? '3'} className="min-h-12 border border-line-strong bg-paper px-3 text-[16px] font-normal">
+          <select name="days" defaultValue={f?.days ?? '3'} className="min-h-12 border border-line-strong bg-paper px-3 text-[16px] font-normal rounded-xl">
             {[1, 2, 3, 4, 5, 6, 7].map((d) => (
               <option key={d} value={d}>
                 {d} {d === 1 ? 'day' : 'days'} a week
@@ -43,7 +43,7 @@ export function HireForm({ coachName, packages, today, latest }: { coachName: st
       </div>
       <label className="flex flex-col gap-2 text-[15px] font-medium">
         What do you want from coaching?
-        <textarea name="goals" rows={5} maxLength={1000} defaultValue={f?.goals ?? ''} className="resize-y border border-line-strong p-3 text-[16px] font-normal" />
+        <textarea name="goals" rows={5} maxLength={1000} defaultValue={f?.goals ?? ''} className="resize-y border border-line-strong p-3 text-[16px] font-normal rounded-xl" />
         <span className="text-[13px] font-normal text-muted">{coachName} reads this before accepting. Mention any injury.</span>
       </label>
       <label className="flex min-h-11 items-start gap-3 text-[15px]">

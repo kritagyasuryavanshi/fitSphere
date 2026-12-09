@@ -18,7 +18,7 @@ export function FeedbackForm({ enrollment, name }: { enrollment: string; name: s
       <input type="hidden" name="enrollment" value={enrollment} />
       <label className="flex flex-col gap-2 text-[15px] font-medium">
         Feedback for {name}
-        <textarea name="body" rows={5} maxLength={2000} required className="resize-y border border-line-strong p-3 text-[15px] font-normal" />
+        <textarea name="body" rows={5} maxLength={2000} required className="resize-y border border-line-strong p-3 text-[15px] font-normal rounded-xl" />
       </label>
       <p role="status" className={`m-0 min-h-5 text-[14px] ${state.error ? 'font-medium text-danger' : 'text-success'}`}>
         {state.error ?? (state.sent ? `Sent. ${name} sees it on Today and in Coach feedback.` : '')}

@@ -27,7 +27,7 @@ function hrefFor(f: ExerciseFilter, page: number) {
 function ExerciseTile({ e }: { e: Exercise }) {
   return (
     <Link href={`/exercises/${e.slug}`} className="group flex flex-col gap-1">
-      <div className="relative aspect-[4/3] overflow-hidden bg-mist">
+      <div className="relative aspect-[4/3] overflow-hidden bg-mist rounded-card">
         {e.images[0] ? (
           // unoptimized: 875 outside photos would use up the Vercel image quota; they are already small JPEGs.
           <Image src={e.images[0]} alt="" fill unoptimized sizes="(min-width: 1024px) 22vw, 45vw" className="object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none" />
@@ -96,7 +96,7 @@ async function Results({ searchParams }: PageProps<'/exercises'>) {
           ))}
         </ul>
       ) : (
-        <div className="flex flex-col items-start gap-3 bg-mist p-8">
+        <div className="flex flex-col items-start gap-3 bg-mist p-8 rounded-card">
           <p className="m-0 text-[18px] font-medium">No exercises match.</p>
           <Link href="/exercises" className="text-[16px] font-medium underline underline-offset-4">
             Clear the search and filters

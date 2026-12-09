@@ -46,7 +46,7 @@ async function Shortlist() {
       </div>
       <ul className="m-0 grid list-none gap-6 p-0 lg:grid-cols-2">
         {shown.map((c) => (
-          <li key={c.coach_id} className="flex flex-col gap-2 border border-line p-5">
+          <li key={c.coach_id} className="flex flex-col gap-2 border border-line p-5 rounded-card">
             {c.checked ? <Tag variant="success">Credentials checked</Tag> : <Tag variant="outline">Credentials self-reported</Tag>}
             <Link href={`/coaches/${c.coach_id}`} className="text-[22px] font-semibold">
               {c.name}
@@ -94,7 +94,7 @@ export default function ShortlistPage() {
   return (
     <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-4 pb-24 pt-8 md:px-10">
       <div className="flex flex-col gap-2">
-        <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95]">Shortlist</h1>
+        <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.92] md:text-[64px]">Shortlist</h1>
         <p className="m-0 text-[15px] text-muted">Only you see your shortlist. Coaches are not told.</p>
       </div>
       <Suspense fallback={null}>

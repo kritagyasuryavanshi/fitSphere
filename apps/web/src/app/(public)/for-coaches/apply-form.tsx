@@ -23,7 +23,7 @@ export function ApplyForm({ name, sports }: { name: string; sports: Sport[] }) {
         <select
           name="category"
           defaultValue={values.category}
-          className="min-h-12 border border-line-strong bg-paper px-3 text-[16px] font-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          className="min-h-12 border border-line-strong bg-paper px-3 text-[16px] font-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-xl"
         >
           {sports.map((s) => (
             <option key={s.id} value={s.id}>

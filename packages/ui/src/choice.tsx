@@ -24,9 +24,9 @@ function ChoiceCard({ type, label, description, className, ...props }: CardProps
   // The chosen card has a 2 px border and 1 px less padding, so choosing does not move the layout.
   const state = props.disabled
     ? 'border border-dashed border-line-strong p-4 text-muted cursor-not-allowed'
-    : 'border border-line-strong p-4 cursor-pointer has-checked:border-2 has-checked:border-ink has-checked:p-[15px]';
+    : 'border border-line-strong p-4 cursor-pointer has-checked:border-2 has-checked:border-ink has-checked:p-[15px] has-checked:bg-mist transition-colors duration-150 hover:border-ink';
   return (
-    <label className={`flex min-h-11 items-start gap-3 ${state}`}>
+    <label className={`flex min-h-11 items-start gap-3 rounded-card ${state}`}>
       <input type={type} className={`${control} mt-0.5${className ? ` ${className}` : ''}`} {...props} />
       <span>
         <span className="block text-[16px] font-medium">{label}</span>

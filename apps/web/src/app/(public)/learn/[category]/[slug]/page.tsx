@@ -85,7 +85,7 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
             <Video id={item.videoId} title={item.title} start={item.videoStart} end={item.videoEnd} positions={item.positions} />
           ) : (
             <>
-              <div className="flex aspect-video w-full items-center justify-center bg-mist p-6 text-center text-[16px] text-muted">{item.videoBroken ? 'This video is not available right now. The coach is fixing the link.' : 'The video comes when a coach films this lesson.'}</div>
+              <div className="flex aspect-video w-full items-center justify-center bg-mist p-6 text-center text-[16px] text-muted rounded-card">{item.videoBroken ? 'This video is not available right now. The coach is fixing the link.' : 'The video comes when a coach films this lesson.'}</div>
               <PositionList positions={item.positions} />
             </>
           )}
@@ -93,7 +93,7 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
         )}
 
         <div className="flex flex-col gap-4">
-          <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">{item.title}</h1>
+          <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">{item.title}</h1>
           {meta ? <p className="m-0 text-[16px] text-muted">{meta}</p> : null}
           <div className="flex flex-wrap gap-2">
             {item.isSample ? <Tag variant="warning">Sample, awaiting a coach</Tag> : <Tag variant="success">{card ? 'Reviewed by FitSphere' : 'Coach-verified'}</Tag>}
@@ -126,14 +126,14 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
             </Link>
           ) : null}
           {typical.map((d) => (
-            <div key={d.value} className="bg-mist p-5">
+            <div key={d.value} className="bg-mist p-5 rounded-card">
               <p className="m-0 text-[14px] font-medium text-muted">{d.label}</p>
               <p className="m-0 font-display text-[32px] uppercase">{d.value}</p>
               <p className="m-0 text-[14px] text-muted">{d.note} Your coach sets your own dose.</p>
             </div>
           ))}
           {item.muscleMap.length ? (
-            <section aria-labelledby="muscles" className="flex flex-col gap-3 bg-mist p-5">
+            <section aria-labelledby="muscles" className="flex flex-col gap-3 bg-mist p-5 rounded-card">
               <h2 id="muscles" className="m-0 text-[20px] font-medium">
                 Muscles worked
               </h2>

@@ -32,7 +32,7 @@ async function Confirm({ params, searchParams }: PageProps<'/coaching/[id]/refun
   const { data: name } = g.coach_id ? await supabase.rpc('coach_public_name', { coach: g.coach_id }) : { data: null };
   const coach = name || 'your coach';
   return (
-    <section role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" className="flex flex-col gap-5 border border-line-strong p-6">
+    <section role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" className="flex flex-col gap-5 border border-line-strong p-6 rounded-card">
       <h1 id="dlg-title" className="m-0 font-display text-[40px] font-normal uppercase leading-[0.95]">
         Ask for a refund?
       </h1>

@@ -70,7 +70,7 @@ async function Review({ params, searchParams }: PageProps<'/coaching/[id]/review
       ))}
       <label className="flex flex-col gap-2 text-[16px] font-medium">
         Your review
-        <textarea name="body" required maxLength={1000} rows={5} className="border border-line-strong bg-paper p-3 text-[16px] font-normal" />
+        <textarea name="body" required maxLength={1000} rows={5} className="border border-line-strong bg-paper p-3 text-[16px] font-normal rounded-card" />
         <span className="text-[14px] font-normal text-muted">Shown with your first name and last initial. No health details.</span>
       </label>
       {message ? (

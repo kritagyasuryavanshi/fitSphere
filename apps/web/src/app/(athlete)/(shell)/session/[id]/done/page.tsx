@@ -24,7 +24,7 @@ const nextDay = new Intl.DateTimeFormat('en-IN', {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col gap-1 bg-mist p-4 md:p-5">
+    <div className="flex flex-col gap-1 bg-mist p-4 md:p-5 rounded-card">
       <dt className="text-[14px] text-muted">{label}</dt>
       <dd className="m-0 font-display text-[36px] leading-none md:text-[44px]">{value}</dd>
     </div>
@@ -196,7 +196,7 @@ async function Done({ params, searchParams }: PageProps<'/session/[id]/done'>) {
     <>
       <div className="flex flex-col gap-2">
         <p className="m-0 text-[15px] text-muted">{where}</p>
-        <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">
+        <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">
           {log.category_id === 'gym' ? 'Workout done.' : 'Session done.'}
         </h1>
       </div>
@@ -318,7 +318,7 @@ async function Done({ params, searchParams }: PageProps<'/session/[id]/done'>) {
                         {m.sets} {m.sets === 1 ? 'set' : 'sets'}
                       </span>
                     </div>
-                    <div aria-hidden="true" className="h-2 bg-mist">
+                    <div aria-hidden="true" className="h-2 bg-mist rounded-full overflow-hidden">
                       <div className="h-full bg-ink" style={{ width: `${(m.sets / mostSets) * 100}%` }} />
                     </div>
                   </li>
@@ -337,7 +337,7 @@ async function Done({ params, searchParams }: PageProps<'/session/[id]/done'>) {
           </p>
         </section>
 
-        <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-5 border border-line p-5">
+        <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-5 border border-line p-5 rounded-card">
           {learned.length ? (
             <section aria-labelledby="learned" className="flex flex-col gap-2">
               <h2 id="learned" className="m-0 text-[20px] font-semibold">

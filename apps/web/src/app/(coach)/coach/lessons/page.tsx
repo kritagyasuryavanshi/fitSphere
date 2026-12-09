@@ -55,7 +55,7 @@ async function Lessons({ searchParams }: PageProps<'/coach/lessons'>) {
         })}
       </nav>
       {!data.length ? (
-        <div className="flex flex-col items-start gap-3 bg-mist p-8">
+        <div className="flex flex-col items-start gap-3 bg-mist p-8 rounded-card">
           <p className="m-0 text-[18px] font-medium">No lessons yet</p>
           <p className="m-0 text-[16px] text-muted">Your lessons and their review status appear here.</p>
         </div>
@@ -67,7 +67,7 @@ async function Lessons({ searchParams }: PageProps<'/coach/lessons'>) {
             return (
               <li
                 key={i.id}
-                className="mb-3 flex flex-col gap-2 border border-line p-4 md:mb-0 md:grid md:grid-cols-[minmax(0,3fr)_1fr_1fr_1fr_auto] md:items-center md:gap-4 md:border-0 md:border-b md:px-0 md:py-4"
+                className="mb-3 flex flex-col gap-2 border border-line p-4 md:mb-0 md:grid md:grid-cols-[minmax(0,3fr)_1fr_1fr_1fr_auto] md:items-center md:gap-4 md:border-0 md:border-b md:px-0 md:py-4 rounded-card"
               >
                 <div className="flex flex-col gap-1">
                   <span className="text-[16px] font-medium">{i.title}</span>
@@ -96,7 +96,7 @@ export default function LessonsPage(props: PageProps<'/coach/lessons'>) {
   return (
     <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pb-20 pt-8 md:px-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">My lessons</h1>
+        <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">My lessons</h1>
         <Link href="/coach/lessons/new" className={buttonClass()}>
           New lesson
         </Link>

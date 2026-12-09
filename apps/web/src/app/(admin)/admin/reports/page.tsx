@@ -52,9 +52,9 @@ async function Reports({ searchParams }: { searchParams: PageProps<'/admin/repor
         <h2 id="open" className="m-0 text-[22px] font-medium">
           Open reports · {reports.data.length}
         </h2>
-        {reports.data.length ? null : <p className="m-0 bg-mist p-6 text-[16px] text-ink-soft">No open reports.</p>}
+        {reports.data.length ? null : <p className="m-0 bg-mist p-6 text-[16px] text-ink-soft rounded-card">No open reports.</p>}
         {reports.data.map((r) => (
-          <article key={r.id} aria-label={`Report about a ${r.target_kind}`} className="flex flex-col gap-3 border border-line-strong p-4">
+          <article key={r.id} aria-label={`Report about a ${r.target_kind}`} className="flex flex-col gap-3 border border-line-strong p-4 rounded-card">
             <div className="flex flex-col gap-1">
               <span className="text-[16px] font-medium">
                 {r.target_kind === 'review' ? 'A review' : r.target_kind === 'coach' ? 'A coach' : 'A message'} · {REASON[r.reason] ?? r.reason}
@@ -97,7 +97,7 @@ async function Reports({ searchParams }: { searchParams: PageProps<'/admin/repor
                     <label htmlFor={`why-${r.id}`} className="text-[14px] font-medium">
                       Reason for the suspension
                     </label>
-                    <input id={`why-${r.id}`} name="why" required maxLength={500} className="min-h-11 border border-line-strong px-3 text-[16px]" />
+                    <input id={`why-${r.id}`} name="why" required maxLength={500} className="min-h-11 border border-line-strong px-3 text-[16px] rounded-xl" />
                   </div>
                   <Button type="submit" size="small" variant="danger">
                     Suspend the coach
@@ -141,7 +141,7 @@ async function Reports({ searchParams }: { searchParams: PageProps<'/admin/repor
 export default function ReportsPage({ searchParams }: PageProps<'/admin/reports'>) {
   return (
     <main className="mx-auto flex max-w-[1080px] flex-col gap-6 px-4 py-10 md:px-10">
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">Reports</h1>
+      <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Reports</h1>
       <p className="m-0 text-[16px] text-ink-soft">What people reported, and the money checks. Every action here is logged.</p>
       <Suspense fallback={null}>
         <Reports searchParams={searchParams} />

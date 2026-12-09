@@ -29,7 +29,7 @@ async function Reviews({ searchParams }: PageProps<'/coach/reviews'>) {
       ) : null}
       <ul className="m-0 flex list-none flex-col gap-4 p-0">
         {mine.data.map((r) => (
-          <li key={r.id} className="flex flex-col gap-2 border border-line p-5">
+          <li key={r.id} className="flex flex-col gap-2 border border-line p-5 rounded-card">
             <p className="m-0 text-[16px] font-semibold">
               {r.author} <span className="font-normal text-muted">· {r.rating} of 5 · {when(r.created_at)}</span>
             </p>
@@ -44,7 +44,7 @@ async function Reviews({ searchParams }: PageProps<'/coach/reviews'>) {
                 <input type="hidden" name="review" value={r.id} />
                 <label className="flex flex-col gap-2 text-[15px] font-medium">
                   Reply in public
-                  <textarea name="reply" required maxLength={1000} rows={3} className="border border-line-strong bg-paper p-3 text-[16px] font-normal" />
+                  <textarea name="reply" required maxLength={1000} rows={3} className="border border-line-strong bg-paper p-3 text-[16px] font-normal rounded-card" />
                   <span className="text-[14px] font-normal text-muted">You can reply once, and the reply cannot be changed.</span>
                 </label>
                 <Button type="submit" size="small" className="self-start">
@@ -63,7 +63,7 @@ export default function CoachReviewsPage(props: PageProps<'/coach/reviews'>) {
   return (
     <main className="mx-auto flex w-full max-w-[880px] flex-col gap-6 px-4 pb-24 pt-8 md:px-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95]">Reviews</h1>
+        <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.92] md:text-[64px]">Reviews</h1>
         <Link href="/coach/clients" className="text-[15px] font-medium underline underline-offset-4">
           Clients
         </Link>

@@ -95,14 +95,14 @@ async function Athlete({ params }: PageProps<'/coach/athletes/[enrollment]'>) {
         All athletes
       </Link>
       <div className="flex flex-col gap-2">
-        <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">{name}</h1>
+        <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">{name}</h1>
         <p className="m-0 text-[15px] text-muted">
           {current?.title ?? 'Program'} · {at ? `week ${at.week}` : 'finished'} · joined {indiaDay.format(new Date(e.joined_at))}
         </p>
       </div>
 
       <dl aria-label="Summary" className="m-0 grid grid-cols-2 gap-2 md:grid-cols-3">
-        <div className="flex flex-col gap-1 bg-mist p-4 md:p-5">
+        <div className="flex flex-col gap-1 bg-mist p-4 md:p-5 rounded-card">
           <dt className="text-[14px] text-muted">Adherence</dt>
           <dd className="m-0 flex flex-col gap-1">
             <span className="font-display text-[36px] leading-none md:text-[44px]">{percent === null ? '–' : `${percent}%`}</span>
@@ -111,7 +111,7 @@ async function Athlete({ params }: PageProps<'/coach/athletes/[enrollment]'>) {
             </span>
           </dd>
         </div>
-        <div className="flex flex-col gap-1 bg-mist p-4 md:p-5">
+        <div className="flex flex-col gap-1 bg-mist p-4 md:p-5 rounded-card">
           <dt className="text-[14px] text-muted">Last session</dt>
           <dd className="m-0 flex flex-col gap-1">
             <span className="font-display text-[36px] leading-none md:text-[44px]">{lastDone ? fmt(lastDone.on_date) : '–'}</span>
@@ -144,7 +144,7 @@ async function Athlete({ params }: PageProps<'/coach/athletes/[enrollment]'>) {
                           </li>
                         ))}
                     </ul>
-                    {l.note ? <p className="m-0 bg-mist p-3 text-[15px]">Note to you: {l.note}</p> : null}
+                    {l.note ? <p className="m-0 bg-mist p-3 text-[15px] rounded-card">Note to you: {l.note}</p> : null}
                   </li>
                 ))}
               </ul>
@@ -176,7 +176,7 @@ async function Athlete({ params }: PageProps<'/coach/athletes/[enrollment]'>) {
           </section>
         </div>
 
-        <aside aria-labelledby="feedback" className="flex min-w-0 flex-[1_1_320px] flex-col gap-5 border border-line p-5">
+        <aside aria-labelledby="feedback" className="flex min-w-0 flex-[1_1_320px] flex-col gap-5 border border-line p-5 rounded-card">
           <h2 id="feedback" className="m-0 text-[20px] font-semibold">
             Give feedback
           </h2>

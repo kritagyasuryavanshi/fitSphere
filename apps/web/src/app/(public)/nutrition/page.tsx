@@ -19,7 +19,7 @@ async function Guides() {
     <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2">
       {data.map((g) => (
         <li key={g.slug}>
-          <Link href={`/learn/sc/${g.slug}`} className="flex h-full flex-col gap-2 border border-line p-5 hover:border-ink">
+          <Link href={`/learn/sc/${g.slug}`} className="flex h-full flex-col gap-2 border border-line p-5 hover:border-ink rounded-card">
             <span className="text-[20px] font-semibold">{g.title}</span>
             <span className="text-[15px] text-ink-soft">{g.summary}</span>
           </Link>

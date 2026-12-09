@@ -23,7 +23,7 @@ export function Input({ label, error, id, className, 'aria-describedby': describ
         aria-invalid={error ? true : undefined}
         aria-describedby={description}
         className={
-          `box-border min-h-12 w-full bg-paper px-3.5 py-3 text-[16px] font-normal text-ink ` +
+          `box-border min-h-12 w-full rounded-xl bg-paper px-3.5 py-3 text-[16px] font-normal text-ink ` +
           `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ` +
           `disabled:opacity-40 disabled:cursor-not-allowed ${border}${className ? ` ${className}` : ''}`
         }
