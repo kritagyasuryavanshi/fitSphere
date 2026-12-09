@@ -16,12 +16,12 @@ Follows [[session-26]]. Touched: [[overnight]], [[decision-new-user-path]].
 - Production deploy is green. `/`, `/nutrition`, `/exercises`, `/start`, `/programs` and `/legal/privacy` return 200.
 
 ## Bugs and errors
+- The Gemini free tier allows 20 requests a day per project, not the 200 the global cap assumed. The eval used them up, so the first live question failed with a friendly message. The owner chose free with a cap of 15 (PR #125, migration on production).
 - #122 and #123 conflicted with main after the earlier merges: the Ask page (`prefill` plus the fallback limit of 5), the Today page (`recommendStarter` now returns `{ plan, coachFirst }`) and `sample_content_test.sql` (guides and the 21 S&C and Gym slugs). Fixed by hand, then checked with verify, pgTAP and regenerated types.
 - Supabase commands run from `packages/db`, not the repo root, on this PC.
 
 ## Needs you
-- Rotate the Gemini key, then set `AI_PROVIDER=gemini` and `GEMINI_API_KEY` on Vercel.
-- Run the real eval: `cd apps/web && AI_PROVIDER=gemini npm run eval:ai`.
+- The real eval: it needs a spare Gemini key, or a paid plan, because it shares the 20 a day with the site.
 - Confirm Tele-MANAS 14416, the global cap of 200 and the AI paragraph in `/legal/privacy`.
 - Decide on a "request an invite" form.
 
