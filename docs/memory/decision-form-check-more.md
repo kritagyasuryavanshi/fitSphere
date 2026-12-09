@@ -13,3 +13,10 @@ The owner chose all four sets (hinge, punches, upper body, hold mode) and "build
 - No database change. One PR per milestone, M1 to M6. One Codex review of the final diff.
 - Go-live per movement: the owner films on `/form-check/calibrate`, then Claude sets `calibrated: true`.
 - Builds on [[decision-reference-exercises]].
+
+## Built (2026-12-09)
+- PR #127: the calibration gate (`movementsFor`, `calibrated`, `camera`) and the hinge set.
+- PR #128: cross, lead hook, dumbbell row, bicep curl, hold mode (plank, stance and guard), and `/form-check/calibrate`.
+- Codex reviewed the whole diff once: one finding (glute bridge arch on good form), rejected with the arithmetic: the test pose's hip lies exactly on the line.
+- All 9 are `calibrated: false`. To switch one on: set `calibrated: true` in `apps/web/src/lib/form-check.ts`, and update the `movementFor` test if its slugs are checked there.
+- Lesson: on this repo, never run `prettier --write` on a whole file. Many files are not Prettier-formatted, so it rewrites hundreds of lines. Edit in place instead.

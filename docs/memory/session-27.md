@@ -7,7 +7,7 @@ date: 2026-12-09
 pc: kritagya
 ---
 
-Follows [[session-26]]. Touched: [[overnight]], [[decision-new-user-path]].
+Follows [[session-26]]. Touched: [[overnight]], [[decision-new-user-path]], [[decision-form-check-more]].
 
 ## Done
 - Tested all 5 new migrations together on the local DB first: 1225 of 1225 pgTAP tests pass.
@@ -15,6 +15,7 @@ Follows [[session-26]]. Touched: [[overnight]], [[decision-new-user-path]].
 - Merged #120, #121, #122 and #123 in that order. Each merge waited for green CI on the PR's head commit.
 - Production deploy is green. `/`, `/nutrition`, `/exercises`, `/start`, `/programs` and `/legal/privacy` return 200.
 - Live walkthrough signed in, then PR #126 (no migration): athlete links on public pages, a Nutrition link, "reviewed" wording instead of "a second coach checks", and Progress points to a free plan. Not tested live: starting a session (it would start a plan on the owner's account).
+- Form check: 9 more movements built, hidden from athletes until calibrated (PRs #127, #128). [[decision-form-check-more]]
 
 ## Bugs and errors
 - The Gemini free tier allows 20 requests a day per project, not the 200 the global cap assumed. The eval used them up, so the first live question failed with a friendly message. The owner chose free with a cap of 15 (PR #125, migration on production).
