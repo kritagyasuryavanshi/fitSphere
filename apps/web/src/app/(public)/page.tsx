@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { LessonPicture } from '@/components/lesson-picture';
+import { MuscleKey } from '@/components/muscle-map';
 import { PhoneShot } from '@/components/phone-shot';
 import { SportPaths } from '@/components/sport-paths';
 import { h2, lead } from '@/components/type';
@@ -39,6 +40,7 @@ const screens = [
 /** The library as a picture row: one row you swipe on a phone, a grid from tablet up. */
 function LessonRow({ items }: { items: { category: string; item: LibraryItem }[] }) {
   return (
+    <>
     <ul className="-mx-4 m-0 flex list-none snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
       {items.map(({ category, item }) => (
         <li key={item.slug} className="w-[68%] flex-none snap-start sm:w-auto">
@@ -51,6 +53,8 @@ function LessonRow({ items }: { items: { category: string; item: LibraryItem }[]
         </li>
       ))}
     </ul>
+    {items.some(({ item }) => !item.videoId && item.worked.length) ? <MuscleKey /> : null}
+    </>
   );
 }
 
