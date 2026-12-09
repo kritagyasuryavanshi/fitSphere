@@ -12,6 +12,9 @@ import { AskForm } from './ask-form';
 
 export const metadata: Metadata = { title: 'Ask AI · FitSphere' };
 
+// Starting points for a first question; each opens the box filled in.
+const STARTERS = ['How do I keep my guard up when I am tired?', 'How should I warm up before boxing?', 'How do I make my jab faster?', 'How many rest days do I need a week?'];
+
 type Stored = { text?: string; citations?: { id: string; title: string; href: string }[] };
 
 // C-AI: the AI guide. Past questions, the chosen answer with its citations and Add to Today, and the question box.
@@ -41,20 +44,20 @@ async function Ask({ searchParams }: PageProps<'/ask'>) {
   const on = model !== null;
 
   return (
-    <div className="grid gap-8 md:grid-cols-[260px_1fr]">
-      <nav aria-label="Past questions" className="order-2 md:order-1">
+    <div className="grid gap-8 md:grid-cols-[280px_1fr]">
+      <nav aria-label="Past questions" className="order-2 self-start bg-mist p-5 md:order-1">
         <details open>
           <summary className="cursor-pointer text-[15px] font-semibold md:pointer-events-none md:list-none">
             Past questions
           </summary>
           {history.data!.length ? (
-            <ul className="m-0 mt-2 flex list-none flex-col p-0">
+            <ul className="m-0 mt-3 flex list-none flex-col gap-1 p-0">
               {history.data!.map((h) => (
                 <li key={h.id}>
                   <Link
                     href={`/ask?q=${h.id}`}
                     aria-current={h.id === chosen?.id ? 'page' : undefined}
-                    className={`block min-h-11 py-2 text-[15px] ${h.id === chosen?.id ? 'font-semibold' : 'text-ink-soft'}`}
+                    className={`line-clamp-2 block min-h-11 px-3 py-2.5 text-[15px] ${h.id === chosen?.id ? 'bg-paper font-semibold' : 'text-ink-soft hover:bg-paper'}`}
                   >
                     {h.question}
                   </Link>
@@ -67,95 +70,105 @@ async function Ask({ searchParams }: PageProps<'/ask'>) {
         </details>
       </nav>
 
-      <div className="order-1 flex flex-col gap-6 md:order-2">
-        <section aria-labelledby="how" className="border border-line p-4">
-          <h2 id="how" className="m-0 text-[16px] font-semibold">
-            How the AI guide works
-          </h2>
-          <p className="m-0 mt-1 text-[15px] text-ink-soft">
-            It answers from reviewed FitSphere lessons and links them. With no lesson, it gives general
-            guidance, marked as such, and never amounts of food, drink or supplements. It never diagnoses
-            injuries.
-          </p>
-          {model?.minimal ? (
-            <p className="m-0 mt-2 text-[14px] text-muted">
-              Answers come from Google Gemini. Google may use questions to improve its products, so do not
-              include health details or anything personal.
-            </p>
-          ) : null}
-        </section>
-
+      <div className="order-1 flex min-w-0 flex-col gap-8 md:order-2">
         {chosen ? (
-          <article aria-label="Answer" className="flex flex-col gap-3">
-            <p className="m-0 self-end bg-ink p-3 text-[16px] text-paper">{chosen.question}</p>
-            <p className="m-0 text-[13px] font-semibold uppercase tracking-wide text-muted">
-              {chosen.kind === 'referral' || chosen.kind === 'ed_referral'
-                ? 'Safety · no diagnosis'
-                : chosen.kind === 'general'
-                  ? GENERAL_LABEL
-                  : chosen.kind === 'answer'
-                    ? `${AI_LABEL} · based on ${citations.length} coach-verified ${citations.length === 1 ? 'lesson' : 'lessons'}`
-                    : AI_LABEL}
-            </p>
-            <p className="m-0 whitespace-pre-line text-[16px]">{stored.text}</p>
-            {chosen.kind === 'referral' ? (
-              <p className="m-0 text-[14px] text-muted">
-                If you train in a coach&apos;s program, they can see that you reported pain.
+          <article aria-label="Answer" className="flex flex-col gap-4">
+            <p className="m-0 max-w-[85%] self-end rounded-[20px] rounded-br-[4px] bg-ink px-5 py-3 text-[16px] text-paper">{chosen.question}</p>
+            <div className="flex flex-col gap-3 border border-line p-5 md:p-6">
+              <p className="m-0 text-[13px] font-semibold uppercase tracking-wide text-muted">
+                {chosen.kind === 'referral' || chosen.kind === 'ed_referral'
+                  ? 'Safety · no diagnosis'
+                  : chosen.kind === 'general'
+                    ? GENERAL_LABEL
+                    : chosen.kind === 'answer'
+                      ? `${AI_LABEL} · based on ${citations.length} coach-verified ${citations.length === 1 ? 'lesson' : 'lessons'}`
+                      : AI_LABEL}
               </p>
-            ) : null}
-            {citations.length ? (
-              <section aria-labelledby="practise" className="flex flex-col gap-2 border-t border-line pt-3">
-                <h2 id="practise" className="m-0 text-[16px] font-semibold">
-                  Practise this
-                </h2>
-                <ul className="m-0 flex list-none flex-col p-0">
-                  {citations.map((c) => (
-                    <li key={c.id}>
-                      <Link
-                        href={c.href}
-                        className="flex min-h-11 items-center text-[16px] font-medium underline underline-offset-4"
-                      >
-                        {c.title}
+              <p className="m-0 max-w-[68ch] whitespace-pre-line text-[17px] leading-[1.6]">{stored.text}</p>
+              {chosen.kind === 'referral' ? (
+                <p className="m-0 text-[14px] text-muted">
+                  If you train in a coach&apos;s program, they can see that you reported pain.
+                </p>
+              ) : null}
+              {citations.length ? (
+                <section aria-labelledby="practise" className="mt-2 flex flex-col gap-3 border-t border-line pt-4">
+                  <h2 id="practise" className="m-0 text-[16px] font-semibold">
+                    Practise this
+                  </h2>
+                  <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                    {citations.map((c) => (
+                      <li key={c.id}>
+                        <Link href={c.href} className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-line-strong px-4 text-[15px] font-medium hover:border-ink">
+                          {c.title} <span aria-hidden="true">→</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                  <form action={addToToday}>
+                    <input type="hidden" name="question" value={chosen.id} />
+                    {citations.map((c) => (
+                      <input key={c.id} type="hidden" name="item" value={c.id} />
+                    ))}
+                    <button type="submit" className={buttonClass({ variant: 'volt', size: 'small' })}>
+                      {citations.length === 1 ? 'Add to Today' : 'Add all to Today'}
+                    </button>
+                  </form>
+                  {added === undefined ? null : Number(added) > 0 ? (
+                    <p role="status" className="m-0 text-[14px] text-success">
+                      Added to{' '}
+                      <Link href="/today" className="underline underline-offset-4">
+                        Today
                       </Link>
-                    </li>
-                  ))}
-                </ul>
-                <form action={addToToday}>
-                  <input type="hidden" name="question" value={chosen.id} />
-                  {citations.map((c) => (
-                    <input key={c.id} type="hidden" name="item" value={c.id} />
-                  ))}
-                  <button type="submit" className={buttonClass({ variant: 'light', size: 'small' })}>
-                    {citations.length === 1 ? 'Add to Today' : 'Add all to Today'}
-                  </button>
-                </form>
-                {added === undefined ? null : Number(added) > 0 ? (
-                  <p role="status" className="m-0 text-[14px] text-success">
-                    Added to{' '}
-                    <Link href="/today" className="underline underline-offset-4">
-                      Today
-                    </Link>
-                    .
-                  </p>
-                ) : (
-                  <p role="status" className="m-0 text-[14px] text-muted">
-                    Already on{' '}
-                    <Link href="/today" className="underline underline-offset-4">
-                      Today
-                    </Link>
-                    , or Today is full (10 a day).
-                  </p>
-                )}
-              </section>
-            ) : null}
+                      .
+                    </p>
+                  ) : (
+                    <p role="status" className="m-0 text-[14px] text-muted">
+                      Already on{' '}
+                      <Link href="/today" className="underline underline-offset-4">
+                        Today
+                      </Link>
+                      , or Today is full (10 a day).
+                    </p>
+                  )}
+                </section>
+              ) : null}
+            </div>
           </article>
         ) : null}
 
-        {on ? (
-          <AskForm key={chosen?.id ?? 'none'} left={left.data ?? 0} limit={limit.data ?? 5} prefill={prefill} />
-        ) : (
-          <p className="m-0 text-[15px] text-muted">The AI guide is not switched on yet.</p>
-        )}
+        <div className="flex flex-col gap-4 bg-mist p-5 md:p-6">
+          {on ? (
+            <AskForm key={chosen?.id ?? 'none'} left={left.data ?? 0} limit={limit.data ?? 5} prefill={prefill} />
+          ) : (
+            <p className="m-0 text-[15px] text-muted">The AI guide is not switched on yet.</p>
+          )}
+          {on && !history.data!.length && !prefill ? (
+            <div className="flex flex-col gap-2">
+              <p className="m-0 text-[14px] font-medium text-muted">Try one of these</p>
+              <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                {STARTERS.map((q) => (
+                  <li key={q}>
+                    <Link href={`/ask?ask=${encodeURIComponent(q)}`} className="inline-flex min-h-11 items-center rounded-pill bg-paper px-4 text-[15px] hover:text-ink hover:outline hover:outline-1 hover:outline-ink">
+                      {q}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {model?.minimal ? (
+            <p className="m-0 text-[13px] text-muted">
+              Answers come from Google Gemini. Google may use questions to improve its products, so do not include health details or anything personal.
+            </p>
+          ) : null}
+        </div>
+
+        <details className="border-t border-line pt-4">
+          <summary className="cursor-pointer text-[15px] font-semibold">How the AI guide works</summary>
+          <p className="m-0 mt-2 max-w-[68ch] text-[15px] text-ink-soft">
+            It answers from reviewed FitSphere lessons and links them. With no lesson, it gives general guidance, marked as such, and never amounts of food, drink or supplements. It never diagnoses injuries.
+          </p>
+        </details>
       </div>
     </div>
   );
@@ -164,7 +177,10 @@ async function Ask({ searchParams }: PageProps<'/ask'>) {
 export default function AskPage(props: PageProps<'/ask'>) {
   return (
     <main className="mx-auto flex w-full max-w-[1100px] flex-col gap-6 px-4 pb-24 pt-8 md:px-10">
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95]">Ask AI</h1>
+      <div className="flex flex-col gap-2">
+        <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">Ask AI</h1>
+        <p className="m-0 max-w-[620px] text-[17px] text-ink-soft">Ask about technique, training and recovery. Answers link the coach-checked lessons they come from.</p>
+      </div>
       <Suspense fallback={null}>
         <Ask {...props} />
       </Suspense>

@@ -1,5 +1,5 @@
 import { adherence, calendarWeek, indiaToday } from '@fitsphere/core';
-import { Tag } from '@fitsphere/ui';
+import { buttonClass, Tag } from '@fitsphere/ui';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { records, SPORT_GROUPS as SPORTS } from '@/lib/progress';
@@ -16,15 +16,34 @@ const kg = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 const when = (date: string, today: string) => (date === today ? 'Today' : shortDate.format(new Date(`${date}T00:00:00Z`)));
 const bestText = (r: { type: 'load' | 'reps'; value: number; reps: number }) => (r.type === 'load' ? `${kg.format(r.value)} kg × ${r.reps}` : `${r.value} reps`);
 
-function Stat({ label, value, line }: { label: string; value: string; line?: string }) {
+function Stat({ label, value, line, meter }: { label: string; value: string; line?: string; meter?: number | null }) {
   return (
-    <div className="flex flex-col gap-1 bg-mist p-4 md:p-5">
-      <dt className="text-[14px] text-muted">{label}</dt>
-      <dd className="m-0 flex flex-col gap-1">
-        <span className="font-display text-[36px] leading-none md:text-[44px]">{value}</span>
-        {line ? <span className="text-[14px] text-ink-soft">{line}</span> : null}
+    <div className="flex flex-col gap-1 p-5 md:p-6">
+      <dt className="text-[14px] text-[#b5b5b7]">{label}</dt>
+      <dd className="m-0 flex items-end justify-between gap-4">
+        <span className="flex flex-col gap-1">
+          <span className="font-display text-[44px] leading-none text-paper md:text-[56px]">{value}</span>
+          {line ? <span className="text-[14px] text-[#d0d0d2]">{line}</span> : null}
+        </span>
+        {meter !== undefined && meter !== null ? (
+          // A ring for a share; the number beside it is the accessible value.
+          <span aria-hidden="true" className="relative size-16 flex-none rounded-full" style={{ background: `conic-gradient(var(--color-volt) ${meter * 3.6}deg, var(--color-ink-soft) 0)` }}>
+            <span className="absolute inset-[7px] rounded-full bg-ink" />
+          </span>
+        ) : null}
       </dd>
     </div>
+  );
+}
+
+/** A 1 to 5 rating as five segments, the filled ones volt. */
+function Rating({ value }: { value: number }) {
+  return (
+    <span aria-hidden="true" className="flex gap-1">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <span key={n} className={`h-2 w-6 rounded-pill ${value >= n - 0.25 ? 'bg-volt' : value >= n - 0.75 ? 'bg-[#e9f78a]' : 'bg-mist'}`} />
+      ))}
+    </span>
   );
 }
 
@@ -112,14 +131,19 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
       </div>
 
       {!mine.length && !history.data!.length ? (
-        <p className="m-0 bg-mist p-6 text-[16px] text-ink-soft">
-          {gym ? 'No gym program yet.' : 'No boxing or S&C program yet.'} Start a <Link href="/start" className="underline underline-offset-4">free plan</Link> or join your coach&rsquo;s program, and your progress shows here as you log.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-4 bg-mist p-6">
+          <p className="m-0 max-w-[620px] text-[16px] text-ink-soft">
+            {gym ? 'No gym program yet.' : 'No boxing or S&C program yet.'} Start a free plan or join your coach&rsquo;s program, and your progress shows here as you log.
+          </p>
+          <Link href="/start" className={buttonClass({ size: 'small' })}>
+            Start a free plan
+          </Link>
+        </div>
       ) : null}
 
-      <dl aria-label="Summary" className="m-0 grid grid-cols-2 gap-2 md:grid-cols-3">
+      <dl aria-label="Summary" className="m-0 grid divide-y divide-ink-soft bg-ink md:grid-cols-3 md:divide-x md:divide-y-0">
         <Stat label={`${noun} done`} value={String(completed)} line={`of ${scheduled} planned so far`} />
-        <Stat label="Adherence" value={percent === null ? '–' : `${percent}%`} line="Completed ÷ scheduled, to today" />
+        <Stat label="Adherence" value={percent === null ? '–' : `${percent}%`} line="Completed ÷ scheduled, to today" meter={percent} />
         {gym ? (
           <Stat label="Hard sets this week" value={String(hardSets)} line={`${shortDate.format(new Date(`${week[0]!.date}T00:00:00Z`))} to ${shortDate.format(new Date(`${week[6]!.date}T00:00:00Z`))}`} />
         ) : (
@@ -130,7 +154,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
       <div className="flex flex-wrap items-start gap-8">
         {gym ? (
           <section aria-labelledby="by-muscle" className="flex min-w-0 flex-[2_1_420px] flex-col gap-3">
-            <h2 id="by-muscle" className="m-0 text-[20px] font-semibold">
+            <h2 id="by-muscle" className="m-0 font-display text-[28px] font-normal uppercase leading-none">
               Hard sets per muscle, this week
             </h2>
             {muscles.data!.length ? (
@@ -156,16 +180,19 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
           </section>
         ) : (
           <section aria-labelledby="skills" className="flex min-w-0 flex-[2_1_420px] flex-col gap-3">
-            <h2 id="skills" className="m-0 text-[20px] font-semibold">
+            <h2 id="skills" className="m-0 font-display text-[28px] font-normal uppercase leading-none">
               Skills
             </h2>
             {skills.length ? (
               <ul className="m-0 flex list-none flex-col border-t border-line p-0">
                 {skills.map((s) => (
-                  <li key={s.item_id} className="flex items-baseline justify-between gap-3 border-b border-line py-2.5 text-[15px]">
-                    <span className="font-medium">{s.title}</span>
-                    <span className="text-muted">
-                      {Number(s.rating).toFixed(1)} / 5 · {s.logs} {s.logs === 1 ? 'log' : 'logs'}
+                  <li key={s.item_id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line py-3.5 text-[15px]">
+                    <span className="text-[16px] font-medium">{s.title}</span>
+                    <span className="flex items-center gap-4">
+                      <Rating value={Number(s.rating)} />
+                      <span className="w-[120px] text-right text-muted">
+                        {Number(s.rating).toFixed(1)} / 5 · {s.logs} {s.logs === 1 ? 'log' : 'logs'}
+                      </span>
                     </span>
                   </li>
                 ))}
@@ -208,7 +235,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
       </div>
 
       <section aria-labelledby="records" className="flex flex-col gap-3">
-        <h2 id="records" className="m-0 text-[20px] font-semibold">
+        <h2 id="records" className="m-0 font-display text-[28px] font-normal uppercase leading-none">
           Records
         </h2>
         {recs.length ? (
@@ -250,7 +277,12 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
             </table>
           </div>
         ) : (
-          <p className="m-0 text-[15px] text-muted">Log sets in a workout to see your records here.</p>
+          <div className="flex flex-wrap items-center justify-between gap-4 border border-dashed border-line-strong p-6">
+            <p className="m-0 text-[16px] text-ink-soft">Log sets in a workout to see your records here.</p>
+            <Link href="/today" className={buttonClass({ variant: 'light', size: 'small' })}>
+              Go to Today
+            </Link>
+          </div>
         )}
         <p className="m-0 text-[13px] text-muted">Worked out from your own logs. Self-reported.</p>
       </section>

@@ -1,14 +1,13 @@
-import { formatInr } from '@fitsphere/core';
-import { buttonClass, Tag } from '@fitsphere/ui';
+import { buttonClass } from '@fitsphere/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { CoachCard } from '@/components/coach-card';
 import { FilterForm } from '@/app/(public)/learn/[category]/filter-form';
 import { h3 } from '@/components/type';
 import { rupeesToPaise } from '@/lib/money';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getViewer } from '@/lib/viewer';
-import { ShortlistButton } from './shortlist-button';
 
 export const metadata: Metadata = {
   title: 'Find a coach · FitSphere',
@@ -148,32 +147,7 @@ async function Directory({ searchParams }: PageProps<'/coaches'>) {
         {shown.data.length ? (
           <ul className={`m-0 mt-4 grid list-none gap-6 p-0 ${showFilters ? 'lg:grid-cols-2' : 'md:grid-cols-2 lg:grid-cols-3'}`}>
             {shown.data.map((c) => (
-              <li key={c.coach_id} className="flex flex-col gap-2 border border-line p-5">
-                {c.checked ? (
-                  <Tag variant="success">Credentials checked</Tag>
-                ) : (
-                  <Tag variant="outline">Credentials self-reported</Tag>
-                )}
-                <Link href={`/coaches/${c.coach_id}`} className="text-[22px] font-semibold">
-                  {c.name}
-                </Link>
-                <p className="m-0 text-[16px]">{c.headline}</p>
-                <div className="flex flex-wrap gap-2">
-                  {c.specialties.map((s) => (
-                    <Tag key={s} variant="outline">
-                      {s}
-                    </Tag>
-                  ))}
-                </div>
-                <p className="m-0 text-[15px] text-muted">
-                  {c.review_count ? `${Number(c.rating).toFixed(1)} (${c.review_count} verified ${c.review_count === 1 ? 'review' : 'reviews'})` : 'No reviews yet'}
-                </p>
-                <p className="m-0 text-[15px] text-muted">
-                  {[c.formats.map((x) => (x === 'in_person' ? 'In person' : 'Online')).join(' · '), c.coach_city, c.years ? `${c.years} years` : ''].filter(Boolean).join(' · ')}
-                </p>
-                {c.from_paise !== null ? <p className="m-0 text-[16px] font-medium">From {formatInr(c.from_paise)}/month</p> : null}
-                {viewer?.userId === c.coach_id ? null : <ShortlistButton coachId={c.coach_id} on={listed.has(c.coach_id)} signedIn={!!viewer} name={c.name} />}
-              </li>
+              <CoachCard key={c.coach_id} c={c} shortlist={viewer?.userId === c.coach_id ? null : { on: listed.has(c.coach_id), signedIn: !!viewer }} />
             ))}
             {showFilters ? null : (
               <li className="flex flex-col justify-between gap-6 bg-volt p-6">

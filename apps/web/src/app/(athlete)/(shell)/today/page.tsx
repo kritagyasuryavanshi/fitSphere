@@ -305,6 +305,7 @@ async function Today() {
   const goal = weekProgress(
     weekLogs.data.map((l) => l.on_date),
     today,
+    week.filter((d) => d.sessions.length).length,
   );
 
   return (
@@ -511,7 +512,7 @@ function WeekRing({ done, goal }: { done: number; goal: number }) {
         />
       </svg>
       <span>
-        {done} of {goal} sessions this week{done >= goal ? ' · goal met' : ''}
+        {done} of {goal} {goal === 1 ? 'session' : 'sessions'} this week{done >= goal ? ' · goal met' : ''}
       </span>
     </p>
   );

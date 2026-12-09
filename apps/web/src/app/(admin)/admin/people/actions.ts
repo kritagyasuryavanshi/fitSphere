@@ -27,7 +27,9 @@ export async function saveRoles(_prev: SaveRolesState, formData: FormData): Prom
   const changed = people.flatMap((id) => {
     const before = roles(String(formData.get(`before:${id}`) ?? '').split(','));
     const after = roles(formData.getAll(`roles:${id}`).map(String));
-    return before.join() === after.join() ? [] : [{ id, name: String(formData.get(`name:${id}`) ?? 'someone'), before, after }];
+    return before.join() === after.join()
+      ? []
+      : [{ id, name: String(formData.get(`name:${id}`) ?? 'someone'), email: String(formData.get(`email:${id}`) ?? ''), before, after }];
   });
   if (!changed.length) return { message: 'Nothing to save.' };
 
@@ -35,7 +37,17 @@ export async function saveRoles(_prev: SaveRolesState, formData: FormData): Prom
   for (const person of changed) {
     // The roles this page showed go along, so the database refuses the save if another admin changed them since.
     const { error } = await supabase.rpc('admin_set_roles', { target: person.id, new_roles: person.after, expected_roles: person.before });
-    if (!error) continue;
+    if (!error) {
+      // A role an admin grants is an invite too: without it, someone who never finished sign-up stays at the beta gate.
+      if (person.email && person.after.some((r) => r !== 'athlete' && !person.before.includes(r))) {
+        // The form's address is only a search key: the invite goes to the address the database holds for this person.
+        const found = await supabase.rpc('admin_list_people', { search: person.email });
+        const email = found.data?.find((p) => p.id === person.id)?.email;
+        const invited = email ? await supabase.rpc('admin_invite', { address: email }) : null;
+        if (!invited || invited.error) errors.push(`Saved the roles of ${person.name}, but could not invite them to the beta. Invite them above.`);
+      }
+      continue;
+    }
     if (error.message === 'roles_changed') errors.push(`The roles of ${person.name} changed since you opened this page. The list now shows them; check and save again.`);
     else if (error.message === 'roles_required') errors.push(`Pick at least one role for ${person.name}.`);
     else if (error.code === '42501') errors.push(`You cannot change the roles of ${person.name}.`);

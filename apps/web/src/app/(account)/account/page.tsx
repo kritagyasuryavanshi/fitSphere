@@ -10,6 +10,16 @@ import { NameForm } from './name-form';
 
 export const metadata: Metadata = { title: 'Account · FitSphere' };
 
+// Everything an athlete has in one place: link, title, one line on what is there.
+const SHORTCUTS: [string, string, string][] = [
+  ['/account/programs', 'My programs', 'Programs you joined, and where you are in them'],
+  ['/coaching', 'Your coaching', 'Your coach, paid coaching and other coaches'],
+  ['/account/feedback', 'Coach feedback', 'Notes from your coach on your sessions'],
+  ['/messages', 'Messages', 'Talk to the coaches you hire'],
+  ['/account/saved', 'Saved and completed lessons', 'Lessons you kept for later or finished'],
+  ['/account/notifications', 'Notifications', 'What FitSphere told you lately'],
+];
+
 function Switch({ purpose, label, hint, on }: { purpose: string; label: string; hint: string; on: boolean }) {
   // A plain form, so the change is saved on the server at once; the newest consent row is the answer.
   return (
@@ -63,34 +73,43 @@ async function Account() {
 
   return (
     <>
-      <section aria-labelledby="prof" className="flex flex-col gap-4">
-        <h2 id="prof" className="m-0 text-[22px] font-medium">
-          Profile
-        </h2>
-        <NameForm name={viewer.name} />
-        <div className="flex flex-col gap-1">
-          <p className="m-0 text-[15px] font-medium">Email</p>
-          <p className="m-0 break-all text-[16px]">{viewer.email}</p>
-          <p className="m-0 text-[13px] text-muted">We send sign-in links here.</p>
+      <section aria-labelledby="prof" className="flex flex-wrap items-center gap-5 bg-ink p-6 text-paper md:p-8">
+        <span aria-hidden="true" className="flex size-20 flex-none items-center justify-center rounded-full bg-volt font-display text-[40px] text-ink">
+          {(viewer.name.trim()[0] ?? '?').toUpperCase()}
+        </span>
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 id="prof" className="m-0 font-display text-[36px] font-normal uppercase leading-none">
+            {viewer.name || 'Your profile'}
+          </h2>
+          <p className="m-0 break-all text-[15px] text-[#d0d0d2]">{viewer.email}</p>
+          <p className="m-0 text-[13px] text-[#b5b5b7]">We send sign-in links here.</p>
         </div>
       </section>
 
-      <Link href="/account/programs" className="flex min-h-14 items-center justify-between border-t border-line text-[16px] font-medium">
-        My programs <span aria-hidden="true">→</span>
-      </Link>
-      <Link href="/account/notifications" className="flex min-h-14 items-center justify-between border-t border-line text-[16px] font-medium">
-        Notifications <span aria-hidden="true">→</span>
-      </Link>
-      <Link href="/account/feedback" className="flex min-h-14 items-center justify-between border-t border-line text-[16px] font-medium">
-        Coach feedback <span aria-hidden="true">→</span>
-      </Link>
-      <Link href="/account/saved" className="flex min-h-14 items-center justify-between border-y border-line text-[16px] font-medium">
-        Saved and completed lessons <span aria-hidden="true">→</span>
-      </Link>
+      <nav aria-label="Your things" className="grid gap-3 sm:grid-cols-2">
+        {SHORTCUTS.map(([href, title, hint]) => (
+          <Link key={href} href={href} className="group flex min-h-[88px] items-center justify-between gap-4 border border-line p-5 hover:border-ink hover:text-ink">
+            <span className="flex flex-col gap-1">
+              <span className="text-[17px] font-semibold">{title}</span>
+              <span className="text-[14px] text-muted">{hint}</span>
+            </span>
+            <span aria-hidden="true" className="text-[20px] transition-transform group-hover:translate-x-1">
+              →
+            </span>
+          </Link>
+        ))}
+      </nav>
 
-      <section aria-labelledby="train" className="flex flex-col gap-3">
+      <section aria-labelledby="name" className="flex flex-col gap-4 border border-line p-5 md:p-6">
+        <h2 id="name" className="m-0 text-[20px] font-semibold">
+          Profile
+        </h2>
+        <NameForm name={viewer.name} />
+      </section>
+
+      <section aria-labelledby="train" className="flex flex-col gap-3 border border-line p-5 md:p-6">
         <div className="flex items-center justify-between gap-4">
-          <h2 id="train" className="m-0 text-[22px] font-medium">
+          <h2 id="train" className="m-0 text-[20px] font-semibold">
             Training
           </h2>
           <Link href="/welcome/1" className="text-[15px] font-medium underline">
@@ -107,8 +126,8 @@ async function Account() {
         </dl>
       </section>
 
-      <section aria-labelledby="ai" className="flex flex-col">
-        <h2 id="ai" className="m-0 mb-2 text-[22px] font-medium">
+      <section aria-labelledby="ai" className="flex flex-col border border-line px-5 pt-5 md:px-6 md:pt-6">
+        <h2 id="ai" className="m-0 mb-2 text-[20px] font-semibold">
           AI and privacy
         </h2>
         {aiSwitches.map((s) => (
@@ -116,8 +135,8 @@ async function Account() {
         ))}
       </section>
 
-      <section aria-labelledby="data" className="flex flex-col gap-4">
-        <h2 id="data" className="m-0 text-[22px] font-medium">
+      <section aria-labelledby="data" className="flex flex-col gap-4 border border-line p-5 md:p-6">
+        <h2 id="data" className="m-0 text-[20px] font-semibold">
           Your data
         </h2>
         <div className="flex flex-wrap gap-3">
@@ -141,7 +160,7 @@ async function Account() {
       </section>
 
       <form action={logOut}>
-        <button type="submit" className="cursor-pointer text-[15px] font-medium underline">
+        <button type="submit" className={buttonClass({ variant: 'light' })}>
           Log out
         </button>
       </form>
@@ -152,7 +171,7 @@ async function Account() {
 // T-Account. The other account pages in the mockup's side menu (programs, feedback, saved) come with their features.
 export default function AccountPage() {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-10 px-4 py-10 md:px-10">
+    <main className="mx-auto flex w-full max-w-[880px] flex-col gap-6 px-4 py-10 md:px-10">
       <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">Account</h1>
       <Suspense fallback={null}>
         <Account />
