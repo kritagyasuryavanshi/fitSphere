@@ -411,3 +411,46 @@ describe('lead hook', () => {
     expect(ok(analyse('lead-hook', clip([guard, dropped, guard])), 'rear hand:')).toBe(false);
   });
 });
+
+describe('dumbbell row', () => {
+  // Bent over side on: back near flat, the arm hangs, then pulls.
+  const legs = { H: [0.6, 0.45] as XY, K: [0.58, 0.68] as XY, A: [0.55, 0.9] as XY };
+  const hang = pose({ S: [0.35, 0.45], E: [0.35, 0.58], W: [0.35, 0.7], ...legs });
+  const pull = pose({ S: [0.35, 0.45], E: [0.47, 0.4], W: [0.42, 0.52], ...legs });
+  const short = pose({ S: [0.35, 0.45], E: [0.42, 0.55], W: [0.33, 0.6], ...legs });
+  const jerk = pose({ S: [0.37, 0.33], E: [0.49, 0.3], W: [0.44, 0.42], ...legs });
+
+  it('passes a full pull with a still back', () => {
+    const r = analyse('dumbbell-row', clip([hang, pull, hang, pull, hang]));
+    expect('error' in r ? r.error : r.reps).toBe(2);
+    for (const w of ['pull:', 'back:']) expect(ok(r, w), w).toBe(true);
+  });
+
+  it('flags a short pull, and a back that jerks up', () => {
+    expect(ok(analyse('dumbbell-row', clip([hang, short, hang])), 'pull:')).toBe(false);
+    expect(ok(analyse('dumbbell-row', clip([hang, jerk, hang])), 'back:')).toBe(false);
+  });
+});
+
+describe('bicep curl', () => {
+  const legs = { H: [0.5, 0.5] as XY, K: [0.5, 0.7] as XY, A: [0.5, 0.9] as XY };
+  const down = pose({ S: [0.5, 0.2], E: [0.5, 0.4], W: [0.5, 0.6], ...legs });
+  const top = pose({ S: [0.5, 0.2], E: [0.5, 0.4], W: [0.38, 0.3], ...legs });
+  const short = pose({ S: [0.5, 0.2], E: [0.5, 0.4], W: [0.33, 0.37], ...legs });
+  const drift = pose({ S: [0.5, 0.2], E: [0.4, 0.37], W: [0.33, 0.22], ...legs });
+  const swing = pose({ S: [0.58, 0.22], E: [0.58, 0.42], W: [0.46, 0.32], ...legs });
+  const halfDown = pose({ S: [0.5, 0.2], E: [0.5, 0.4], W: [0.42, 0.56], ...legs });
+
+  it('passes a full curl with the elbow pinned and the body still', () => {
+    const r = analyse('bicep-curl', clip([down, top, down, top, down]));
+    expect('error' in r ? r.error : r.reps).toBe(2);
+    for (const w of ['range:', 'elbow:', 'swing:', 'bottom:']) expect(ok(r, w), w).toBe(true);
+  });
+
+  it('flags a short curl, a drifting elbow, a body swing, and arms not straightened', () => {
+    expect(ok(analyse('bicep-curl', clip([down, short, down])), 'range:')).toBe(false);
+    expect(ok(analyse('bicep-curl', clip([down, drift, down])), 'elbow:')).toBe(false);
+    expect(ok(analyse('bicep-curl', clip([down, swing, down])), 'swing:')).toBe(false);
+    expect(ok(analyse('bicep-curl', clip([down, top, halfDown, top, halfDown])), 'bottom:')).toBe(false);
+  });
+});

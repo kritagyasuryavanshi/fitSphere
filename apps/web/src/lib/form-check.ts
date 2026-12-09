@@ -4,7 +4,7 @@
 
 export type Point = { x: number; y: number; visibility?: number };
 export type Frame = { t: number; pose: Point[] | null };
-export type Movement = 'squat' | 'deadlift' | 'push-up' | 'overhead-press' | 'lunge' | 'jab' | 'romanian-deadlift' | 'glute-bridge' | 'kettlebell-swing' | 'cross' | 'lead-hook';
+export type Movement = 'squat' | 'deadlift' | 'push-up' | 'overhead-press' | 'lunge' | 'jab' | 'romanian-deadlift' | 'glute-bridge' | 'kettlebell-swing' | 'cross' | 'lead-hook' | 'dumbbell-row' | 'bicep-curl';
 export type Finding = {
   ok: boolean;
   text: string;
@@ -41,6 +41,8 @@ export const movements: MovementInfo[] = [
   { id: 'cross', name: 'Cross', slugs: ['cross'], camera: 'side', calibrated: false },
   // A hook travels across the body, towards the camera in a side view: film it from the front.
   { id: 'lead-hook', name: 'Lead hook', slugs: ['lead-hook'], camera: 'front', calibrated: false },
+  { id: 'dumbbell-row', name: 'Dumbbell row', slugs: ['dumbbell-row', 'one-arm-dumbbell-row', 'bent-over-two-dumbbell-row'], camera: 'side', calibrated: false },
+  { id: 'bicep-curl', name: 'Bicep curl', slugs: ['dumbbell-curl', 'dumbbell-bicep-curl', 'dumbbell-alternate-bicep-curl', 'barbell-curl'], camera: 'side', calibrated: false },
 ];
 
 /** The movements a person may pick: admins see the ones still waiting for calibration too. */
@@ -335,6 +337,39 @@ const specs: Record<Movement, Spec> = {
         ...(seen.length
           ? [rule(seen, (r) => r.body.far.W.y > r.body.far.S.y, 'Rear hand: it stayed up by your chin.', (n) => `Rear hand: in ${n.toLowerCase()} it dropped. Keep it glued to your chin while you hook.`, 'Keep your rear glove touching your cheek on every hook. Drill it in front of a mirror.')]
           : []),
+      ];
+    },
+  },
+  'dumbbell-row': {
+    joint: 'Elbow',
+    phases: ['Up', 'Down'],
+    need: ['S', 'E', 'W', 'H'],
+    signal: (b) => elbow(b.near),
+    rest: (v) => v > 150,
+    work: (v) => v < 110,
+    extreme: 'min',
+    rules: (reps) => [
+      rule(reps, (r) => r.body.near.E.y > r.body.near.S.y + 0.02, 'Pull: your elbow came up past your back.', (n) => `Pull: ${n} stopped short. Drive your elbow up past your back, towards your hip.`, 'Pause 1 second at the top with your shoulder blade squeezed back. Drop the weight until you can.'),
+      rule(reps, (r) => Math.abs(lean(r.body.near) - lean(r.start.near)) > 15, 'Back: it stayed still while the arm worked.', (n) => `Back: ${n} jerked up to move the weight. Keep your back still and let the arm pull.`, 'Rest your free hand and knee on a bench to hold your back still. Use a lighter dumbbell.'),
+    ],
+  },
+  'bicep-curl': {
+    joint: 'Elbow',
+    phases: ['Up', 'Down'],
+    tempo: true,
+    need: ['S', 'E', 'W', 'H'],
+    signal: (b) => elbow(b.near),
+    rest: (v) => v > 140,
+    work: (v) => v < 90,
+    extreme: 'min',
+    rules: (reps) => {
+      /** Degrees the upper arm leans away from hanging straight down. */
+      const drift = (s: Side) => (Math.atan2(Math.abs(s.E.x - s.S.x), s.E.y - s.S.y) * 180) / Math.PI;
+      return [
+        rule(reps, (r) => r.v > 65, 'Range: you curled all the way up.', (n) => `Range: ${n} stopped short. Curl until your forearm nearly touches your upper arm.`, 'Use a lighter weight and squeeze at the top for 1 second.'),
+        rule(reps, (r) => drift(r.body.near) > 25, 'Elbow: it stayed pinned by your side.', (n) => `Elbow: in ${n.toLowerCase()} it drifted forward. Keep it by your side so the biceps do the work.`, 'Curl with your back against a wall, or press your elbow lightly into your side.'),
+        rule(reps, (r) => r.frames.some((f) => Math.abs(lean(f.body.near) - lean(r.start.near)) > 10), 'Swing: your body stayed still.', (n) => `Swing: ${n} used a body swing. Stand tall and brace, and let only the forearm move.`, 'Lighten the weight until you can curl without rocking. Brace as if for a punch to the stomach.'),
+        rule(reps, (r) => r.after.v < 160, 'Bottom: your arm straightened between reps.', (n) => `Bottom: ${n} started from a bent arm. Lower all the way until the arm is straight.`, 'Lower for a slow count of 2, all the way down, before the next rep.'),
       ];
     },
   },
