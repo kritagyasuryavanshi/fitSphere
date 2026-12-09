@@ -5,3 +5,7 @@
 
 ## Needs the owner's yes
 1. **PR #120 (M4 nutrition)** has migrations `20270106000000_guide_kind.sql` and `20270106000100_nutrition_guides.sql`. CI green is required, then: say yes to `db push --remote`, then merge #120 (order matters: push first).
+2. **PR #121 (M5 hybrid AI)**, stacked on #120, has migration `20270107000000_ai_hybrid.sql` (new kinds, 5 a day, global cap 200). After #120: push, then merge.
+3. **Gemini in production (D1)** needs env vars on Vercel: `AI_PROVIDER=gemini` and `GEMINI_API_KEY` (rotate the old key first). A secret change: only the owner does it.
+4. **Run the real eval** once a key is on a PC: `cd apps/web && AI_PROVIDER=gemini npm run eval:ai`. No Gemini key is on the overnight PC, so only the fake-model eval ran.
+5. **Confirm** Tele-MANAS 14416 (D8), the global cap of 200 against the Gemini quota, and the new privacy-policy paragraph on AI (`/legal/privacy`).
