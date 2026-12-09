@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { signInAs } from './helpers';
 
 // The AI form check runs MediaPipe in the browser; its rules are unit tested in lib/form-check.test.ts.
 // CI does not download the 6 MB model, so this checks the page and the links into it.
@@ -21,4 +22,17 @@ test('the header opens the form check; the jab is picked, and the check waits fo
   await page.getByText('Jab', { exact: true }).click();
   await expect(page.getByRole('radio', { name: 'Jab' })).toBeChecked();
   await expect(page.getByRole('button', { name: /Check my form/ })).toHaveCount(0);
+});
+
+test('movements waiting for calibration show to admins only', async ({ page, browser }) => {
+  await signInAs(page, ['athlete']);
+  await page.goto('/form-check');
+  await expect(page.getByRole('radio', { name: 'Squat' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /Romanian deadlift/ })).toHaveCount(0);
+
+  const admin = await (await browser.newContext()).newPage();
+  await signInAs(admin, ['admin']);
+  await admin.goto('/form-check?m=romanian-deadlift');
+  await expect(admin.getByRole('radio', { name: /Romanian deadlift/ })).toBeChecked();
+  await expect(admin.getByText('Not calibrated').first()).toBeVisible();
 });

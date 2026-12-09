@@ -4,7 +4,7 @@
 
 export type Point = { x: number; y: number; visibility?: number };
 export type Frame = { t: number; pose: Point[] | null };
-export type Movement = 'squat' | 'deadlift' | 'push-up' | 'overhead-press' | 'lunge' | 'jab';
+export type Movement = 'squat' | 'deadlift' | 'push-up' | 'overhead-press' | 'lunge' | 'jab' | 'romanian-deadlift' | 'glute-bridge' | 'kettlebell-swing';
 export type Finding = {
   ok: boolean;
   text: string;
@@ -19,21 +19,35 @@ export type Finding = {
 export type RepResult = { n: number; t: number; angle: number; phases: [number, number]; faults: string[] };
 export type Report = { reps: number; good: number; joint: string; phaseNames: [string, string]; perRep: RepResult[]; findings: Finding[] } | { error: string };
 
+/**
+ * calibrated: the check got at least 5 of 6 real clips right (D4 in docs/memory/decision-movement-cards.md). Athletes see only
+ * calibrated movements; admins see all, to film the clips. camera: how to film it.
+ */
+export type MovementInfo = { id: Movement; name: string; slugs: string[]; camera: 'side' | 'front'; calibrated: boolean };
+
 // Every movement is filmed side on: it shows depth, lockout and body line, and a jab crosses the picture.
-export const movements: { id: Movement; name: string; slugs: string[] }[] = [
-  { id: 'squat', name: 'Squat', slugs: ['barbell-squat', 'bodyweight-squat', 'goblet-squat', 'front-barbell-squat', 'dumbbell-squat'] },
-  { id: 'deadlift', name: 'Deadlift', slugs: ['barbell-deadlift', 'sumo-deadlift'] },
-  { id: 'push-up', name: 'Push-up', slugs: ['pushups', 'push-ups-with-feet-elevated', 'push-ups-close-triceps-position'] },
-  { id: 'overhead-press', name: 'Overhead press', slugs: ['standing-military-press', 'standing-dumbbell-press'] },
-  { id: 'lunge', name: 'Lunge', slugs: ['bodyweight-walking-lunge', 'dumbbell-lunges', 'barbell-lunge'] },
+export const movements: MovementInfo[] = [
+  { id: 'squat', name: 'Squat', slugs: ['barbell-squat', 'bodyweight-squat', 'goblet-squat', 'front-barbell-squat', 'dumbbell-squat'], camera: 'side', calibrated: true },
+  { id: 'deadlift', name: 'Deadlift', slugs: ['barbell-deadlift', 'sumo-deadlift'], camera: 'side', calibrated: true },
+  { id: 'push-up', name: 'Push-up', slugs: ['pushups', 'push-ups-with-feet-elevated', 'push-ups-close-triceps-position'], camera: 'side', calibrated: true },
+  { id: 'overhead-press', name: 'Overhead press', slugs: ['standing-military-press', 'standing-dumbbell-press'], camera: 'side', calibrated: true },
+  { id: 'lunge', name: 'Lunge', slugs: ['bodyweight-walking-lunge', 'dumbbell-lunges', 'barbell-lunge'], camera: 'side', calibrated: true },
   // A jab straight at the camera foreshortens and would look short; side on, it crosses the picture.
   // The jab lesson card (/learn/boxing/jab) links here too.
-  { id: 'jab', name: 'Jab', slugs: ['jab'] },
+  { id: 'jab', name: 'Jab', slugs: ['jab'], camera: 'side', calibrated: true },
+  { id: 'romanian-deadlift', name: 'Romanian deadlift', slugs: ['romanian-deadlift', 'stiff-legged-dumbbell-deadlift'], camera: 'side', calibrated: false },
+  { id: 'glute-bridge', name: 'Glute bridge', slugs: ['glute-bridge', 'butt-lift-bridge', 'barbell-glute-bridge'], camera: 'side', calibrated: false },
+  { id: 'kettlebell-swing', name: 'Kettlebell swing', slugs: ['kettlebell-swing', 'one-arm-kettlebell-swings'], camera: 'side', calibrated: false },
 ];
+
+/** The movements a person may pick: admins see the ones still waiting for calibration too. */
+export function movementsFor(admin: boolean): MovementInfo[] {
+  return admin ? movements : movements.filter((m) => m.calibrated);
+}
 
 /** The checker movement for an exercise reference page, if the checker covers it. */
 export function movementFor(slug: string): Movement | undefined {
-  return movements.find((m) => m.slugs.includes(slug))?.id;
+  return movements.find((m) => m.calibrated && m.slugs.includes(slug))?.id;
 }
 
 const IDX = {
@@ -58,8 +72,11 @@ const knee = (s: Side) => angle(s.H, s.K, s.A);
 const hip = (s: Side) => angle(s.S, s.H, s.K);
 const elbow = (s: Side) => angle(s.S, s.E, s.W);
 
-/** at/body/v: the rep's extreme frame. start: the last frame before the rep left the rest zone. */
-type Rep = { n: number; from: number; to: number; at: Frame; body: Body; v: number; start: Body; frames: { t: number; body: Body }[] };
+/**
+ * at/body/v: the rep's extreme frame. start: the last frame before the rep left the rest zone.
+ * after: the rest frames that follow the rep, up to the next one, with the most rested of them (the lockout, the top of a swing).
+ */
+type Rep = { n: number; from: number; to: number; at: Frame; body: Body; v: number; start: Body; frames: { t: number; body: Body }[]; after: { v: number; body: Body }; afterFrames: Body[] };
 
 type Spec = {
   need: Key[];
@@ -88,6 +105,9 @@ function rule(reps: Rep[], bad: (r: Rep) => boolean, okText: string, badText: (c
 
 /** Front view when the shoulders sit well apart in the picture. */
 const facing = (b: Body) => Math.abs(b.near.S.x - b.far.S.x) > 0.35 * Math.hypot(b.near.S.x - b.near.H.x, b.near.S.y - b.near.H.y);
+
+/** How far the hip sits below (+) or above (-) the shoulder-to-knee line, in the picture's height. */
+const hipDrop = (b: Side) => b.H.y - (b.S.y + ((b.K.y - b.S.y) * (b.H.x - b.S.x)) / (b.K.x - b.S.x || 1e-6));
 
 const specs: Record<Movement, Spec> = {
   squat: {
@@ -187,6 +207,68 @@ const specs: Record<Movement, Spec> = {
       rule(reps, (r) => r.v > 100, 'Depth: your front knee reached about 90 degrees.', (n) => `Depth: ${n} stayed high. Drop the back knee until the front knee is near 90 degrees.`, 'Lower the back knee to just above the floor. Hold a wall or a chair for balance until it feels steady.'),
       rule(reps, (r) => lean(r.body.near) > 30, 'Torso: tall through every rep.', (n) => `Torso: ${n} leaned forward. Keep your chest up and your weight over the front foot.`, 'Take a longer step, keep your eyes forward and your hands on your hips.'),
     ],
+  },
+  'romanian-deadlift': {
+    joint: 'Hip',
+    phases: ['Down', 'Up'],
+    tempo: true,
+    need: ['S', 'H', 'K', 'A'],
+    signal: (b) => hip(b.near),
+    rest: (v) => v > 155,
+    work: (v) => v < 135,
+    extreme: 'min',
+    rules: (reps) => [
+      rule(reps, (r) => r.v > 110, 'Depth: you hinged until your back was near flat.', (n) => `Depth: ${n} stopped short. Push your hips further back until the weight passes your knees.`, 'Stand a foot in front of a wall and push your hips back to touch it on each rep. Move a little further away over the weeks.'),
+      rule(reps, (r) => knee(r.body.near) < 140, 'Knees: soft and still, so the hips did the work.', (n) => `Knees: ${n} bent into a squat at the bottom. Keep a soft knee and send the hips back instead.`, 'Fix the knee bend at the start and keep it the same all the way down. Think "hips back", not "chest down".'),
+      rule(reps, (r) => r.after.v < 168, 'Lockout: you stood fully tall between reps.', (n) => `Lockout: ${n} ended with the hips short of straight. Squeeze your glutes and stand tall.`, 'Pause 1 second at the top of each rep with your glutes squeezed.'),
+    ],
+  },
+  'glute-bridge': {
+    joint: 'Hip',
+    phases: ['Up', 'Down'],
+    need: ['S', 'H', 'K'],
+    signal: (b) => hip(b.near),
+    rest: (v) => v < 145,
+    work: (v) => v > 155,
+    extreme: 'max',
+    rules: (reps) => {
+      // The highest hip of the rep, not the straightest angle: an arch also reads near straight.
+      const peak = (r: Rep) => r.frames.reduce((h, f) => Math.min(h, hipDrop(f.body.near)), hipDrop(r.body.near));
+      return [
+        rule(reps, (r) => peak(r) > 0.03, 'Lockout: your hips reached one line from knees to shoulders.', (n) => `Lockout: ${n} stopped below the line. Drive through your heels until knees, hips and shoulders line up.`, 'Hold the top for 2 seconds and squeeze your glutes hard. Bring your heels a little closer if you feel it in your hamstrings.'),
+        rule(reps, (r) => peak(r) < -0.03, 'Lower back: your hips stopped at the line, with no arch.', (n) => `Lower back: ${n} arched past the line. Tuck your ribs down and stop when your body is straight.`, 'Keep your ribs pulled down and your chin tucked. The top is a straight line, not a bridge shape.'),
+      ];
+    },
+  },
+  'kettlebell-swing': {
+    joint: 'Hip',
+    phases: ['Down', 'Up'],
+    need: ['S', 'E', 'W', 'H', 'K', 'A'],
+    signal: (b) => hip(b.near),
+    rest: (v) => v > 155,
+    work: (v) => v < 130,
+    extreme: 'min',
+    rules: (reps) => {
+      // The bell's highest point between reps: the wrist highest in the picture.
+      const high = (r: Rep) => r.afterFrames.reduce((w, b) => (b.near.W.y < w.near.W.y ? b : w), r.after.body);
+      return [
+        rule(reps, (r) => knee(r.body.near) < 135, 'Hinge: your hips went back, not down.', (n) => `Hinge: ${n} turned into a squat. Push your hips back and keep your shins near upright.`, 'Practise the hinge with no bell: hands on your hips, push them back to touch a wall behind you.'),
+        rule(reps, (r) => r.after.v < 168, 'Hips: they snapped to straight at the top.', (n) => `Hips: ${n} did not finish. Snap your hips forward and squeeze your glutes at the top.`, 'Stand tall like a plank at the top of every swing. A lighter bell makes the snap easier to feel.'),
+        rule(
+          reps,
+          (r) => {
+            const b = high(r);
+            return b.near.W.y < b.nose.y || b.near.W.y > b.near.S.y + 0.12;
+          },
+          'Bell: it floated to about chest height.',
+          (n, first) =>
+            high(first).near.W.y < high(first).nose.y
+              ? `Bell: in ${n.toLowerCase()} it went above your head. Let your hips set the height and stop at your chest.`
+              : `Bell: in ${n.toLowerCase()} it stayed low. Drive your hips harder, not your arms.`,
+          'Your arms only guide the bell. The hip snap sends it to chest height.',
+        ),
+      ];
+    },
   },
   jab: {
     joint: 'Elbow',
@@ -289,6 +371,11 @@ export function analyse(m: Movement, raw: Frame[], aspect = 1): Report {
   let restT = 0;
   for (const s of seen) {
     const v = spec.signal(s.body);
+    const last = phase === 'rest' ? reps.at(-1) : undefined;
+    if (last && spec.rest(v)) {
+      last.afterFrames.push(s.body);
+      if (spec.extreme === 'min' ? v > last.after.v : v < last.after.v) last.after = { v, body: s.body };
+    }
     if (phase !== 'work') {
       if (spec.rest(v)) {
         phase = 'rest';
@@ -296,10 +383,10 @@ export function analyse(m: Movement, raw: Frame[], aspect = 1): Report {
         restT = s.t;
       } else if (phase === 'rest' && spec.work(v)) {
         phase = 'work';
-        current = { n: reps.length + 1, from: restT, to: 0, at: s.frame, body: s.body, v, start: resting!, frames: [] };
+        current = { n: reps.length + 1, from: restT, to: 0, at: s.frame, body: s.body, v, start: resting!, frames: [], after: { v, body: s.body }, afterFrames: [] };
       }
     } else if (spec.rest(v)) {
-      reps.push({ ...current!, to: s.t });
+      reps.push({ ...current!, to: s.t, after: { v, body: s.body }, afterFrames: [] });
       phase = 'rest';
       resting = s.body;
       restT = s.t;
