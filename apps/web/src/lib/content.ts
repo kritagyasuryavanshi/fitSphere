@@ -36,9 +36,10 @@ export function humanise(slug: string): string {
 }
 
 // The words each category uses on screen. A new category falls back to the defaults (decision D5).
-const words: Record<string, { discipline?: string; level?: Record<string, string>; item?: [string, string] }> = {
+// hide: filters a category leaves out because they repeat another or split its few items into ones.
+const words: Record<string, { discipline?: string; level?: Record<string, string>; item?: [string, string]; hide?: FacetKey[] }> = {
   boxing: { item: ['lesson', 'lessons'] },
-  sc: { discipline: 'Focus', item: ['exercise', 'exercises'] },
+  sc: { discipline: 'Focus', item: ['exercise', 'exercises'], hide: ['drill_type', 'equipment'] },
   gym: { discipline: 'Muscle group', level: { beginner: 'New to lifting', intermediate: 'Some experience', advanced: 'Advanced' }, item: ['exercise', 'exercises'] },
 };
 export const facetLegend: Record<FacetKey, string> = {
@@ -51,6 +52,10 @@ export const facetLegend: Record<FacetKey, string> = {
 };
 export function legendFor(category: string, key: FacetKey) {
   return (key === 'discipline' && words[category]?.discipline) || facetLegend[key];
+}
+/** The filters a category's library shows. */
+export function facetsFor(category: string): FacetKey[] {
+  return facetKeys.filter((k) => !words[category]?.hide?.includes(k));
 }
 export function levelLabel(category: string, level: string) {
   return words[category]?.level?.[level] ?? humanise(level);
@@ -73,6 +78,8 @@ export type LibraryItem = Facetable & {
   videoId: string | null;
 };
 
+const levelRank = (level: string) => ['beginner', 'intermediate', 'advanced'].indexOf(level);
+
 /** Published items of one category, in discipline order. RLS returns only published rows to the public. */
 export async function libraryItems(category: string): Promise<LibraryItem[]> {
   const supabase = db();
@@ -82,11 +89,14 @@ export async function libraryItems(category: string): Promise<LibraryItem[]> {
     .select('slug, title, kind, level, duration_min, equipment, environments, drill_type, supports, is_sample, author_id, video_id, video_broken, disciplines!inner(slug, sort, category_id), content_muscles(muscle_id, is_primary, muscles(name))')
     .eq('status', 'published')
     .eq('disciplines.category_id', category)
+    // Guides live on /nutrition, not in a sport's library.
+    .neq('kind', 'guide')
     .order('title');
   if (error) throw error;
   const names = await authorNames(data.map((d) => d.author_id));
   return data
-    .sort((a, b) => a.disciplines.sort - b.disciplines.sort)
+    // Beginner items lead each discipline, so a newcomer's first tile is one they can do.
+    .sort((a, b) => a.disciplines.sort - b.disciplines.sort || levelRank(a.level) - levelRank(b.level))
     .map((d) => ({
       slug: d.slug,
       title: d.title,

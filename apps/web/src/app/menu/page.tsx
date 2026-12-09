@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: 'Menu · FitSphere' };
 const links = [
   { href: '/learn', label: 'Learn' },
   { href: '/exercises', label: 'Exercises' },
+  { href: '/nutrition', label: 'Nutrition' },
   { href: '/form-check', label: 'Form check' },
   { href: '/programs', label: 'Programs' },
   { href: '/coaches', label: 'Coaches' },

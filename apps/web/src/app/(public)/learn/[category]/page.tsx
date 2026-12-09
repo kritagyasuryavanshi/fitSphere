@@ -3,8 +3,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
-import { facetKeys, humanise, itemNoun, type FacetKey, type Filters, legendFor, levelLabel, libraryItems, type LibraryItem, matches, parseFilters, valuesOf } from '@/lib/content';
+import { facetKeys, facetsFor, humanise, itemNoun, type FacetKey, type Filters, legendFor, levelLabel, libraryItems, type LibraryItem, matches, parseFilters, valuesOf } from '@/lib/content';
 import { LessonPicture } from '@/components/lesson-picture';
+import { MuscleKey } from '@/components/muscle-map';
 import { db } from '@/lib/db';
 import { FilterForm } from './filter-form';
 import { prerequisiteLinks, SkillPath } from './skill-path';
@@ -43,7 +44,7 @@ function hrefWithout(category: string, filters: Filters, key: FacetKey, value: s
 function Facets({ category, items, filters, names }: { category: string; items: LibraryItem[]; filters: Filters; names: Map<string, string> }) {
   return (
     <FilterForm>
-      {facetKeys.map((key) => {
+      {facetsFor(category).map((key) => {
         const list = options(category, items, key, names);
         if (!list.length) return null;
         return (
@@ -157,6 +158,14 @@ async function Library({ params, searchParams }: PageProps<'/learn/[category]'>)
                 </Link>
               </li>
             </ul>
+          ) : null}
+          {shown.length ? (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+              {shown.some((i) => !i.videoId && i.worked.length) ? <MuscleKey /> : <span />}
+              <Link href="/start" className="text-[15px] font-medium underline underline-offset-4">
+                New here? Start a free plan
+              </Link>
+            </div>
           ) : null}
           {shown.length ? (
             <div className="grid grid-cols-2 gap-x-2 gap-y-8 lg:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">

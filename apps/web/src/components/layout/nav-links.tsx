@@ -5,8 +5,8 @@ import { usePathname } from 'next/navigation';
 import { Suspense } from 'react';
 import { Icon, type IconName } from './icons';
 
-/** desktop: in the header only; the phone tab bar has room for five. */
-export type NavItem = { href: string; label: string; icon?: IconName; badge?: number; exact?: boolean; desktop?: boolean };
+/** desktop: in the header only; the phone tab bar has room for five. wideOnly: from 1280 px, where a long header has room. */
+export type NavItem = { href: string; label: string; icon?: IconName; badge?: number; exact?: boolean; desktop?: boolean; wideOnly?: boolean };
 
 // A link is current on its own path and below it, so /coach/athletes/1 keeps "Athletes" marked.
 // An exact link (like /coach) is current only on its own path, so it does not light up on /coach/programs.
@@ -30,7 +30,7 @@ function CurrentLinks({ items, wide }: { items: NavItem[]; wide?: boolean }) {
 
 function Links({ items, wide, pathname }: { items: NavItem[]; wide?: boolean; pathname: string }) {
   return (
-    <div className={`hidden flex-wrap gap-7 text-[16px] font-medium ${wide ? 'lg:flex' : 'md:flex'}`}>
+    <div className={`hidden flex-wrap gap-7 text-[16px] font-medium ${wide ? 'lg:flex lg:gap-4 lg:text-[15px] xl:gap-7 xl:text-[16px]' : 'md:flex'}`}>
       {items.map((item) => {
         const current = isCurrent(pathname, item);
         return (
@@ -39,7 +39,7 @@ function Links({ items, wide, pathname }: { items: NavItem[]; wide?: boolean; pa
             href={item.href}
             aria-current={current ? 'page' : undefined}
             // A desktop-only link waits for 1024 px, so a tablet header does not wrap.
-            className={`${item.desktop ? 'hidden lg:inline-flex' : 'inline-flex'} min-h-11 items-center gap-1.5 ${current ? 'underline underline-offset-[6px]' : ''}`}
+            className={`${item.wideOnly ? 'hidden xl:inline-flex' : item.desktop ? 'hidden lg:inline-flex' : 'inline-flex'} min-h-11 items-center gap-1.5 ${current ? 'underline underline-offset-[6px]' : ''}`}
           >
             {item.label}
             {item.badge ? <span className="rounded-pill bg-ink px-[7px] py-0.5 text-[12px] text-paper">{item.badge}</span> : null}

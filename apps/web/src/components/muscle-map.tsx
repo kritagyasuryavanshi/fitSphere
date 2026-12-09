@@ -66,6 +66,23 @@ export function MuscleThumb({ muscles }: { muscles: Worked[] }) {
   );
 }
 
+/** The key for a grid of muscle-map tiles: the tiles themselves carry no text for the two colours. */
+export function MuscleKey() {
+  return (
+    <p className="m-0 flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px] text-muted">
+      Muscle maps:
+      <span className="flex items-center gap-2 text-ink">
+        <span aria-hidden="true" className="inline-block size-3 bg-[#e5142a]" />
+        Main muscle
+      </span>
+      <span className="flex items-center gap-2 text-ink">
+        <span aria-hidden="true" className="inline-block size-3 border border-ink/40 bg-volt" />
+        Also works
+      </span>
+    </p>
+  );
+}
+
 /** muscles: worked muscles in order, the main one first. */
 export function MuscleMap({ muscles }: { muscles: { id: string; name: string; primary: boolean }[] }) {
   const main = muscles.filter((m) => m.primary);

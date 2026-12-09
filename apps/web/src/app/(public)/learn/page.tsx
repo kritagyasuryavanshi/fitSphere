@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { prerequisiteLinks } from '@/app/(public)/learn/[category]/skill-path';
 import { LessonPicture } from '@/components/lesson-picture';
+import { MuscleKey } from '@/components/muscle-map';
 import { SportPaths } from '@/components/sport-paths';
 import { h2 } from '@/components/type';
 import { humanise, libraryItems, type LibraryItem } from '@/lib/content';
@@ -55,6 +56,7 @@ async function Paths() {
               </li>
             ))}
           </ul>
+          {starts.some(({ item }) => !item.videoId && item.worked.length) ? <MuscleKey /> : null}
         </section>
       ) : null}
     </>
