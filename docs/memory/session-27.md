@@ -29,3 +29,9 @@ Follows [[session-26]]. Touched: [[overnight]], [[decision-new-user-path]], [[de
 
 ## Next
 - After the owner's items: invite testers on `/admin/people`.
+
+## Later: design review of /learn/sc (PR #129, merged and live)
+- The S&C filter "Type" that held the discipline is now "Focus", so no sport repeats a filter name. A test in `content.test.ts` checks this.
+- A sport with no photos of its own shows a dark tile that names the focus, not one stock photo 21 times (`lesson-picture.tsx`).
+- The library grid keeps 2 columns up to 1024 px.
+- Owner decides: move the 4 nutrition articles out of the S&C exercise grid, and reword the sample notice.
