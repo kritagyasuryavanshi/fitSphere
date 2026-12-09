@@ -35,3 +35,10 @@ Follows [[session-26]]. Touched: [[overnight]], [[decision-new-user-path]], [[de
 - A sport with no photos of its own shows a dark tile that names the focus, not one stock photo 21 times (`lesson-picture.tsx`).
 - The library grid keeps 2 columns up to 1024 px.
 - Owner decides: move the 4 nutrition articles out of the S&C exercise grid, and reword the sample notice.
+
+## Later: muscle maps and Nutrition and diet (PR #130, #131, merged and live)
+- PR #130: migration `20270111000000_sc_muscles.sql` gives 17 S&C exercises their muscles, checked against ACE, Human Kinetics, Strengthlog and a 2020 deadlift EMG review. The gym barbell row is now lats first. Pushed to production with the owner's "push".
+- PR #131: a muscle-map key on every tile grid. The 4 nutrition guides left the S&C grid. "Nutrition" is in the visitor header and phone menu, and the page is "Nutrition and diet". Guide pages read as articles. S&C drops the Type and Equipment filters. Beginner items lead each group. A "Start a free plan" link sits above each library.
+- Below 1280 px, "For coaches" leaves the header, because the header wrapped at 1024 px even before this work.
+- Lesson: a PR that needs another PR's data fails e2e until it merges main. Merge the data PR first, then update the branch.
+- Kept: "Reviewed by FitSphere" on each tile (decision D1). The owner can ask to change it.
