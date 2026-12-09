@@ -116,7 +116,7 @@ async function Results({ searchParams }: PageProps<'/exercises'>) {
 
 export default function ExercisesPage(props: PageProps<'/exercises'>) {
   return (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 pb-20 pt-8 md:px-10">
+    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 pb-20 pt-8 md:px-10 xl:px-20">
       <div className="flex flex-col gap-3">
         <h1 className="m-0 font-display text-[clamp(56px,9vw,140px)] font-normal uppercase leading-[0.85]">Exercises</h1>
         <p className="m-0 flex max-w-[70ch] flex-wrap items-center gap-2 text-[16px] leading-[1.5] text-ink-soft">

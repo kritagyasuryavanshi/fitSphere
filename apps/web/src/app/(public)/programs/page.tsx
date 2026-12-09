@@ -55,7 +55,7 @@ const steps: [string, string][] = [
 
 export default function ProgramsPage() {
   return (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-10 px-4 pb-20 pt-10 md:px-10">
+    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-10 px-4 pb-20 pt-10 md:px-10 xl:px-20">
       <div className="flex max-w-[760px] flex-col gap-3">
         <h1 className="m-0 font-display text-[56px] font-normal uppercase leading-[0.95] md:text-[72px]">Programs</h1>
         <p className="m-0 text-[18px] leading-[1.5] text-ink-soft">Weekly plans built by coaches, for boxing, S&amp;C and the gym, in one schedule. You join with your coach’s invite link.</p>

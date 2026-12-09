@@ -180,7 +180,7 @@ async function Directory({ searchParams }: PageProps<'/coaches'>) {
 
 export default function CoachesPage(props: PageProps<'/coaches'>) {
   return (
-    <main className="mx-auto w-full max-w-[1440px] px-4 pb-20 pt-8 md:px-10">
+    <main className="mx-auto w-full max-w-[1440px] px-4 pb-20 pt-8 md:px-10 xl:px-20">
       <h1 className="m-0 font-display text-[clamp(56px,9vw,120px)] font-normal uppercase leading-[0.85]">Find a coach</h1>
       <p className="m-0 mt-4 max-w-[640px] text-[18px] text-ink-soft">Compare coaches by sport, goal, price and credentials.</p>
       <Suspense fallback={null}>

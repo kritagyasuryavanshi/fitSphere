@@ -348,7 +348,7 @@ async function Coach({ params }: PageProps<'/coaches/[id]'>) {
 
 export default function CoachPage(props: PageProps<'/coaches/[id]'>) {
   return (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-col px-4 pb-24 pt-6 md:px-10">
+    <main className="mx-auto flex w-full max-w-[1440px] flex-col px-4 pb-24 pt-6 md:px-10 xl:px-20">
       <Suspense fallback={null}>
         <Coach {...props} />
       </Suspense>

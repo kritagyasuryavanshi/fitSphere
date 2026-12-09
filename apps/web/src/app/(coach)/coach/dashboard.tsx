@@ -117,7 +117,7 @@ export async function Dashboard({ supabase, name, programIds }: { supabase: Db; 
   );
 
   return (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-24 pt-8 md:px-10">
+    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-24 pt-8 md:px-10 xl:px-20">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
           <p className="m-0 text-[15px] text-muted">

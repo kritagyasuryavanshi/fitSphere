@@ -268,7 +268,7 @@ export function Player({ session, date, isToday, title, line, coach, drills, log
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="border-b border-[#2b2b2d]">
-        <div className="mx-auto flex min-h-16 max-w-[1440px] items-center justify-between gap-3 px-3 md:gap-5 md:px-10">
+        <div className="mx-auto flex min-h-16 max-w-[1440px] items-center justify-between gap-3 px-3 md:gap-5 md:px-10 xl:px-20">
           <Link href="/today" className="flex min-h-11 items-center gap-2 text-[15px] font-medium text-paper hover:text-line-strong" aria-label="End session">
             <Icon name="close" size={18} />
             <span className="hidden md:inline" aria-hidden="true">
@@ -293,7 +293,7 @@ export function Player({ session, date, isToday, title, line, coach, drills, log
         {announce}
       </p>
 
-      <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-16 pt-5 md:px-10 md:pt-8">
+      <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-16 pt-5 md:px-10 xl:px-20 md:pt-8">
         {drill && !plan ? (
           <>
           <div className="flex flex-wrap items-start gap-6 md:gap-8">

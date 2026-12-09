@@ -39,7 +39,7 @@ function Links({ items, wide, pathname }: { items: NavItem[]; wide?: boolean; pa
             href={item.href}
             aria-current={current ? 'page' : undefined}
             // A desktop-only link waits for 1024 px, so a tablet header does not wrap.
-            className={`${item.wideOnly ? 'hidden xl:inline-flex' : item.desktop ? 'hidden lg:inline-flex' : 'inline-flex'} min-h-11 items-center gap-1.5 hover:text-ink`}
+            className={`${item.wideOnly ? 'hidden 2xl:inline-flex' : item.desktop ? 'hidden lg:inline-flex' : 'inline-flex'} min-h-11 items-center gap-1.5 hover:text-ink`}
           >
             <span className="draw pb-0.5" data-current={current || undefined}>{item.label}</span>
             {item.badge ? <span className="rounded-pill bg-ink px-[7px] py-0.5 text-[12px] text-paper">{item.badge}</span> : null}

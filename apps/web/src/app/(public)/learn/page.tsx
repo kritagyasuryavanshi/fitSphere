@@ -56,7 +56,7 @@ async function Catalogue() {
           <section key={c.id} id={c.id} aria-labelledby={`${c.id}-title`} className={`flex scroll-mt-24 flex-col gap-8 rounded-panel px-6 py-10 md:px-12 md:py-12 ${t.panel}`}>
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="flex flex-col gap-3">
-                <p className={n === 1 ? eyebrow.replace('before:bg-volt', 'before:bg-ink') : eyebrow}>
+                <p className={n === 1 ? eyebrow.replace('after:bg-volt', 'after:bg-ink') : eyebrow}>
                   {items.length} {itemNoun(c.id, items.length)}
                 </p>
                 <h2 id={`${c.id}-title`} className={h2}>
@@ -95,7 +95,7 @@ async function Catalogue() {
 
 export default function LearnPage() {
   return (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 pb-20 pt-10 md:px-10 md:pt-14">
+    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 pb-20 pt-10 md:px-10 xl:px-20 md:pt-14">
       <div className="flex flex-col gap-4 pb-2">
         <p className={`${eyebrow} animate-enter`}>The library</p>
         <h1 className="m-0 animate-enter font-display [--d:80ms] text-[clamp(56px,9vw,140px)] font-normal uppercase leading-[0.85]">Learn</h1>

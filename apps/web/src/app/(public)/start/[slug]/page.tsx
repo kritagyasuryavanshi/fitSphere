@@ -81,7 +81,7 @@ async function Plan({ params }: PageProps<'/start/[slug]'>) {
 
 export default function StarterPlanPage(props: PageProps<'/start/[slug]'>) {
   return (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-10 px-4 pb-20 pt-10 md:px-10">
+    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-10 px-4 pb-20 pt-10 md:px-10 xl:px-20">
       <Suspense fallback={<div className="min-h-[320px]" />}>
         <Plan {...props} />
       </Suspense>

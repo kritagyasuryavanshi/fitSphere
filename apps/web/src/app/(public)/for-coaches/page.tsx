@@ -81,7 +81,7 @@ export default function ForCoachesPage() {
       <section className="relative isolate flex min-h-[calc(100svh-64px)] items-end overflow-hidden bg-ink md:min-h-[680px]">
         <Image src="/images/coach-ring.jpg" alt="Coach leaning on the ring ropes" fill priority sizes="100vw" className="-z-10 object-cover" />
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(120%_80%_at_0%_100%,rgb(0_0_0/0.9),rgb(0_0_0/0.45)_60%,rgb(0_0_0/0.1))]" />
-        <div className="relative mx-auto flex w-full max-w-[1440px] flex-col gap-5 px-4 pb-12 text-paper md:px-10 md:pb-16">
+        <div className="relative mx-auto flex w-full max-w-[1440px] flex-col gap-5 px-4 pb-12 text-paper md:px-10 xl:px-20 md:pb-16">
           <p className={`${eyebrow} animate-enter text-mist`}>For coaches</p>
           <h1 className="m-0 max-w-[14ch] animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] [--d:100ms] md:text-[104px]">Your program. One link. Every session logged.</h1>
           <p className="m-0 animate-enter text-[18px] text-mist [--d:200ms]">Build the plan, send one link on WhatsApp, and see who trained.</p>
@@ -91,7 +91,7 @@ export default function ForCoachesPage() {
         </div>
       </section>
       <main>
-        <section aria-label="Coach tools" className="mx-auto flex w-full max-w-[1440px] flex-col gap-16 px-4 py-16 md:gap-24 md:px-10 md:py-24">
+        <section aria-label="Coach tools" className="mx-auto flex w-full max-w-[1440px] flex-col gap-16 px-4 py-16 md:gap-24 md:px-10 xl:px-20 md:py-24">
           {tools.map((t, i) => (
             <div key={t.title} className="grid items-center gap-8 md:grid-cols-2 md:gap-16">
               <div className={`flex flex-col gap-4 ${i % 2 ? 'md:order-2' : ''}`}>
@@ -107,7 +107,7 @@ export default function ForCoachesPage() {
           <p className="m-0 text-[14px] text-muted">Example screens with sample data.</p>
         </section>
 
-        <section aria-labelledby="rules" className="mx-auto w-full max-w-[1440px] px-4 md:px-10">
+        <section aria-labelledby="rules" className="mx-auto w-full max-w-[1440px] px-4 md:px-10 xl:px-20">
           <div className="flex flex-col gap-10 rounded-panel bg-ink px-6 py-12 text-paper md:px-14 md:py-16">
             <h2 id="rules" className={h2}>
               How lessons go live
@@ -125,7 +125,7 @@ export default function ForCoachesPage() {
           </div>
         </section>
 
-        <section id="apply" aria-labelledby="applyh" className="mx-auto w-full max-w-[1440px] scroll-mt-24 px-4 py-16 md:px-10 md:py-24">
+        <section id="apply" aria-labelledby="applyh" className="mx-auto w-full max-w-[1440px] scroll-mt-24 px-4 py-16 md:px-10 xl:px-20 md:py-24">
           <div className="grid gap-8 rounded-panel bg-volt px-6 py-12 md:grid-cols-[1fr_2fr] md:px-14 md:py-16">
             <div className="flex flex-col gap-3">
               <h2 id="applyh" className={h2}>

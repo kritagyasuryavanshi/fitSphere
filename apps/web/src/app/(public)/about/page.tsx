@@ -16,7 +16,7 @@ const rules: [string, string][] = [
 export default function AboutPage() {
   return (
     <main className="flex flex-col">
-      <section className="mx-auto w-full max-w-[1440px] px-4 py-14 md:px-10">
+      <section className="mx-auto w-full max-w-[1440px] px-4 py-14 md:px-10 xl:px-20">
         <h1 className="m-0 max-w-[1000px] font-display text-[56px] font-normal uppercase leading-[0.92] md:text-[96px]">One place to learn, practise and be coached.</h1>
       </section>
       <div className="relative h-[320px] md:h-[480px]">

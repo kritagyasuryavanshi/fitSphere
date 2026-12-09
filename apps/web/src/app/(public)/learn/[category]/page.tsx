@@ -93,7 +93,7 @@ async function Library({ params, searchParams }: PageProps<'/learn/[category]'>)
   const noun = itemNoun(category, shown.length);
 
   return (
-    <main className="mx-auto w-full max-w-[1440px] px-4 pb-20 pt-8 md:px-10">
+    <main className="mx-auto w-full max-w-[1440px] px-4 pb-20 pt-8 md:px-10 xl:px-20">
       <nav aria-label="Sports" className="flex flex-wrap gap-2">
         {found.all.map((c) =>
           c.is_live ? (

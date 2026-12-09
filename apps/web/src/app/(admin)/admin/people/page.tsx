@@ -79,7 +79,7 @@ async function People({ searchParams }: { searchParams: PageProps<'/admin/people
 // R-Roles. Credential checks and reports (M4) join this page later.
 export default function PeoplePage({ searchParams }: PageProps<'/admin/people'>) {
   return (
-    <main className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-10 md:px-10">
+    <main className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-10 md:px-10 xl:px-20">
       <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">People</h1>
       <p className="m-0 text-[16px] text-ink-soft">Only admins grant the coach or reviewer role. Every change is logged.</p>
       <Suspense fallback={null}>

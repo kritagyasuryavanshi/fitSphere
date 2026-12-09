@@ -90,7 +90,7 @@ export function OfferCarousel({ slides, children }: { slides: Slide[]; children:
         className="absolute inset-0 bg-gradient-to-t from-ink via-ink/60 to-transparent"
       />
 
-      <div className="relative mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-10 pt-24 md:px-10 md:pb-14">
+      <div className="relative mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-10 pt-24 md:px-10 xl:px-20 md:pb-14">
         {children}
         <div className="grid gap-6 border-t border-paper/30 pt-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
           <div aria-live={moving ? 'off' : 'polite'}>
