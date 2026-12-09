@@ -365,3 +365,49 @@ describe('kettlebell swing', () => {
     expect(ok(analyse('kettlebell-swing', clip([chest, hinge, low, hinge, low])), 'bell:')).toBe(false);
   });
 });
+
+describe('cross', () => {
+  // Side view from the rear-hand side: the near (right) hand throws; the lead hand guards the chin.
+  const body = { S: [0.5, 0.3] as XY, H: [0.5, 0.6] as XY, K: [0.5, 0.75] as XY, A: [0.5, 0.9] as XY };
+  const lead = { S: [0.4, 0.3] as XY, E: [0.38, 0.42] as XY, W: [0.42, 0.24] as XY };
+  const guard = pose({ ...body, E: [0.58, 0.42], W: [0.55, 0.24] }, lead);
+  const out = pose({ ...body, S: [0.46, 0.3], E: [0.32, 0.3], W: [0.17, 0.3] }, lead);
+  const short = pose({ ...body, E: [0.38, 0.33], W: [0.25, 0.3] }, lead);
+  const dropped = pose({ ...body, S: [0.46, 0.3], E: [0.32, 0.3], W: [0.17, 0.3] }, { ...lead, W: [0.38, 0.55] });
+  const lunge = pose({ ...body, S: [0.3, 0.33], E: [0.18, 0.33], W: [0.05, 0.33] }, { S: [0.22, 0.33], E: [0.2, 0.42], W: [0.24, 0.27] });
+
+  it('passes a full cross with the lead hand up and the body stacked', () => {
+    const r = analyse('cross', clip([guard, out, guard, out, guard]));
+    expect('error' in r ? r.error : r.reps).toBe(2);
+    for (const w of ['extension:', 'lead hand:', 'balance:']) expect(ok(r, w), w).toBe(true);
+  });
+
+  it('flags a short punch, a dropped lead hand, and lunging forward', () => {
+    expect(ok(analyse('cross', clip([guard, short, guard])), 'extension:')).toBe(false);
+    expect(ok(analyse('cross', clip([guard, dropped, guard])), 'lead hand:')).toBe(false);
+    expect(ok(analyse('cross', clip([guard, lunge, guard])), 'balance:')).toBe(false);
+  });
+});
+
+describe('lead hook', () => {
+  // Facing the camera: the athlete's left arm is on the right of the picture.
+  const body = { S: [0.6, 0.3] as XY, H: [0.57, 0.6] as XY, K: [0.57, 0.75] as XY, A: [0.57, 0.9] as XY, N: [0.5, 0.22] as XY };
+  const rear = { S: [0.4, 0.3] as XY, E: [0.42, 0.42] as XY, W: [0.45, 0.24] as XY, H: [0.43, 0.6] as XY, K: [0.43, 0.75] as XY, A: [0.43, 0.9] as XY };
+  const guard = pose({ ...body, E: [0.62, 0.42], W: [0.56, 0.24] }, rear);
+  const hook = pose({ ...body, E: [0.72, 0.3], W: [0.66, 0.2] }, rear);
+  const lowElbow = pose({ ...body, E: [0.7, 0.34], W: [0.62, 0.24] }, rear);
+  const straight = pose({ ...body, E: [0.72, 0.3], W: [0.84, 0.3] }, rear);
+  const dropped = pose({ ...body, E: [0.72, 0.3], W: [0.66, 0.2] }, { ...rear, W: [0.42, 0.52] });
+
+  it('passes a hook with the elbow up, the arm bent and the rear hand home', () => {
+    const r = analyse('lead-hook', clip([guard, hook, guard, hook, guard]));
+    expect('error' in r ? r.error : r.reps).toBe(2);
+    for (const w of ['elbow:', 'arm:', 'rear hand:']) expect(ok(r, w), w).toBe(true);
+  });
+
+  it('flags a low elbow, a straight-arm swing, and a dropped rear hand', () => {
+    expect(ok(analyse('lead-hook', clip([guard, lowElbow, guard])), 'elbow:')).toBe(false);
+    expect(ok(analyse('lead-hook', clip([guard, straight, guard])), 'arm:')).toBe(false);
+    expect(ok(analyse('lead-hook', clip([guard, dropped, guard])), 'rear hand:')).toBe(false);
+  });
+});

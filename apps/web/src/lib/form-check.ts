@@ -4,7 +4,7 @@
 
 export type Point = { x: number; y: number; visibility?: number };
 export type Frame = { t: number; pose: Point[] | null };
-export type Movement = 'squat' | 'deadlift' | 'push-up' | 'overhead-press' | 'lunge' | 'jab' | 'romanian-deadlift' | 'glute-bridge' | 'kettlebell-swing';
+export type Movement = 'squat' | 'deadlift' | 'push-up' | 'overhead-press' | 'lunge' | 'jab' | 'romanian-deadlift' | 'glute-bridge' | 'kettlebell-swing' | 'cross' | 'lead-hook';
 export type Finding = {
   ok: boolean;
   text: string;
@@ -38,6 +38,9 @@ export const movements: MovementInfo[] = [
   { id: 'romanian-deadlift', name: 'Romanian deadlift', slugs: ['romanian-deadlift', 'stiff-legged-dumbbell-deadlift'], camera: 'side', calibrated: false },
   { id: 'glute-bridge', name: 'Glute bridge', slugs: ['glute-bridge', 'butt-lift-bridge', 'barbell-glute-bridge'], camera: 'side', calibrated: false },
   { id: 'kettlebell-swing', name: 'Kettlebell swing', slugs: ['kettlebell-swing', 'one-arm-kettlebell-swings'], camera: 'side', calibrated: false },
+  { id: 'cross', name: 'Cross', slugs: ['cross'], camera: 'side', calibrated: false },
+  // A hook travels across the body, towards the camera in a side view: film it from the front.
+  { id: 'lead-hook', name: 'Lead hook', slugs: ['lead-hook'], camera: 'front', calibrated: false },
 ];
 
 /** The movements a person may pick: admins see the ones still waiting for calibration too. */
@@ -93,6 +96,8 @@ type Spec = {
   work: (v: number) => boolean;
   extreme: 'min' | 'max';
   rules: (reps: Rep[]) => Finding[];
+  /** Per frame, how strongly a side is the one to read; the side with the higher total wins. Default: how well the camera sees it. */
+  pick?: (s: Side) => number;
 };
 
 /** One finding over all reps: ok when no rep is bad; otherwise names how many and points at the first bad one. */
@@ -274,6 +279,7 @@ const specs: Record<Movement, Spec> = {
     joint: 'Elbow',
     phases: ['Out', 'Back'],
     need: ['S', 'E', 'W'],
+    pick: (s) => Math.abs(s.W.x - s.S.x),
     signal: (b) => elbow(b.near),
     rest: (v) => v < 100,
     work: (v) => v > 150,
@@ -285,6 +291,49 @@ const specs: Record<Movement, Spec> = {
         rule(reps, (r) => r.v < 155, 'Extension: the jab reached full length.', (n) => `Extension: ${n} fell short. Let the arm reach full length, then snap it back.`, 'Turn the fist over and bring your shoulder up to your chin as the arm extends. Shadowbox slowly first, then speed up.'),
         ...(seen.length
           ? [rule(seen, (r) => r.body.far.W.y > r.body.far.S.y + 0.03, 'Rear hand: it stayed up by your chin.', (n) => `Rear hand: in ${n.toLowerCase()} it dropped. Keep it glued to your chin while you jab.`, 'Touch your rear fist to your cheek before every jab. Drill it in front of a mirror.')]
+          : []),
+      ];
+    },
+  },
+  cross: {
+    joint: 'Elbow',
+    phases: ['Out', 'Back'],
+    need: ['S', 'E', 'W', 'H'],
+    // The rear hand throws: the wrist that reaches furthest from its shoulder.
+    pick: (s) => Math.abs(s.W.x - s.S.x),
+    signal: (b) => elbow(b.near),
+    rest: (v) => v < 100,
+    work: (v) => v > 150,
+    extreme: 'max',
+    rules: (reps) => {
+      const seen = reps.filter((r) => (r.body.far.W.visibility ?? 1) >= SURE && (r.body.far.S.visibility ?? 1) >= SURE);
+      return [
+        rule(reps, (r) => r.v < 155, 'Extension: the cross reached full length.', (n) => `Extension: ${n} fell short. Turn your rear hip and heel to reach full length.`, 'Pivot on the ball of your rear foot as you throw, like squashing a bug. The turn adds the reach, not a lean.'),
+        ...(seen.length
+          ? [rule(seen, (r) => r.body.far.W.y > r.body.far.S.y + 0.03, 'Lead hand: it stayed up by your chin.', (n) => `Lead hand: in ${n.toLowerCase()} it dropped. Keep it up to guard your chin while the cross goes out.`, 'Touch your lead glove to your cheek before every cross. Drill it slowly in front of a mirror.')]
+          : []),
+        rule(reps, (r) => lean(r.body.near) > 22, 'Balance: your head stayed over your feet.', (n) => `Balance: ${n} lunged forward. Stay over your feet and let the hip turn give the reach.`, 'Shadowbox with a line on the floor: your head should not pass your front knee.'),
+      ];
+    },
+  },
+  'lead-hook': {
+    joint: 'Elbow height',
+    phases: ['Out', 'Back'],
+    need: ['S', 'E', 'W'],
+    // Facing the camera, the punching elbow is the one that rises towards shoulder height.
+    pick: (s) => s.S.y - s.E.y,
+    // How far the elbow hangs below the shoulder, in upper-arm lengths: about 1 in guard, 0 at shoulder height.
+    signal: (b) => (b.near.E.y - b.near.S.y) / (Math.hypot(b.near.E.x - b.near.S.x, b.near.E.y - b.near.S.y) || 1e-6),
+    rest: (v) => v > 0.6,
+    work: (v) => v < 0.45,
+    extreme: 'min',
+    rules: (reps) => {
+      const seen = reps.filter((r) => (r.body.far.W.visibility ?? 1) >= SURE && (r.body.far.S.visibility ?? 1) >= SURE);
+      return [
+        rule(reps, (r) => r.v > 0.25, 'Elbow: it rose to shoulder height.', (n) => `Elbow: ${n} stayed low. Lift the elbow level with your fist and shoulder.`, 'Throw the hook slowly with your forearm flat, like resting it on a table at shoulder height.'),
+        rule(reps, (r) => elbow(r.body.near) > 130, 'Arm: bent at about 90 degrees.', (n) => `Arm: ${n} swung out too straight. Keep the elbow bent about 90 degrees and turn your body.`, 'Lock the arm shape and turn your lead hip and foot: the punch comes from the turn, not the arm.'),
+        ...(seen.length
+          ? [rule(seen, (r) => r.body.far.W.y > r.body.far.S.y, 'Rear hand: it stayed up by your chin.', (n) => `Rear hand: in ${n.toLowerCase()} it dropped. Keep it glued to your chin while you hook.`, 'Keep your rear glove touching your cheek on every hook. Drill it in front of a mirror.')]
           : []),
       ];
     },
@@ -338,13 +387,13 @@ function sideOf(pose: Point[], side: 'left' | 'right'): Side {
   return { S: pose[i.S]!, E: pose[i.E]!, W: pose[i.W]!, H: pose[i.H]!, K: pose[i.K]!, A: pose[i.A]! };
 }
 
-/** The side to read: for the jab the punching arm (the wrist that reaches furthest), else the side the camera sees best. */
-function pickSide(m: Movement, frames: Frame[]): 'left' | 'right' {
+/** The side to read: the spec's pick (the punching arm), else the side the camera sees best. */
+function pickSide(spec: Spec, frames: Frame[]): 'left' | 'right' {
   const score = (side: 'left' | 'right') =>
     frames.reduce((sum, f) => {
       if (!f.pose) return sum;
       const s = sideOf(f.pose, side);
-      return sum + (m === 'jab' ? Math.abs(s.W.x - s.S.x) : Object.values(s).reduce((a, p) => a + (p.visibility ?? 1), 0));
+      return sum + (spec.pick ? spec.pick(s) : Object.values(s).reduce((a, p) => a + (p.visibility ?? 1), 0));
     }, 0);
   return score('right') > score('left') ? 'right' : 'left';
 }
@@ -353,7 +402,7 @@ function pickSide(m: Movement, frames: Frame[]): 'left' | 'right' {
 export function analyse(m: Movement, raw: Frame[], aspect = 1): Report {
   const frames = aspect === 1 ? raw : raw.map((f) => ({ ...f, pose: f.pose && f.pose.map((p) => ({ ...p, x: p.x * aspect })) }));
   const spec = specs[m];
-  const sideName = pickSide(m, frames);
+  const sideName = pickSide(spec, frames);
   const seen: { t: number; body: Body; frame: Frame }[] = [];
   for (const f of frames) {
     if (!f.pose) continue;
