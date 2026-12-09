@@ -8,6 +8,7 @@ updated: 2026-12-09
 # Overnight 2026-12-09: items for the owner
 
 ## Done
+- 2026-12-09, owner said yes: all 5 migrations pushed to production; #120, #121, #122, #123 and #124 merged. Items 1, 2, 6 and 7 are done.
 - #119 (M3: `/start`, Today plan offer, "Only you see this") merged; Vercel deploys main.
 
 ## Needs the owner's yes

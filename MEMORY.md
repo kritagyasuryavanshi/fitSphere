@@ -5,6 +5,7 @@ Read `docs/memory/INDEX.md` next, then open only the notes the task needs.
 How the graph works: `docs/memory/memory-system.md`. See the graph in the board's Memory tab: https://claude.ai/artifact/BPCG8ghatzZkV7v1haJ1z1
 
 ## Current state
+- **Latest (2026-12-09, merged):** production has the 5 new migrations, and PRs #120 to #123 are merged. No open PRs. Owner items left: Gemini key and Vercel env vars, the real eval, three confirmations, the invite form (`docs/memory/overnight.md`). Details: `docs/memory/session-27.md`.
 - **Latest (2026-12-09 overnight, new-user path):** M4 to M7 are built and green-tested: PRs #120 (nutrition), #121 (hybrid AI, stacked on #120), #122 (appeal items), #123 (S&C and Gym plans). Each has a migration, so each waits for the owner's `db push --remote`; push in timestamp order, then merge in the same order. #124 (tile label fix, no migration) waits for CI, then merges. Owner list: `docs/memory/overnight.md`. Details: `docs/memory/session-26.md`.
 - **Latest (2026-12-09, new-user path):** M1 merged (#117). M2 is #118 (auto-merge and production push when CI is green). M3 is #119 (`/start`, Today plan offer). Next: M4 nutrition. Card text approval is delegated to Claude. Details: `docs/memory/session-25.md`.
 - **Latest (2026-12-09, movement cards):** form check fixes and nav merged (#107 to #112). Boxing movement cards: M0 approved, M1 merged (#113, migration `20270102000000_movement_cards.sql`, not on production yet), M2 merged (#115). Production has the migration; the 5 cards wait in review for the owner. New direction: [[decision-new-user-path]] (`docs/memory/decision-new-user-path.md`), spec next. `docs/memory/decision-movement-cards.md`, `docs/memory/session-25.md`.
@@ -51,4 +52,4 @@ How the graph works: `docs/memory/memory-system.md`. See the graph in the board'
 - **2026-11-22, WELCOME PC:** CI is green on PR #58 head c553725, e2e included. The Codex second review found one medium issue, which belongs to M4-18: a suspended coach keeps a cancelling engagement to the paid date but cannot coach. Codex works here on `gpt-6-luna`; this ChatGPT account refuses `gpt-6-astra`.
 - **Vercel production variables (2026-12-02):** the Supabase pair, `SUPABASE_SECRET_KEY`, `CRON_SECRET`, `SMTP_USER`, `SMTP_PASS`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_DSN`. See `docs/memory/env-production.md`. The LENOVO PC is linked (`vercel link`, repo root).
 - **WELCOME PC to-do:** run `gh auth login` again (the GitHub CLI token was revoked) and put the new `GEMINI_API_KEY` in `apps/web/.env.local`.
-- **Last session:** `docs/memory/session-24.md`.
+- **Last session:** `docs/memory/session-27.md`.
