@@ -40,8 +40,11 @@ export async function saveRoles(_prev: SaveRolesState, formData: FormData): Prom
     if (!error) {
       // A role an admin grants is an invite too: without it, someone who never finished sign-up stays at the beta gate.
       if (person.email && person.after.some((r) => r !== 'athlete' && !person.before.includes(r))) {
-        const invited = await supabase.rpc('admin_invite', { address: person.email });
-        if (invited.error) errors.push(`Saved the roles of ${person.name}, but could not invite them to the beta. Invite them above.`);
+        // The form's address is only a search key: the invite goes to the address the database holds for this person.
+        const found = await supabase.rpc('admin_list_people', { search: person.email });
+        const email = found.data?.find((p) => p.id === person.id)?.email;
+        const invited = email ? await supabase.rpc('admin_invite', { address: email }) : null;
+        if (!invited || invited.error) errors.push(`Saved the roles of ${person.name}, but could not invite them to the beta. Invite them above.`);
       }
       continue;
     }

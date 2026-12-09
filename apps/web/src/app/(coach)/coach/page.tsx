@@ -50,30 +50,42 @@ async function CoachHome() {
             <span className="text-[14px] text-muted">{done} of 4 done</span>
           </div>
           <div role="progressbar" aria-label="Setup progress" aria-valuenow={done} aria-valuemin={0} aria-valuemax={4} className="h-1.5 bg-mist">
-            <div className="h-full bg-volt" style={{ width: `${(done / 4) * 100}%` }} />
+            <div className="h-full bg-ink" style={{ width: `${Math.max(done, 0.15) * 25}%` }} />
           </div>
           <ol className="m-0 flex list-none flex-col p-0">
-            {steps.map(([title, hint, href, isDone], i) => (
-              <li key={title} className="flex items-center gap-4 border-t border-line py-3">
-                <span className={`flex size-8 flex-none items-center justify-center rounded-full text-[14px] font-semibold ${isDone ? 'bg-ink text-paper' : 'border border-line-strong'}`}>{isDone ? '✓' : i + 1}</span>
-                <span className="flex flex-1 flex-col">
-                  <span className="text-[16px] font-medium">{title}</span>
-                  <span className="text-[14px] text-muted">{hint}</span>
-                </span>
-                {isDone ? (
-                  <span className="text-[14px] font-medium text-success">Done</span>
-                ) : (
-                  <Link href={href} className={linkClass}>
-                    Start<span className="sr-only">: {title}</span>
-                  </Link>
-                )}
-              </li>
-            ))}
+            {steps.map(([title, hint, href, isDone], i) => {
+              // The first step not done is the one to do now, so it alone gets a button.
+              const next = i === steps.findIndex((x) => !x[3]);
+              return (
+                <li key={title} className={`flex items-center gap-4 border-t border-line py-4 ${next ? '-mx-5 bg-mist px-5' : ''}`}>
+                  <span
+                    className={`flex size-10 flex-none items-center justify-center rounded-full font-display text-[18px] ${isDone ? 'bg-success text-paper' : next ? 'bg-ink text-volt' : 'border border-line-strong text-muted'}`}
+                  >
+                    {isDone ? '✓' : i + 1}
+                  </span>
+                  <span className="flex flex-1 flex-col">
+                    <span className={`text-[17px] font-semibold ${isDone ? 'text-muted line-through' : ''}`}>{title}</span>
+                    <span className="text-[14px] text-muted">{hint}</span>
+                  </span>
+                  {isDone ? (
+                    <span className="text-[14px] font-medium text-success">Done</span>
+                  ) : next ? (
+                    <Link href={href} className={buttonClass({ size: 'small' })}>
+                      Start<span className="sr-only">: {title}</span>
+                    </Link>
+                  ) : (
+                    <Link href={href} className={linkClass}>
+                      Start<span className="sr-only">: {title}</span>
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
           </ol>
         </section>
-        <aside className="flex flex-col items-start gap-3 bg-mist p-5">
+        <aside className="flex flex-col items-start gap-3 self-start bg-volt p-6">
           <h2 className="m-0 text-[20px] font-medium">Got lessons on YouTube?</h2>
-          <p className="m-0 text-[15px] text-ink-soft">Add them to the library. A second coach reviews each one, then it goes live with your name.</p>
+          <p className="m-0 text-[15px]">Add them to the library. A second coach reviews each one, then it goes live with your name.</p>
           <Link href="/coach/lessons/new" className={buttonClass({ size: 'small' })}>
             Write a lesson
           </Link>

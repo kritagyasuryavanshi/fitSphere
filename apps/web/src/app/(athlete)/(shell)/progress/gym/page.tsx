@@ -13,7 +13,7 @@ async function Gym() {
 
 export default function GymProgressPage() {
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pb-24 pt-8 md:px-10">
+    <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-10 px-4 pb-24 pt-8 md:px-10">
       <Suspense fallback={null}>
         <Gym />
       </Suspense>
