@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import { MuscleThumb } from './muscle-map';
-import type { LibraryItem } from '@/lib/content';
+import { humanise, type LibraryItem } from '../lib/content';
 
 // A library tile's picture, best first: the lesson's own YouTube frame, then the muscles it works,
 // then a sport photo. Decorative: the tile names the lesson in text beside it.
@@ -23,7 +23,7 @@ function hash(slug: string) {
 // Each tile frames its photo differently, so repeats of one photo do not look like copies.
 const crops = ['object-[20%_30%]', 'object-[80%_40%]', 'object-[50%_80%]', 'object-[35%_60%]', 'object-[65%_20%]'];
 
-export function LessonPicture({ category, item, sizes }: { category: string; item: Pick<LibraryItem, 'slug' | 'videoId' | 'worked'>; sizes: string }) {
+export function LessonPicture({ category, item, sizes }: { category: string; item: Pick<LibraryItem, 'slug' | 'videoId' | 'worked' | 'discipline'>; sizes: string }) {
   const frame = 'relative block aspect-[4/3] w-full overflow-hidden';
   const zoom = 'transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none';
   if (item.videoId)
@@ -38,6 +38,13 @@ export function LessonPicture({ category, item, sizes }: { category: string; ite
         <span className={`block h-full ${zoom}`}>
           <MuscleThumb muscles={item.worked} />
         </span>
+      </span>
+    );
+  // A sport with no photos of its own names the lesson's focus, so one stock photo does not repeat down the grid.
+  if (!photos[category])
+    return (
+      <span className={`${frame} flex items-end bg-ink p-4`}>
+        <span className="font-display text-[clamp(28px,4vw,44px)] uppercase leading-[0.9] text-paper">{humanise(item.discipline)}</span>
       </span>
     );
   return (

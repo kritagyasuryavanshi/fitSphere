@@ -38,7 +38,7 @@ export function humanise(slug: string): string {
 // The words each category uses on screen. A new category falls back to the defaults (decision D5).
 const words: Record<string, { discipline?: string; level?: Record<string, string>; item?: [string, string] }> = {
   boxing: { item: ['lesson', 'lessons'] },
-  sc: { discipline: 'Type', item: ['exercise', 'exercises'] },
+  sc: { discipline: 'Focus', item: ['exercise', 'exercises'] },
   gym: { discipline: 'Muscle group', level: { beginner: 'New to lifting', intermediate: 'Some experience', advanced: 'Advanced' }, item: ['exercise', 'exercises'] },
 };
 export const facetLegend: Record<FacetKey, string> = {
