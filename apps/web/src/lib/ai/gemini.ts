@@ -66,16 +66,19 @@ async function read(res: Response) {
   };
 }
 
-const Reply = z.object({ answer: z.string(), cited: z.array(z.string()), needs_referral: z.boolean() });
+// off_topic: general mode only (new-user path M5); the sourced prompt leaves it false.
+const Reply = z.object({ answer: z.string(), cited: z.array(z.string()), needs_referral: z.boolean(), off_topic: z.boolean() });
 const SCHEMA = {
   type: 'object',
-  properties: { answer: { type: 'string' }, cited: { type: 'array', items: { type: 'string' } }, needs_referral: { type: 'boolean' } },
-  required: ['answer', 'cited', 'needs_referral'],
+  properties: { answer: { type: 'string' }, cited: { type: 'array', items: { type: 'string' } }, needs_referral: { type: 'boolean' }, off_topic: { type: 'boolean' } },
+  required: ['answer', 'cited', 'needs_referral', 'off_topic'],
 };
 
 /** The answer model on Gemini. A reply cut short, or one that breaks the schema, comes back unavailable with its usage. */
 export function geminiModel(apiKey: string): Model {
   return {
+    // Google may keep free-tier prompts (D1), so the prompt carries only the question, sport and level.
+    minimal: true,
     async answer({ system, user }) {
       const r = await geminiJson(apiKey, system, user, SCHEMA);
       const unavailable = { answer: '', cited: [], unavailable: true, usage: r.usage };

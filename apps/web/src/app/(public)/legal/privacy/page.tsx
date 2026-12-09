@@ -47,7 +47,7 @@ const sections: Sections = [
       'Vercel runs the website. Pages can be served from its servers outside India.',
       'Google (Gmail) sends our emails during the beta, and Resend may take over later. Each receives your email address and the email text, in the USA.',
       'Sentry, when we add it, receives error reports from the app to help us fix bugs.',
-      'Ask AI is off during the beta. When it opens, your question goes to an AI provider outside India (Anthropic in the USA) to write the answer. Your injury notes or body measurements go with it only if you turn that on.',
+      'When Ask AI is on, your question goes to an AI provider outside India to write the answer: Google (Gemini, in the USA) or Anthropic (Claude, in the USA). With Google, only your question, your sport and your level are sent, never your name, injury notes or body measurements, and Google may use the question to improve its products. With Anthropic, your injury notes or body measurements go with it only if you turn that on. Do not put health details or anything personal in a question.',
       'Razorpay, when payments open, takes card and UPI payments in India and pays coaches.',
       'Each provider uses your data only to give us its service.',
     ],
@@ -100,5 +100,5 @@ const sections: Sections = [
 ];
 
 export default function PrivacyPage() {
-  return <LegalPage title="Privacy policy" updated="23 November 2026" sections={sections} other={{ href: '/legal/terms', label: 'terms of use' }} />;
+  return <LegalPage title="Privacy policy" updated="9 December 2026" sections={sections} other={{ href: '/legal/terms', label: 'terms of use' }} />;
 }

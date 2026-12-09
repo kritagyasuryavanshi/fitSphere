@@ -3,7 +3,8 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
 import type { Model } from './answer';
 
-const Reply = z.object({ answer: z.string(), cited: z.array(z.string()), needs_referral: z.boolean() });
+// off_topic: general mode only (new-user path M5); the sourced prompt leaves it false.
+const Reply = z.object({ answer: z.string(), cited: z.array(z.string()), needs_referral: z.boolean(), off_topic: z.boolean() });
 
 /**
  * The real model: Claude Opus 5.5 through the Anthropic SDK, with a structured reply ({answer, cited}). Effort low:

@@ -15,7 +15,7 @@ export async function askGuide(viewer: Viewer, question: string, model: Model): 
   const reserved = await supabase.rpc('reserve_ai_question', { question });
   if (reserved.error) {
     // The limit in the reply is the one the database enforces.
-    const limit = reserved.error.message.includes('ai_daily_limit') ? ((await supabase.rpc('ai_daily_limit')).data ?? 10) : 10;
+    const limit = reserved.error.message.includes('ai_daily_limit') ? ((await supabase.rpc('ai_daily_limit')).data ?? 5) : 5;
     const refusal = reservationRefusal(reserved.error.message, limit);
     if (refusal) return { id: null, answer: refusal };
     throw reserved.error;
