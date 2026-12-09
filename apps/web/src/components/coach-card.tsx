@@ -40,7 +40,7 @@ export function CoachCard({ c, shortlist }: { c: FoundCoach; shortlist: { on: bo
         <p className="m-0 flex flex-col">
           {c.from_paise !== null ? <span className="text-[17px] font-semibold">From {formatInr(c.from_paise)}/month</span> : null}
           <span className="text-[14px] text-muted">
-            {c.review_count ? `★ ${Number(c.rating).toFixed(1)} · ${c.review_count} verified ${c.review_count === 1 ? 'review' : 'reviews'}` : 'No reviews yet'}
+            {c.review_count ? `★ ${Number(c.rating).toFixed(1)} (${c.review_count} verified ${c.review_count === 1 ? 'review' : 'reviews'})` : 'No reviews yet'}
           </span>
         </p>
         {shortlist ? <ShortlistButton coachId={c.coach_id} on={shortlist.on} signedIn={shortlist.signedIn} name={c.name} /> : null}
