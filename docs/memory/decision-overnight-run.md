@@ -1,3 +1,10 @@
+---
+name: decision-overnight-run
+type: decision
+description: 2026-12-09: rules for the overnight run of new-user path M4 to M7 (no production push, merge only PRs without a migration)
+updated: 2026-12-09
+---
+
 # Overnight run rules (owner, 2026-12-09)
 
 The owner said: work all night on the new-user path, use the recommended setting for every choice, and do not stop to ask.

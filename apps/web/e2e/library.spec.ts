@@ -46,6 +46,13 @@ test.describe('library', () => {
     await expect(page.getByText('Coach-verified')).toHaveCount(0);
   });
 
+  test('a FitSphere card says Reviewed by FitSphere, never Coach-verified', async ({ page }) => {
+    await page.goto('/learn/boxing');
+    const stance = page.locator('a[href="/learn/boxing/stance"]').filter({ hasText: 'min' });
+    await expect(stance).toContainText('Reviewed by FitSphere');
+    await expect(stance).not.toContainText('Coach-verified');
+  });
+
   test('the gym library filters by muscle group and where you train', async ({ page }) => {
     await page.goto('/learn/gym?discipline=chest&environments=bodyweight');
     const tiles = page.getByRole('region', { name: 'Gym & Fitness exercises' }).locator('a[href^="/learn/gym/"]');
