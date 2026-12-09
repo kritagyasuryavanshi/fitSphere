@@ -5,7 +5,7 @@ import { useState, useTransition } from 'react';
 import { useHydrated } from '@/lib/use-hydrated';
 import { saveNote } from './actions';
 
-export function NoteForm({ session, date, coach, initial }: { session: string; date: string; coach: string; initial: string }) {
+export function NoteForm({ session, date, coach, initial }: { session: string; date: string; coach: string | null; initial: string }) {
   const hydrated = useHydrated();
   const [pending, start] = useTransition();
   const [note, setNote] = useState(initial);
@@ -22,13 +22,13 @@ export function NoteForm({ session, date, coach, initial }: { session: string; d
           else {
             setSaved(result.saved);
             setNote(result.saved);
-            setMessage({ ok: true, text: result.saved ? `Saved. ${coach} sees your note with this session.` : 'Note removed.' });
+            setMessage({ ok: true, text: result.saved ? (coach ? `Saved. ${coach} sees your note with this session.` : 'Saved. Only you see it.') : 'Note removed.' });
           }
         });
       }}
     >
       <label className="flex flex-col gap-2 text-[15px] font-medium">
-        A note for {coach}
+        {coach ? `A note for ${coach}` : 'A note for yourself'}
         <textarea
           rows={4}
           maxLength={1000}

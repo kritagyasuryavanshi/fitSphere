@@ -6,6 +6,8 @@ import { Suspense } from 'react';
 import { itemNoun } from '@/lib/content';
 import { describePrescription, type Numbers, type PrescriptionType } from '@/lib/program-draft';
 import { playable } from '@/lib/session-player';
+import { recommendStarter } from '@/lib/starter';
+import { StartForm } from '@/app/(public)/start/start-form';
 import { firstSport } from '@/lib/sports';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/viewer';
@@ -89,17 +91,35 @@ async function Today() {
 
   if (!programs.length) {
     // Point at the athlete's own sport, never boxing by default; with no live sport chosen, the whole library.
-    const [prefs, live] = await Promise.all([
+    const [prefs, live, starters] = await Promise.all([
       supabase.from('athlete_prefs').select('category_id').eq('user_id', viewer.userId),
       supabase.from('categories').select('id, name').eq('is_live', true).order('sort'),
+      supabase.rpc('starter_plans'),
     ]);
     if (prefs.error) throw prefs.error;
     if (live.error) throw live.error;
+    if (starters.error) throw starters.error;
+    const plan = recommendStarter(prefs.data.map((p) => p.category_id), live.data, starters.data);
     const sport = live.data.find((c) => c.id === firstSport(prefs.data.map((p) => p.category_id), live.data));
     return (
       <>
         <Header today={today} line={`Welcome, ${viewer.name}`} />
         {feedbackCard}
+        {plan ? (
+          <section aria-labelledby="plan" className="flex flex-col items-start gap-4 bg-ink p-6 text-paper md:p-8">
+            <p className="m-0 text-[14px] uppercase tracking-wide text-volt">Free plan for you</p>
+            <h2 id="plan" className="m-0 font-display text-[40px] font-normal uppercase leading-none">
+              {plan.title}
+            </h2>
+            <p className="m-0 max-w-[56ch] text-[16px] text-mist">{plan.summary}</p>
+            <div className="flex flex-wrap items-center gap-4">
+              <StartForm program={plan.program_id} label="Start your first session" />
+              <Link href={`/start/${plan.slug}`} className="text-[15px] text-paper underline">
+                See all {plan.weeks} weeks
+              </Link>
+            </div>
+          </section>
+        ) : null}
         <section aria-labelledby="none" className="flex flex-col items-start gap-4 bg-mist p-6 md:p-8">
           <h2 id="none" className="m-0 font-display text-[32px] font-normal uppercase leading-none">
             No program yet
@@ -238,7 +258,7 @@ async function Today() {
               <li key={`${s.programId}-${s.id}`}>
                 <article aria-label={name} className="flex h-full flex-col gap-4 border border-line p-5">
                   <p className="m-0 text-[14px] text-muted">
-                    {categories.get(p.category_id)} · {p.title}, week {at.week} · {p.coach_name || 'Coach'}
+                    {categories.get(p.category_id)} · {p.title}, week {at.week} · {p.coach_name || 'FitSphere plan'}
                   </p>
                   <h2 className="m-0 font-display text-[32px] font-normal uppercase leading-none">{name}</h2>
                   <p className="m-0 text-[14px] text-muted">{items.length ? `${items.length} ${items.length === 1 ? 'drill' : 'drills'}` : 'No drills listed'}</p>

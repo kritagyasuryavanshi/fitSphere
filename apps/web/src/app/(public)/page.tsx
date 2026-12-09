@@ -203,7 +203,7 @@ export default function Home({ searchParams }: PageProps<'/'>) {
           <h1 className="m-0 max-w-[1000px] font-display text-[56px] font-normal uppercase leading-[0.9] md:text-[clamp(72px,8vw,120px)]">Learn it. Train it. Get stronger.</h1>
           <p className={`${lead} text-mist`}>Boxing, strength and conditioning, and gym training, with coach-built plans and a log your coach reads.</p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/sign-in" className={buttonClass({ variant: 'volt' })}>
+            <Link href="/start" className={buttonClass({ variant: 'volt' })}>
               Start training free
             </Link>
             <Link href="/learn" className={buttonClass({ variant: 'ghost' })}>

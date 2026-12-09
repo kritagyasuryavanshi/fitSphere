@@ -21,7 +21,7 @@ type Props = {
   isToday: boolean;
   title: string;
   line: string;
-  coach: string;
+  coach: string | null;
   drills: PlayerDrill[];
   logged: Logged[];
   /** Sets already logged, by exercise position. */
@@ -91,7 +91,7 @@ function LogForm({ drill, existing, autoRounds, coach, last, review, onSaved, se
   drill: PlayerDrill;
   existing: Logged | undefined;
   autoRounds: number;
-  coach: string;
+  coach: string | null;
   last: boolean;
   review: boolean;
   onSaved: (l: Logged, finish: boolean) => void;
@@ -128,7 +128,7 @@ function LogForm({ drill, existing, autoRounds, coach, last, review, onSaved, se
         <h2 id="log-title" className="m-0 font-display text-[40px] font-normal uppercase leading-[0.95]">
           Log it
         </h2>
-        <p className="m-0 mt-2 text-[14px] text-muted">Self-reported · {coach} sees this</p>
+        <p className="m-0 mt-2 text-[14px] text-muted">Self-reported · {coach ? `${coach} sees this` : 'Only you see this'}</p>
       </div>
       {drill.type === 'rounds' ? (
         <fieldset className="m-0 flex-[1_1_180px] border-0 p-0">
@@ -165,7 +165,7 @@ function LogForm({ drill, existing, autoRounds, coach, last, review, onSaved, se
         </div>
       </fieldset>
       <label className="flex flex-[2_1_320px] flex-col gap-2.5 text-[14px] font-medium">
-        Note for your coach
+        {coach ? 'Note for your coach' : 'Note for yourself'}
         <textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className="resize-y border border-line-strong p-3 text-[15px] font-normal" />
       </label>
       <div className="flex flex-[1_1_200px] flex-col gap-2 self-end">

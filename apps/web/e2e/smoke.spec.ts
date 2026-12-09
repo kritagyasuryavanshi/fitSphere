@@ -12,7 +12,7 @@ const seededUsers = [
 test('home page shows real lessons and no placeholder', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Learn it. Train it. Get stronger.' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Start training free' }).first()).toHaveAttribute('href', '/sign-in');
+  await expect(page.getByRole('link', { name: 'Start training free' }).first()).toHaveAttribute('href', '/start');
   // Every live sport is an equal path with its real count; cricket is named only as planned.
   const paths = page.getByRole('region', { name: 'Pick your path' });
   for (const [href, noun] of [['/learn/boxing', 'lessons'], ['/learn/sc', 'exercises'], ['/learn/gym', 'exercises']])
