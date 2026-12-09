@@ -7,7 +7,11 @@ select ok((select count(*) from public.content_items i join public.disciplines d
 select ok((select count(*) from public.content_items i join public.disciplines d on d.id = i.discipline_id where d.category_id = 'gym') >= 10, 'at least 10 gym exercises');
 -- The boxing movement cards replace their samples (20270102000000_movement_cards.sql, 20270105000000_boxing_basics.sql).
 -- Nutrition guides are real FitSphere content and carry no training tags (20270106000100_nutrition_guides.sql).
-select is_empty($$ select 1 from public.content_items where not is_sample and slug not in ('stance', 'guard', 'jab', 'cross', 'slip', 'footwork-basics', 'one-two', 'skipping', 'parry', 'pivot', 'shadow-boxing', 'lead-hook', 'boxing-warm-up', 'boxing-cool-down') and kind <> 'guide' $$, 'every other seeded item is a sample');
+select is_empty($$ select 1 from public.content_items where not is_sample and slug not in ('stance', 'guard', 'jab', 'cross', 'slip', 'footwork-basics', 'one-two', 'skipping', 'parry', 'pivot', 'shadow-boxing', 'lead-hook', 'boxing-warm-up', 'boxing-cool-down',
+  -- 20270109000000_sc_gym_starters.sql
+  'sc-warm-up', 'gym-warm-up', 'full-body-cool-down', 'goblet-squat', 'hip-mobility-flow', 'plank-variations', 'glute-bridge', 'guard-push-up', 'dumbbell-row',
+  'pallof-press', 'kettlebell-swing', 'reverse-lunge', 'dead-bug', 'snap-down', 'back-squat', 'dumbbell-bench-press', 'barbell-row', 'romanian-deadlift',
+  'overhead-press', 'lat-pulldown', 'dumbbell-curl') and kind <> 'guide' $$, 'every other seeded item is a sample');
 select is_empty($$ select 1 from public.content_items where status <> 'published' and is_sample $$, 'every sample is published');
 select is_empty($$ select 1 from public.content_items i where (select count(*) from public.content_steps s where s.item_id = i.id) < 3 or btrim(mistakes) = '' or btrim(safety) = '' $$,
   'every sample has 3 steps, mistakes and safety');

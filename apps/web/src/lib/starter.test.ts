@@ -4,20 +4,35 @@ import { recommendStarter } from './starter';
 const plans = [
   { slug: 'boxing-basics', category_id: 'boxing' },
   { slug: 'sc-athletic-base', category_id: 'sc' },
+  { slug: 'gym-foundations', category_id: 'gym' },
 ];
 const live = [{ id: 'boxing' }, { id: 'gym' }, { id: 'sc' }];
+const pick = (category_id: string, answers: Record<string, unknown> = {}) => ({ category_id, answers });
 
+// docs/plans/new-user-path.md, section 6.
 describe('recommendStarter', () => {
   it('picks the plan for the first chosen sport, in library order', () => {
-    expect(recommendStarter(['sc', 'boxing'], live, plans)?.slug).toBe('boxing-basics');
+    expect(recommendStarter([pick('sc'), pick('boxing')], live, plans)?.plan.slug).toBe('boxing-basics');
+  });
+  it('gives a full-gym athlete Gym Foundations, and a home or bodyweight one S&C Athletic Base', () => {
+    expect(recommendStarter([pick('gym', { place: 'full_gym' })], live, plans)?.plan.slug).toBe('gym-foundations');
+    expect(recommendStarter([pick('gym', { place: 'home' })], live, plans)?.plan.slug).toBe('sc-athletic-base');
+    expect(recommendStarter([pick('gym', { place: 'bodyweight' })], live, plans)?.plan.slug).toBe('sc-athletic-base');
+  });
+  it('shows "Find a coach" first to experienced boxers and lifters', () => {
+    expect(recommendStarter([pick('boxing', { experience: 'competes' })], live, plans)?.coachFirst).toBe(true);
+    expect(recommendStarter([pick('boxing', { experience: 'one_year' })], live, plans)?.coachFirst).toBe(true);
+    expect(recommendStarter([pick('boxing', { experience: 'new' })], live, plans)?.coachFirst).toBe(false);
+    expect(recommendStarter([pick('gym', { place: 'full_gym', lifting: '3_plus' })], live, plans)?.coachFirst).toBe(true);
+    expect(recommendStarter([pick('gym', { place: 'full_gym', lifting: '1_to_3' })], live, plans)?.coachFirst).toBe(false);
   });
   it('skips a chosen sport that has no ready plan yet', () => {
-    expect(recommendStarter(['gym', 'sc'], live, plans)?.slug).toBe('sc-athletic-base');
+    expect(recommendStarter([pick('gym'), pick('sc')], live, plans.slice(0, 2))?.plan.slug).toBe('sc-athletic-base');
   });
   it('suggests nothing when no chosen sport has a plan', () => {
-    expect(recommendStarter(['gym'], live, plans)).toBeNull();
+    expect(recommendStarter([pick('gym')], live, plans.slice(0, 1))).toBeNull();
   });
   it('falls back to the first ready plan when no sport was chosen', () => {
-    expect(recommendStarter([], live, plans)?.slug).toBe('boxing-basics');
+    expect(recommendStarter([], live, plans)).toEqual({ plan: plans[0], coachFirst: false });
   });
 });

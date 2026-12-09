@@ -2039,6 +2039,9 @@ isOneToOne: false
 "seed_sample_content":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"seed_sc_gym_starters":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "send_message":
 { Args: { "body": string,"conversation": string }; Returns: number
                            },
