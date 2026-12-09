@@ -5,6 +5,7 @@ Read `docs/memory/INDEX.md` next, then open only the notes the task needs.
 How the graph works: `docs/memory/memory-system.md`. See the graph in the board's Memory tab: https://claude.ai/artifact/BPCG8ghatzZkV7v1haJ1z1
 
 ## Current state
+- **Overnight run active: follow `docs/memory/decision-overnight-run.md`.**
 - **Latest (2026-12-09, new-user path):** M1 merged (#117). M2 is #118 (auto-merge and production push when CI is green). M3 is #119 (`/start`, Today plan offer). Next: M4 nutrition. Card text approval is delegated to Claude. Details: `docs/memory/session-25.md`.
 - **Latest (2026-12-09, movement cards):** form check fixes and nav merged (#107 to #112). Boxing movement cards: M0 approved, M1 merged (#113, migration `20270102000000_movement_cards.sql`, not on production yet), M2 merged (#115). Production has the migration; the 5 cards wait in review for the owner. New direction: [[decision-new-user-path]] (`docs/memory/decision-new-user-path.md`), spec next. `docs/memory/decision-movement-cards.md`, `docs/memory/session-25.md`.
 - **Latest (2026-12-08, exercises):** PRs #105 and #106 merged: the Reference tier (875 exercises at `/exercises`, static file, no migration). The on-phone AI form check (`/form-check`, squat, deadlift, push-up, overhead press, lunge, jab; no uploads) is built. Next: the owner tries it on a phone with a real set. `docs/memory/decision-reference-exercises.md`.
