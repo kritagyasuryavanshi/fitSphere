@@ -3,9 +3,9 @@
 Build tasks live on the board: `docs/plans/board.json` (rendered at https://claude.ai/artifact/BPCG8ghatzZkV7v1haJ1z1). This file keeps owner-level items only.
 
 ## Now
+- [ ] Owner: work through `docs/memory/overnight.md`: push migrations for #120 to #123 to production, then merge them in order; Gemini env vars; the real eval; confirm 14416, the cap of 200 and the privacy text.
 - [ ] Owner: push the `suryavanshi-claude` rulebook commit that brings Codex back (the push from LENOVO gets 403).
 - [ ] Owner: push the rulebook, and switch off unused plugins. The tooling audit lists the steps: https://claude.ai/artifact/NAWsRxJUah4godqxBrXA6T.
-- [ ] Owner: approve the 5 boxing cards on `/review` now (production has them in review).
 - [ ] Owner: film calibration clips for the stance and guard checks (3 good, 3 faulty each). Instructions come with M3.
 - [ ] Owner: try the new form check design on your phone.
 - [ ] Owner: invite the first 3 to 5 testers on `/admin/people` and send them the site link.

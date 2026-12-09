@@ -7,7 +7,7 @@ test.describe('lesson pages', () => {
     await page.getByRole('region', { name: 'Boxing lessons' }).locator('a[href="/learn/boxing/jab"]').click();
     await expect(page.getByRole('heading', { level: 1, name: 'The Jab' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Step by step' })).toBeVisible();
-    await expect(page.getByText('Reviewed by FitSphere')).toBeVisible();
+    await expect(page.getByText('Reviewed by FitSphere', { exact: true }).first()).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Key cues' })).toBeVisible();
     await expect(page.getByText('Snap out, snap back.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Common faults' })).toBeVisible();
