@@ -36,3 +36,18 @@ test('movements waiting for calibration show to admins only', async ({ page, bro
   await expect(admin.getByRole('radio', { name: /Romanian deadlift/ })).toBeChecked();
   await expect(admin.getByText('Not calibrated').first()).toBeVisible();
 });
+
+test('admins get a filming guide for every movement waiting for calibration; athletes do not', async ({ page, browser }) => {
+  await signInAs(page, ['athlete']);
+  await page.goto('/form-check/calibrate');
+  await expect(page).toHaveURL('/not-allowed');
+
+  const admin = await (await browser.newContext()).newPage();
+  await signInAs(admin, ['admin']);
+  await admin.goto('/form-check/calibrate');
+  await expect(admin.getByRole('heading', { level: 1, name: 'Calibrate the form check' })).toBeVisible();
+  const guide = admin.getByRole('list', { name: 'Movements to calibrate' });
+  await expect(guide.getByRole('heading', { level: 2 })).toHaveCount(9);
+  await guide.getByRole('link', { name: 'Open the Romanian deadlift check' }).click();
+  await expect(admin).toHaveURL(/\/form-check\?m=romanian-deadlift$/);
+});
