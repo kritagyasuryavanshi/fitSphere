@@ -21,6 +21,7 @@ export function limitAnswer(limit: number): Answer {
 /** A clear reply for a question the database refused to take, or null for a real error. */
 export function reservationRefusal(message: string, limit: number): Answer | null {
   if (message.includes('ai_daily_limit')) return limitAnswer(limit);
+  if (message.includes('ai_busy')) return { label: AI_LABEL, kind: 'busy', text: 'The guide is busy today. Try again tomorrow, or read the lessons and guides in the library.', citations: [] };
   if (message.includes('bad_question')) return { label: AI_LABEL, kind: 'refused', text: 'Type a question of up to 500 characters.', citations: [] };
   if (message.includes('not_athlete')) return { label: AI_LABEL, kind: 'refused', text: 'The training guide is for athletes. Add the athlete role in your account.', citations: [] };
   return null;

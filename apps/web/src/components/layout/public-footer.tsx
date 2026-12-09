@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 // The public site footer (C-Landing). Only pages that exist.
 const columns: [string, [string, string][]][] = [
-  ['Learn', [['/learn/boxing', 'Boxing'], ['/learn/sc', 'Strength & Conditioning'], ['/learn/gym', 'Gym & Fitness'], ['/exercises', 'Exercises'], ['/form-check', 'Form check'], ['/programs', 'Programs']]],
+  ['Learn', [['/learn/boxing', 'Boxing'], ['/learn/sc', 'Strength & Conditioning'], ['/learn/gym', 'Gym & Fitness'], ['/exercises', 'Exercises'], ['/form-check', 'Form check'], ['/nutrition', 'Nutrition'], ['/programs', 'Programs']]],
   ['FitSphere', [['/about', 'About'], ['/coaches', 'Coaches'], ['/for-coaches', 'For coaches'], ['/help', 'Help']]],
   ['Legal', [['/legal/privacy', 'Privacy policy'], ['/legal/terms', 'Terms of use']]],
 ];

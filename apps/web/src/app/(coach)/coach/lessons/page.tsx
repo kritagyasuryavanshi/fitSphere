@@ -13,7 +13,7 @@ const statuses: Record<string, { label: string; tab: string; variant: TagVariant
   needs_changes: { label: 'Needs changes', tab: 'Needs changes', variant: 'danger', action: 'Fix and resubmit' },
   published: { label: 'Live', tab: 'Live', variant: 'success', action: 'Open' },
 };
-const kinds: Record<string, string> = { skill: 'Skill lesson', drill: 'Drill', exercise: 'Exercise' };
+const kinds: Record<string, string> = { skill: 'Skill lesson', drill: 'Drill', exercise: 'Exercise', guide: 'Guide' };
 const day = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
 
 async function Lessons({ searchParams }: PageProps<'/coach/lessons'>) {

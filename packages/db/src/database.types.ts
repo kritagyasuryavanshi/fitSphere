@@ -1570,6 +1570,9 @@ isOneToOne: false
 "ai_daily_limit":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"ai_global_daily_cap":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "ai_questions_left":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -1912,6 +1915,9 @@ isOneToOne: false
 "queue_session_reminders":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"queue_starter_nudges":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "record_consent":
 { Args: { "answer": boolean,"notice": string,"uid": string,"what": Database["public"]['Enums']["consent_purpose"] }; Returns: undefined
                            },
@@ -2138,7 +2144,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "athlete"|"coach"|"reviewer"|"admin","application_status": "pending"|"approved"|"declined","consent_purpose": "ai_health_personalisation"|"ai_body_metrics","content_kind": "skill"|"drill"|"exercise","content_level": "beginner"|"intermediate"|"advanced","content_link_kind": "prerequisite"|"related"|"alternative","content_note_kind": "cue"|"drill"|"easier"|"harder","content_status": "draft"|"in_review"|"needs_changes"|"published","enrollment_status": "active"|"left"|"removed"|"ended","prescription_type": "rounds"|"time"|"sets"
+            "app_role": "athlete"|"coach"|"reviewer"|"admin","application_status": "pending"|"approved"|"declined","consent_purpose": "ai_health_personalisation"|"ai_body_metrics","content_kind": "skill"|"drill"|"exercise"|"guide","content_level": "beginner"|"intermediate"|"advanced","content_link_kind": "prerequisite"|"related"|"alternative","content_note_kind": "cue"|"drill"|"easier"|"harder","content_status": "draft"|"in_review"|"needs_changes"|"published","enrollment_status": "active"|"left"|"removed"|"ended","prescription_type": "rounds"|"time"|"sets"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2258,7 +2264,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["athlete", "coach", "reviewer", "admin"],"application_status": ["pending", "approved", "declined"],"consent_purpose": ["ai_health_personalisation", "ai_body_metrics"],"content_kind": ["skill", "drill", "exercise"],"content_level": ["beginner", "intermediate", "advanced"],"content_link_kind": ["prerequisite", "related", "alternative"],"content_note_kind": ["cue", "drill", "easier", "harder"],"content_status": ["draft", "in_review", "needs_changes", "published"],"enrollment_status": ["active", "left", "removed", "ended"],"prescription_type": ["rounds", "time", "sets"]
+            "app_role": ["athlete", "coach", "reviewer", "admin"],"application_status": ["pending", "approved", "declined"],"consent_purpose": ["ai_health_personalisation", "ai_body_metrics"],"content_kind": ["skill", "drill", "exercise", "guide"],"content_level": ["beginner", "intermediate", "advanced"],"content_link_kind": ["prerequisite", "related", "alternative"],"content_note_kind": ["cue", "drill", "easier", "harder"],"content_status": ["draft", "in_review", "needs_changes", "published"],"enrollment_status": ["active", "left", "removed", "ended"],"prescription_type": ["rounds", "time", "sets"]
           }
         }
 } as const
