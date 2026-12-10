@@ -24,7 +24,7 @@ Rule: the rules in `apps/web/src/lib/form-check.ts` measure. Any AI only explain
 - Go-live bar changes from "5 of 6 by eye" to: per fault, no false praise on held-out clips; record rep count accuracy and silences.
 - Form Check Lab (agreed with Codex 2026-12-10, second debate): an admin page with NO database. It loads the committed fixtures and scores them with the current rules, so it always matches CI. Per fault: misses (false praise), false alarms, couldn't see, each with its count; "unsure" labels are left out and counted. Wording: "Passed N owner clips (M held out). Not tested on other people." No go-live button. Mockup: https://claude.ai/artifact/HDu6vVtbAWUTFSVNzTwhni
 - Clips: short (10 to 20 s), mostly one fault each, some subtle faults, varied setups. Owner clips only until launch: coach, tester and dataset clips need consent and licence checks and private storage.
-- Open owner decision: the repo is public, so committed fixtures are public stick-figure points of the owner. Accept, or use a private repo.
+- Decided 2026-12-11 by the owner: committed fixtures may be public. They hold stick-figure points of the owner, never video.
 
 ### 3. AI coach (two PRs, effort M)
 - Gemini gets movement, sport, level, rep count, per-rep numbers and findings text. Never video, frames or body points.
