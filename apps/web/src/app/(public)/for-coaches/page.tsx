@@ -202,8 +202,8 @@ export default function ForCoachesPage() {
           </div>
           <div className="zoom relative aspect-[4/3] overflow-hidden rounded-panel md:col-span-6 md:aspect-auto md:h-[min(560px,calc(100vh-330px))]">
             <Image
-              src="/images/coach-notes.webp"
-              alt="A trainer watching a busy boxing class"
+              src="/images/coach-pads.webp"
+              alt="A coach holds focus pads while a boxer throws a punch"
               fill
               sizes="(min-width: 768px) 60vw, 100vw"
               className="object-cover"
