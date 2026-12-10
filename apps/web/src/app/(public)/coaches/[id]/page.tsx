@@ -91,7 +91,7 @@ async function Coach({ params }: PageProps<'/coaches/[id]'>) {
   const featured = packages.data!.find((k) => k.kind === 'monthly')?.id;
   const byDay = DAYS.map((d, i) => [d, slots.data!.filter((s) => s.dow === i + 1)] as const).filter(([, s]) => s.length);
   const h2Big = 'm-0 font-display text-[40px] font-normal uppercase leading-[0.9] md:text-[56px]';
-  const h2Small = 'm-0 text-[24px] font-medium tracking-[-0.01em]';
+  const h2Small = h2Big;
 
   return (
     <>
@@ -101,9 +101,11 @@ async function Coach({ params }: PageProps<'/coaches/[id]'>) {
             {/* P-Coach hero. No photo field exists yet, so the coach's initials stand in; a stock photo would suggest a real face. */}
             <div className="flex min-w-0 flex-col gap-5 md:col-span-7">
               <p className={`${eyebrow} animate-enter ${checked ? 'text-volt' : 'text-mist'}`}>
-                {[checked ? 'Credentials checked' : 'Credentials self-reported', p.years ? `${p.years} years coaching` : ''].filter(Boolean).join(' · ')}
+                {checked ? 'Credentials checked' : 'Credentials self-reported'}
               </p>
-              <h1 className="m-0 animate-enter break-words font-display text-[56px] font-normal uppercase leading-[0.9] [--d:80ms] md:text-[clamp(64px,7vw,112px)]">{name.data}</h1>
+              <h1 className="m-0 animate-enter break-words font-display text-[56px] font-normal uppercase leading-[0.9] [--d:80ms] md:text-[clamp(64px,7vw,112px)]">
+                {name.data}, <span className="text-volt">FitSphere coach</span>
+              </h1>
               <p className="m-0 animate-enter text-[18px] font-medium text-mist [--d:160ms]">{[p.headline, tagline].filter(Boolean).join(' · ')}</p>
               {rating.data?.rating ? (
                 <span className="text-[15px] font-semibold">
@@ -137,6 +139,7 @@ async function Coach({ params }: PageProps<'/coaches/[id]'>) {
                   <ShortlistButton coachId={id} on={listed} signedIn={!!viewer} name={name.data} />
                 </div>
               )}
+              {p.years ? <p className="m-0 text-[14px] text-mist">{p.years} years coaching, self-reported.</p> : null}
             </div>
             <div aria-hidden="true" className="flex aspect-[2/1] animate-enter items-center justify-center rounded-panel bg-volt font-display text-[96px] uppercase leading-none text-ink [--d:200ms] md:col-span-5 md:aspect-square md:text-[clamp(120px,14vw,220px)]">
               {initials}
@@ -150,7 +153,7 @@ async function Coach({ params }: PageProps<'/coaches/[id]'>) {
         <section aria-labelledby="stats" className="mt-16">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <h2 id="stats" className={h2Small}>
-              On FitSphere
+              Coaching stats on FitSphere
             </h2>
             <span className="text-[13px] text-muted">From FitSphere records, not entered by the coach</span>
           </div>
@@ -168,7 +171,7 @@ async function Coach({ params }: PageProps<'/coaches/[id]'>) {
       {packages.data!.length ? (
         <section aria-labelledby="packages" className="mt-16">
           <h2 id="packages" className={h2Big}>
-            Packages
+            Coaching packages
           </h2>
           <div className="mt-5 grid gap-2 md:grid-cols-[repeat(auto-fit,minmax(260px,1fr))]">
             {packages.data!.map((k) => {
@@ -263,7 +266,7 @@ async function Coach({ params }: PageProps<'/coaches/[id]'>) {
       {lessons.data!.length || programs.data!.length || stories.data?.length ? (
         <section aria-labelledby="portfolio" className="mt-16">
           <h2 id="portfolio" className={h2Big}>
-            Portfolio
+            Coaching portfolio
           </h2>
           <div className="mt-5 grid gap-2 md:grid-cols-[repeat(auto-fit,minmax(280px,1fr))]">
             {lessons.data!.map((l) => (
@@ -308,7 +311,7 @@ async function Coach({ params }: PageProps<'/coaches/[id]'>) {
       <section aria-labelledby="reviews" className="mt-16 max-w-[880px]">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 id="reviews" className={h2Big}>
-            Reviews
+            Client reviews
           </h2>
           {rating.data?.rating ? (
             <span className="text-[14px] font-semibold">
