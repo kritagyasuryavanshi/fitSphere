@@ -56,7 +56,7 @@ async function Clients() {
         {requests.length ? (
           <ul className="m-0 flex list-none flex-col gap-4 p-0">
             {requests.map((r) => (
-              <li key={r.engagement_id} className="flex flex-col gap-2 border border-line p-5 rounded-card">
+              <li key={r.engagement_id} className="flex flex-col gap-2 rounded-panel border border-line p-6">
                 <p className="m-0 text-[18px] font-semibold">{r.athlete_name}</p>
                 <p className="m-0 text-[15px] text-muted">
                   {r.package_title}, {formatInr(r.price_paise)}
@@ -119,7 +119,7 @@ export default function ClientsPage() {
   return (
     <main className="mx-auto flex w-full max-w-[1100px] flex-col gap-8 px-4 pb-24 pt-8 md:px-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.92] md:text-[64px]">Clients</h1>
+        <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Clients</h1>
         <div className="flex flex-wrap gap-4">
           <Link href="/messages" className="text-[15px] font-medium underline underline-offset-4">
             Messages

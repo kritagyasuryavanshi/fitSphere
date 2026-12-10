@@ -94,9 +94,9 @@ async function Lessons({ searchParams }: PageProps<'/coach/lessons'>) {
 
 export default function LessonsPage(props: PageProps<'/coach/lessons'>) {
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pb-20 pt-8 md:px-10">
+    <main className="wrap flex flex-col gap-6 pb-20 pt-6 md:pt-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">My lessons</h1>
+        <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">My lessons</h1>
         <Link href="/coach/lessons/new" className={buttonClass()}>
           New lesson
         </Link>

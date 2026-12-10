@@ -53,7 +53,7 @@ async function Programs({ searchParams }: PageProps<'/coach/programs'>) {
       ) : (
         <ul aria-label="Programs" className="m-0 grid list-none gap-4 p-0 md:grid-cols-2 lg:grid-cols-3">
           {rows.map((p) => (
-            <li key={p.id} className="flex flex-col gap-3 border border-line p-5 rounded-card">
+            <li key={p.id} className="flex flex-col gap-3 rounded-panel border border-line p-6">
               <div className="flex flex-wrap gap-2">
                 {p.live ? <Tag variant="success">Live · v{p.live.version}</Tag> : <Tag variant="outline">Draft</Tag>}
                 {p.changed ? <Tag variant="warning">Unpublished changes</Tag> : null}
@@ -83,9 +83,9 @@ async function Programs({ searchParams }: PageProps<'/coach/programs'>) {
 
 export default function ProgramsPage(props: PageProps<'/coach/programs'>) {
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pb-20 pt-8 md:px-10">
+    <main className="wrap flex flex-col gap-6 pb-20 pt-6 md:pt-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Programs</h1>
+        <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Programs</h1>
         <Link href="/coach/programs/new" className={buttonClass()}>
           New program
         </Link>

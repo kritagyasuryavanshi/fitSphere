@@ -186,16 +186,16 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
               type="button"
               aria-pressed={week === n}
               onClick={() => setWeek(n)}
-              className={`inline-flex min-h-11 items-center rounded-pill px-5 text-[15px] font-medium ${week === n ? 'bg-ink text-paper' : 'border border-line-strong'}`}
+              className={`inline-flex min-h-11 items-center rounded-pill px-5 text-[15px] font-medium transition-colors duration-150 ${week === n ? 'bg-ink text-paper' : 'border border-line-strong hover:border-ink'}`}
             >
               Week {n}
             </button>
           ))}
         </nav>
 
-        {!inWeek.length ? <p className="m-0 bg-mist p-6 text-[16px] text-muted rounded-card">No sessions in week {week} yet.</p> : null}
+        {!inWeek.length ? <p className="m-0 rounded-panel bg-mist p-6 text-[16px] text-ink-soft">No sessions in week {week} yet.</p> : null}
         {inWeek.map((s, n) => (
-          <section key={s.key} aria-label={`Session ${n + 1}`} className={`flex flex-col gap-4 border p-4 ${target === s.key ? 'border-ink' : 'border-line'}`}>
+          <section key={s.key} aria-label={`Session ${n + 1}`} className={`flex flex-col gap-4 rounded-panel border p-5 transition-colors duration-200 md:p-6 ${target === s.key ? 'border-ink' : 'border-line hover:border-line-strong'}`}>
             <div className="grid gap-3 sm:grid-cols-[160px_minmax(0,1fr)]">
               <label className="flex flex-col gap-2 text-[15px] font-medium">
                 Day of the week
@@ -293,7 +293,7 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
 
       <aside className="flex flex-col gap-6 self-start md:sticky md:top-24">
         {chosen && selected ? (
-          <section aria-labelledby="selected" className="flex flex-col gap-4 border border-line-strong p-5 rounded-card">
+          <section aria-labelledby="selected" className="flex animate-enter flex-col gap-4 rounded-panel border-2 border-ink bg-paper p-6">
             <h2 id="selected" className="m-0 text-[20px] font-medium">
               {chosen.title}
             </h2>
@@ -349,7 +349,7 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
           </section>
         ) : null}
 
-        <section aria-labelledby="library" className="flex flex-col gap-3 border border-line p-5 rounded-card">
+        <section aria-labelledby="library" className="flex flex-col gap-3 rounded-panel bg-mist p-6">
           <h2 id="library" className="m-0 text-[20px] font-medium">
             Drill library
           </h2>
@@ -362,13 +362,13 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
                 type="button"
                 aria-pressed={sport === id}
                 onClick={() => setSport(id)}
-                className={`inline-flex min-h-11 items-center rounded-pill px-4 text-[14px] font-medium ${sport === id ? 'bg-ink text-paper' : 'border border-line-strong'}`}
+                className={`inline-flex min-h-11 items-center rounded-pill px-4 text-[14px] font-medium transition-colors duration-150 ${sport === id ? 'bg-ink text-paper' : 'border border-line-strong bg-paper hover:border-ink'}`}
               >
                 {name}
               </button>
             ))}
           </div>
-          <ul aria-label="Library results" className="m-0 flex max-h-[420px] list-none flex-col overflow-y-auto p-0">
+          <ul aria-label="Library results" className="relative m-0 flex max-h-[420px] list-none flex-col overflow-y-auto p-0">
             {found.slice(0, SHOWN).map((c) => (
               <li key={c.id} className="flex items-center gap-2 border-b border-line py-2">
                 <div className="flex min-w-0 flex-1 flex-col">
