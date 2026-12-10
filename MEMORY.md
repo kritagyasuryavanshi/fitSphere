@@ -5,6 +5,7 @@ Read `docs/memory/INDEX.md` next, then open only the notes the task needs.
 How the graph works: `docs/memory/memory-system.md`. See the graph in the board's Memory tab: https://claude.ai/artifact/BPCG8ghatzZkV7v1haJ1z1
 
 ## Current state
+- **2026-12-10, design makeover done:** every page redone in 5 batches, PRs #135 to #140, all merged and live on https://fit-sphere-xi.vercel.app. Colours and Anton kept. Owner: replace the stand-in photos `gym-dumbbell.webp` and `coach-notes.webp`. Form check Phase 1 is now unblocked. No open PRs. `docs/memory/decision-makeover.md`, `docs/memory/session-28.md`.
 - **2026-12-10, form check roadmap:** a five-phase plan, reviewed with Codex: trust, calibrate, AI coach, live cues, coverage. Start Phase 1 after design PRs #134 and #135 merge, by pasting the prompt at the end of `docs/plans/form-check-roadmap.md`. `docs/memory/decision-form-check-roadmap.md`.
 - **2026-12-09, form check:** 9 new movements are live for admins only (PRs #127, #128): Romanian deadlift, glute bridge, kettlebell swing, cross, lead hook, dumbbell row, bicep curl, plank, stance and guard. The owner films clips on `/form-check/calibrate`; each switches on at 5 of 6 right. `docs/memory/decision-form-check-more.md`.
 - **2026-12-09, walkthrough:** PR #126 merged and live (nav and wording fixes from a signed-in walkthrough). No open PRs. Next: the owner tries a session on the phone, then invites 3 testers.
@@ -22,7 +23,7 @@ How the graph works: `docs/memory/memory-system.md`. See the graph in the board'
 - **LENOVO PC (2026-11-25):** on main, `npm ci` and `npm run verify` pass. The local Supabase works again since 2026-11-27 (link pins moved to `.temp.off`): `docs/memory/lesson-lenovo-local-storage.md`. The owner said: delete nothing on this PC.
 - **Phase:** building. Every build task in the plan is merged; what is left waits on the owner (keys, accounts, lawyer, CA).
 - **Current milestone:** M6 launch, step 1 (18+ invite beta). M3 to M5 builds are merged; M4-09b, M4-11b, M4-13 phase b and M4-16 wait for Razorpay (O-04), and M5-05 waits for the judge run.
-- **Open PRs:** none (2026-12-09). Merge only after the CI run for the PR's head commit is green (`docs/memory/lesson-merge-checks-head-sha.md`).
+- **Open PRs:** none (2026-12-10). Merge only after the CI run for the PR's head commit is green (`docs/memory/lesson-merge-checks-head-sha.md`).
 - **Both PCs:** Docker works; local DB, pgTAP and Playwright run. WELCOME PC details: `docs/memory/env-welcome-pc.md`. Start Docker Desktop first.
 - **Money terms (owner, 2026-11-20, "use the defaults"; O-05):** platform fee 15% (`fee_bps=1500`, FitSphere pays the gateway fee from it); a full refund within 7 days of the first payment, no refund on renewals, 1:1 sessions refundable up to 24 hours before; the coach payout is held 7 days. The coach agreement wording is still a draft (O-05b).
 - **Owner, 2026-11-20: spend nothing for now; build payment gateways later.** Live payments wait for the Razorpay keys (O-04).

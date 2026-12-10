@@ -6,7 +6,9 @@ Build tasks live on the board: `docs/plans/board.json` (rendered at https://clau
 - [ ] Owner: finish `docs/memory/overnight.md` (migrations and merges are done): Gemini env vars; the real eval; confirm 14416, the cap of 200 and the privacy text; the invite form.
 - [ ] Owner: push the `suryavanshi-claude` rulebook commit that brings Codex back (the push from LENOVO gets 403).
 - [ ] Owner: push the rulebook, and switch off unused plugins. The tooling audit lists the steps: https://claude.ai/artifact/NAWsRxJUah4godqxBrXA6T.
-- [ ] Owner: after design PRs #134 and #135 merge, start form check Phase 1 by pasting the prompt at the end of `docs/plans/form-check-roadmap.md`.
+- [ ] Owner: start form check Phase 1 by pasting the prompt at the end of `docs/plans/form-check-roadmap.md` (the design makeover is merged).
+- [ ] Owner: replace the stand-in photos `apps/web/public/images/gym-dumbbell.webp` (Nutrition) and `apps/web/public/images/coach-notes.webp` (For coaches) with your own.
+- [ ] Owner: look at the new Today and coach dashboard on your phone.
 - [ ] Owner: after form check Phase 1, film 10 clips per movement (6 for calibration, 4 held out) and save their body points (roadmap Phase 2). Keep any clips already filmed: they can be run again.
 - [ ] Owner, before public launch: switch the AI to a paid Gemini or Claude key.
 - [ ] Owner: try the new form check design on your phone.
