@@ -20,3 +20,4 @@ The owner wants AI form check as the main selling point, with an "AI brain". Cla
 - Rules stay: the rules measure; video never leaves the phone; Gemini free tier until launch, then a paid key (TASKS.md).
 - Market: other AI form apps exist (mostly iPhone). FitSphere's edge is AI check plus a real coach, on Android and the web.
 - The owner starts Phase 1 after the design PRs (#134, #135) merge. Builds on [[decision-form-check-more]] and [[ai-assistant]].
+- Second debate (2026-12-10): the owner's Form Check Lab idea is kept without a database. Fixtures in the repo are the one source of truth; the lab page only shows them scored with current rules. Labels are per fault. Rules plus calibration stay the method; a trained model waits for many varied clips. Open: public repo or private for fixtures.
