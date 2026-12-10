@@ -45,7 +45,7 @@ async function Ask({ searchParams }: PageProps<'/ask'>) {
 
   return (
     <div className="grid gap-8 md:grid-cols-[280px_1fr]">
-      <nav aria-label="Past questions" className="order-2 self-start bg-mist p-5 md:order-1">
+      <nav aria-label="Past questions" className="order-2 self-start bg-mist p-5 md:order-1 rounded-card">
         <details open>
           <summary className="cursor-pointer text-[15px] font-semibold md:pointer-events-none md:list-none">
             Past questions
@@ -74,7 +74,7 @@ async function Ask({ searchParams }: PageProps<'/ask'>) {
         {chosen ? (
           <article aria-label="Answer" className="flex flex-col gap-4">
             <p className="m-0 max-w-[85%] self-end rounded-[20px] rounded-br-[4px] bg-ink px-5 py-3 text-[16px] text-paper">{chosen.question}</p>
-            <div className="flex flex-col gap-3 border border-line p-5 md:p-6">
+            <div className="flex flex-col gap-3 border border-line p-5 md:p-6 rounded-card">
               <p className="m-0 text-[13px] font-semibold uppercase tracking-wide text-muted">
                 {chosen.kind === 'referral' || chosen.kind === 'ed_referral'
                   ? 'Safety · no diagnosis'
@@ -136,7 +136,7 @@ async function Ask({ searchParams }: PageProps<'/ask'>) {
           </article>
         ) : null}
 
-        <div className="flex flex-col gap-4 bg-mist p-5 md:p-6">
+        <div className="flex flex-col gap-4 bg-mist p-5 md:p-6 rounded-card">
           {on ? (
             <AskForm key={chosen?.id ?? 'none'} left={left.data ?? 0} limit={limit.data ?? 5} prefill={prefill} />
           ) : (
@@ -178,7 +178,7 @@ export default function AskPage(props: PageProps<'/ask'>) {
   return (
     <main className="mx-auto flex w-full max-w-[1100px] flex-col gap-6 px-4 pb-24 pt-8 md:px-10">
       <div className="flex flex-col gap-2">
-        <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">Ask AI</h1>
+        <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Ask AI</h1>
         <p className="m-0 max-w-[620px] text-[17px] text-ink-soft">Ask about technique, training and recovery. Answers link the coach-checked lessons they come from.</p>
       </div>
       <Suspense fallback={null}>

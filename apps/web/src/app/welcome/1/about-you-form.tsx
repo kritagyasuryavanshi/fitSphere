@@ -14,7 +14,7 @@ export function AboutYouForm({ sports, saved }: { sports: Sport[]; saved: AboutY
 
   return (
     <form action={action} noValidate className="flex flex-col gap-5">
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px] md:leading-[0.9]">About you</h1>
+      <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px] md:leading-[0.9]">About you</h1>
       <Input label="First name" name="name" autoComplete="given-name" defaultValue={values.name} error={errors.name} maxLength={80} />
 
       <fieldset className="m-0 border-0 p-0" aria-describedby={errors.dob ? 'dob-error' : undefined}>

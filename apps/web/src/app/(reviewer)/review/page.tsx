@@ -89,7 +89,7 @@ async function Queue({ searchParams }: PageProps<'/review'>) {
           })}
         </ul>
       ) : (
-        <p className="m-0 bg-mist p-8 text-[16px] text-muted">Nothing here right now.</p>
+        <p className="m-0 bg-mist p-8 text-[16px] text-muted rounded-card">Nothing here right now.</p>
       )}
     </>
   );
@@ -98,7 +98,7 @@ async function Queue({ searchParams }: PageProps<'/review'>) {
 export default function QueuePage(props: PageProps<'/review'>) {
   return (
     <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pb-20 pt-8 md:px-10">
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">Review queue</h1>
+      <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Review queue</h1>
       <p className="m-0 text-[15px] text-muted">Check technique, safety and the video. Only published lessons reach athletes and the AI guide.</p>
       <Suspense fallback={null}>
         <Queue {...props} />

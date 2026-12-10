@@ -242,13 +242,13 @@ export function Checker({ initial, list }: { initial?: Movement; list: MovementI
 
           <div aria-live="polite" className="flex flex-col gap-6">
             {state.step === 'idle' ? (
-              <div className="flex flex-col gap-2 bg-mist p-6">
+              <div className="flex flex-col gap-2 bg-mist p-6 rounded-card">
                 <p className="m-0 text-[18px] font-semibold">Ready when you are</p>
                 <p className="m-0 text-[16px] text-ink-soft">Press Check my form. The checker reads your {name.toLowerCase()} {info.hold ? 'second by second' : 'rep by rep'}, in about 10 to 30 seconds.</p>
               </div>
             ) : null}
             {busy ? (
-              <div className="flex flex-col gap-2 bg-mist p-6">
+              <div className="flex flex-col gap-2 bg-mist p-6 rounded-card">
                 <p className="m-0 font-display text-[64px] uppercase leading-[0.9]">{percent ?? 0}%</p>
                 <p className="m-0 text-[16px] text-ink-soft">{state.step === 'loading' ? 'Loading the checker. The first run downloads it once.' : 'Tracking your joints, frame by frame.'}</p>
               </div>
@@ -256,7 +256,7 @@ export function Checker({ initial, list }: { initial?: Movement; list: MovementI
             {state.step === 'failed' ? <p className="m-0 bg-danger-soft p-6 text-[16px] text-danger">The checker could not run. Check your connection, then try again. An older phone may not support it.</p> : null}
             {state.step === 'done' ? (
               'error' in state.report ? (
-                <p className="m-0 bg-mist p-6 text-[16px]">{state.report.error}</p>
+                <p className="m-0 bg-mist p-6 text-[16px] rounded-card">{state.report.error}</p>
               ) : (
                 <Results report={state.report} name={name} cut={state.cut} show={show} again={() => input.current?.click()} />
               )

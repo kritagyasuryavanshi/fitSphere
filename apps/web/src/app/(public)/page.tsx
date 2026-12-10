@@ -2,14 +2,15 @@ import { buttonClass } from '@fitsphere/ui';
 import Image from 'next/image';
 import Link from 'next/link';
 import { connection } from 'next/server';
-import { Suspense } from 'react';
+import { Suspense, type CSSProperties } from 'react';
 import { LessonPicture } from '@/components/lesson-picture';
 import { MuscleKey } from '@/components/muscle-map';
 import { PhoneShot } from '@/components/phone-shot';
-import { SportPaths } from '@/components/sport-paths';
 import { CoachCard } from '@/components/coach-card';
+import { MomentLoader } from '@/components/moment-loader';
 import { eyebrow, h2, lead } from '@/components/type';
-import { humanise, libraryItems, type LibraryItem } from '@/lib/content';
+import { humanise, itemNoun, libraryItems, type LibraryItem } from '@/lib/content';
+import { sportPitch } from '@/lib/sports';
 import { db } from '@/lib/db';
 import { onePerGroup } from '@/lib/variety';
 
@@ -22,39 +23,47 @@ import { onePerGroup } from '@/lib/variety';
 async function DeletedNotice({ searchParams }: { searchParams: PageProps<'/'>['searchParams'] }) {
   const { deleted } = await searchParams;
   return deleted === '1' ? (
-    <p role="status" className="mx-auto mt-4 w-full max-w-[1440px] border-l-4 border-success bg-success-soft px-4 py-3 text-[15px] font-medium md:px-10">
+    <p role="status" className="mx-auto mt-4 w-full max-w-[1440px] border-l-4 border-success bg-success-soft px-4 py-3 text-[15px] font-medium md:px-10 xl:px-20">
       Your account and everything personal in it have been deleted.
     </p>
   ) : null;
 }
 
-const wrap = 'mx-auto w-full max-w-[1440px] px-4 md:px-10';
-const more = 'draw pb-0.5 text-[16px] font-semibold hover:text-ink';
+const wrap = 'wrap';
+const more = 'draw self-start pb-0.5 text-[16px] font-semibold hover:text-ink';
+// Every section after the hero is one screen tall on a desktop (taste-skill SR-2); on a phone it grows with what it holds.
+// One screen is the window less the 65px sticky header.
+const screen = 'flex flex-col justify-center py-16 md:py-20 lg:min-h-[calc(100vh-65px)]';
+// Splits sit on the 12-column grid, so every right column starts on a shared line.
+const split = 'grid grid-cols-1 items-start gap-x-6 gap-y-10 md:grid-cols-12';
 
-// Real screens from e2e/app-shots.spec.ts, labelled as examples.
+// Real screens from e2e/app-shots.spec.ts, labelled once as examples.
 const screens = [
-  { src: '/images/app/today.jpg', alt: 'The Today screen: this week’s sessions from two programs and the gym workout for today', title: 'Today', text: 'Sessions from every program you follow, on one schedule.' },
-  { src: '/images/app/timer.jpg', alt: 'The session player: a round timer at 1:17 in round 1 of 3, with the coach’s cue', title: 'Session timer', text: 'Rounds, rest and your coach’s cue, big enough to read mid-round.' },
-  { src: '/images/app/progress.jpg', alt: 'The progress screen: workouts done, adherence and hard sets per muscle this week', title: 'Progress', text: 'Workouts done, adherence and hard sets per muscle, from your own log.' },
+  { src: '/images/app/today.jpg', alt: 'The Today screen: this week’s sessions from two programs and the gym workout for today', title: 'The Today schedule', text: 'Sessions from every program you follow, on one schedule.' },
+  { src: '/images/app/timer.jpg', alt: 'The session player: a round timer at 1:17 in round 1 of 3, with the coach’s cue', title: 'The round timer', text: 'Rounds, rest and your coach’s cue, big enough to read mid-round.' },
+  { src: '/images/app/progress.jpg', alt: 'The progress screen: workouts done, adherence and hard sets per muscle this week', title: 'The progress screen', text: 'Workouts done, adherence and hard sets per muscle, from your own log.' },
 ];
 
-/** The library as a picture row: one row you swipe on a phone, a grid from tablet up. */
+// One photograph per sport card. The gym frame is a licensed stand-in (credit in the footer).
+const sportPhoto: Record<string, string> = { boxing: '/images/gloves-red.jpg', sc: '/images/squat-bw.jpg', gym: '/images/gym-dumbbell.webp' };
+
+/** Four starter lessons in one row: two columns on a phone, four from a laptop up. */
 function LessonRow({ items }: { items: { category: string; item: LibraryItem }[] }) {
   return (
     <>
-    <ul className="-mx-4 m-0 flex list-none snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
-      {items.map(({ category, item }) => (
-        <li key={item.slug} className="w-[68%] flex-none snap-start sm:w-auto">
-          <Link href={`/learn/${category}/${item.slug}`} className="group flex h-full flex-col gap-1.5 hover:text-ink">
-            <LessonPicture category={category} item={item} sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 68vw" />
-            <span className="mt-2 text-[14px] text-muted">{humanise(item.discipline)}</span>
-            <span className="text-[18px] font-semibold leading-tight decoration-[1.5px] underline-offset-4 group-hover:underline">{item.title}</span>
-            <span className="text-[14px] text-ink-soft">{[humanise(item.level), item.durationMin ? `${item.durationMin} min` : null, item.authorName].filter(Boolean).join(' · ')}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-    {items.some(({ item }) => !item.videoId && item.worked.length) ? <MuscleKey /> : null}
+      <ul className="m-0 grid list-none grid-cols-2 gap-x-3 gap-y-6 p-0 lg:grid-cols-4 lg:gap-x-5">
+        {items.map(({ category, item }) => (
+          <li key={item.slug}>
+            <Link href={`/learn/${category}/${item.slug}`} className="group flex h-full flex-col gap-1.5 hover:text-ink">
+              <LessonPicture category={category} item={item} sizes="(min-width: 1024px) 36vw, 75vw" />
+              <span className="mt-2 text-[14px] text-muted">{humanise(item.discipline)}</span>
+              <span className="text-[18px] font-semibold leading-tight decoration-[1.5px] underline-offset-4 group-hover:underline">{item.title}</span>
+              <span className="text-[14px] text-ink-soft">{[humanise(item.level), item.durationMin ? `${item.durationMin} min` : null].filter(Boolean).join(' · ')}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {items.some(({ item }) => !item.videoId && item.worked.length) ? <MuscleKey /> : null}
     </>
   );
 }
@@ -77,63 +86,93 @@ async function Sections() {
   const loaded: Record<string, number> = { boxing: boxing.length, sc: sc.length, gym: gym.length };
   // A sport added later gets its real count too.
   const counts = Object.fromEntries(await Promise.all(live.map(async (c) => [c.id, loaded[c.id] ?? (await libraryItems(c.id)).length] as const)));
-  const starters = [...boxing.slice(0, 4).map((item) => ({ category: 'boxing', item })), ...onePerGroup(gym, 4).map((item) => ({ category: 'gym', item }))];
-  const samples = starters.some((s) => s.item.isSample);
+  const starters = [...boxing.slice(0, 2).map((item) => ({ category: 'boxing', item })), ...onePerGroup(gym, 2).map((item) => ({ category: 'gym', item }))];
+  const planned = categories.data.filter((c) => !c.is_live).map((c) => c.name);
   return (
     <>
-      <section aria-labelledby="paths" className={`${wrap} flex flex-col gap-8 py-16 md:py-24`}>
-        <div className="flex flex-col gap-4">
-          <p className={eyebrow}>{live.length} sports live</p>
-          <h2 id="paths" className={h2}>
-            Pick your path
-          </h2>
+      <section aria-labelledby="paths">
+        <div className={`${wrap} ${screen} gap-10`}>
+          <div className="flex flex-col gap-4">
+            <p className={eyebrow}>{live.length} sports live</p>
+            <h2 id="paths" className={h2}>
+              Training paths by sport
+            </h2>
+          </div>
+          <ul className="m-0 grid list-none gap-5 p-0 md:grid-cols-3">
+            {live.map((c) => (
+              <li key={c.id}>
+                <Link href={`/learn/${c.id}`} className="lift group flex h-full flex-col overflow-hidden rounded-panel border border-line bg-paper hover:text-ink">
+                  <span className="zoom relative block aspect-[4/3] bg-ink">
+                    {sportPhoto[c.id] ? <Image src={sportPhoto[c.id]!} alt="" fill sizes="(min-width: 768px) 30vw, 100vw" className="object-cover" /> : null}
+                  </span>
+                  <span className="flex flex-1 flex-col gap-3 p-6 md:p-7">
+                    <span className="font-display text-[34px] uppercase leading-none">{c.name}</span>
+                    <span className="text-[16px] leading-[1.5] text-ink-soft">{sportPitch[c.id] ?? c.tagline}</span>
+                    <span className="mt-auto flex items-baseline justify-between gap-4 pt-2">
+                      <span className="text-[16px] font-semibold">
+                        {counts[c.id] ?? 0} {itemNoun(c.id, counts[c.id] ?? 0)}
+                      </span>
+                      <span aria-hidden="true" className="text-[24px] leading-none transition-transform duration-300 ease-out group-hover:translate-x-1.5">
+                        →
+                      </span>
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {planned.length ? <p className="m-0 text-[14px] text-muted">Planned, not on FitSphere yet: {planned.join(', ')}.</p> : null}
         </div>
-        <SportPaths
-          paths={live.map((c) => ({ id: c.id, name: c.name, tagline: c.tagline, count: counts[c.id] ?? 0 }))}
-          planned={categories.data.filter((c) => !c.is_live).map((c) => c.name)}
-        />
       </section>
 
       {starters.length ? (
-        <section aria-labelledby="starters" className={`${wrap} flex flex-col gap-8 pb-16 md:pb-24`}>
-          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-            <h2 id="starters" className={h2}>
-              Start with the basics
-            </h2>
-            <div className="flex flex-wrap gap-x-6 gap-y-2">
-              {boxing.length ? (
-                <Link href="/learn/boxing" className={more}>
-                  All {boxing.length} boxing lessons
-                </Link>
-              ) : null}
-              {gym.length ? (
-                <Link href="/learn/gym" className={more}>
-                  All {gym.length} gym exercises
-                </Link>
-              ) : null}
+        <section aria-labelledby="starters" className="bg-mist">
+          <div className={`${wrap} ${screen} gap-10`}>
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+              <div className="flex flex-col gap-4">
+                <p className={eyebrow}>Free lessons</p>
+                <h2 id="starters" className={h2}>
+                  Beginner boxing and gym lessons
+                </h2>
+              </div>
+              <div className="flex flex-wrap gap-x-6 gap-y-2">
+                {boxing.length ? (
+                  <Link href="/learn/boxing" className={more}>
+                    All {boxing.length} boxing lessons
+                  </Link>
+                ) : null}
+                {gym.length ? (
+                  <Link href="/learn/gym" className={more}>
+                    All {gym.length} gym exercises
+                  </Link>
+                ) : null}
+              </div>
             </div>
+            <LessonRow items={starters} />
           </div>
-          <LessonRow items={starters} />
-          {samples ? <p className="m-0 text-[14px] text-muted">Some lessons are samples until a coach writes their own.</p> : null}
         </section>
       ) : null}
 
       {sc.length ? (
-        <section aria-labelledby="strength" className={wrap}>
-          <div className="grid gap-8 overflow-hidden rounded-panel bg-ink p-6 text-paper md:grid-cols-2 md:gap-12 md:p-10">
-            <div className="relative hidden min-h-[420px] overflow-hidden rounded-card md:block">
-              <Image src="/images/squat-bw.jpg" alt="An athlete holding a deep barbell squat" fill sizes="(min-width: 768px) 45vw, 100vw" className="object-cover" />
-            </div>
-            <div className="flex flex-col justify-center gap-5">
-              <p className={`${eyebrow} text-volt`}>Strength and conditioning</p>
+        <section
+          aria-labelledby="strength"
+          className="bg-ink text-paper"
+          data-moment="iris-opens"
+          data-moment-opts='{"from": "surface"}'
+          // The kit's moment reads its grounds from these names.
+          style={{ '--bg': '#111111', '--surface': '#f5f5f5', '--p-surface': '#f5f5f5', '--p-bg': '#ffffff', '--p-inv-bg': '#111111', '--accent': '#d4f000', '--r-lg': '28px' } as CSSProperties}
+        >
+          <div className={`${wrap} ${screen} ${split} lg:content-center`}>
+            <div className="flex flex-col gap-5 md:col-span-6">
+              <p className={`${eyebrow} text-mist`}>Strength and conditioning</p>
               <h2 id="strength" className={h2}>
-                Strength for any sport.
+                Strength exercises for any sport
               </h2>
               <p className={`${lead} text-mist`}>Strength, power and conditioning you can train on its own, for the gym, or next to a sport. Each exercise names what it builds.</p>
               <ul className="m-0 flex list-none flex-col p-0">
                 {sc.slice(0, 3).map((i) => (
                   <li key={i.slug} className="border-t border-ink-soft last:border-b">
-                    <Link href={`/learn/sc/${i.slug}`} className="group flex items-center justify-between gap-4 py-4 text-paper hover:text-volt">
+                    <Link href={`/learn/sc/${i.slug}`} className="group flex min-h-14 items-center justify-between gap-4 py-3 text-paper hover:text-volt">
                       <span className="flex flex-col">
                         <span className="text-[17px] font-medium">{i.title}</span>
                         <span className="text-[14px] text-line-strong">{[humanise(i.level), i.equipment.map(humanise).join(', ') || 'No equipment'].join(' · ')}</span>
@@ -147,29 +186,36 @@ async function Sections() {
                 See all {sc.length} S&amp;C exercises
               </Link>
             </div>
+            <div className="zoom relative aspect-[4/3] overflow-hidden rounded-panel md:col-span-6 md:aspect-auto md:h-full md:min-h-[520px]">
+              <Image src="/images/squat-bw.jpg" alt="An athlete holding a deep barbell squat" fill sizes="(min-width: 768px) 45vw, 100vw" className="object-cover" />
+            </div>
           </div>
+          {/* The dealt moment, iris-opens, mounts after this section hydrates. */}
+          <MomentLoader />
         </section>
       ) : null}
 
       {liveCoaches.length ? (
-        <section aria-labelledby="coaches" className={`${wrap} flex flex-col gap-8 py-16 md:py-24`}>
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="flex flex-col gap-4">
-              <p className={eyebrow}>Coaches</p>
-              <h2 id="coaches" className={h2}>
-                Built with real coaches.
-              </h2>
+        <section aria-labelledby="coaches">
+          <div className={`${wrap} ${screen} gap-10`}>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="flex flex-col gap-4">
+                <p className={eyebrow}>Coaches</p>
+                <h2 id="coaches" className={h2}>
+                  Coaches who build the plans
+                </h2>
+              </div>
+              <Link href="/coaches" className={more}>
+                Meet the coaches
+              </Link>
             </div>
-            <Link href="/coaches" className={more}>
-              Meet the coaches
-            </Link>
+            <ul className="m-0 grid list-none gap-5 p-0 md:grid-cols-3">
+              {liveCoaches.map((c) => (
+                <CoachCard key={c.coach_id} c={c} shortlist={null} />
+              ))}
+            </ul>
+            <p className="m-0 text-[14px] text-muted">Years of experience are self-reported. Checked credentials show on each profile.</p>
           </div>
-          <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
-            {liveCoaches.map((c) => (
-              <CoachCard key={c.coach_id} c={c} shortlist={null} />
-            ))}
-          </ul>
-          <p className="m-0 text-[14px] text-muted">Years of experience are self-reported. Checked credentials show on each profile.</p>
         </section>
       ) : null}
     </>
@@ -178,20 +224,21 @@ async function Sections() {
 
 function ForCoaches() {
   return (
-    <section aria-labelledby="forcoaches" className={`${wrap} pb-16 md:pb-24`}>
-      <div className="grid items-center gap-10 overflow-hidden rounded-panel bg-volt px-6 pt-10 md:grid-cols-[1fr_auto] md:gap-16 md:px-14 md:py-14">
-        <div className="flex flex-col gap-5">
-          <p className={eyebrow.replace('before:bg-volt', 'before:bg-ink')}>For coaches</p>
+    <section aria-labelledby="forcoaches" className="bg-ink text-paper">
+      <div className={`${wrap} ${screen} ${split} lg:content-center`}>
+        <div className="flex flex-col gap-5 md:col-span-6">
+          <p className={`${eyebrow} text-mist`}>For coaches</p>
           <h2 id="forcoaches" className={h2}>
-            Coach? See who trained.
+            Coaching tools that show who trained
           </h2>
-          <p className={lead}>Build the program, send one link on WhatsApp, and every session your athletes log lands on one screen. Missed sessions and hard weeks come to the top.</p>
-          <Link href="/for-coaches" className={`${buttonClass()} self-start`}>
+          <p className={`${lead} text-mist`}>Build the program, send one link on WhatsApp, and every session your athletes log lands on one screen. Missed sessions and hard weeks come to the top.</p>
+          <Link href="/for-coaches" className={`${buttonClass({ variant: 'volt' })} self-start`}>
             Coach with FitSphere
           </Link>
-          <p className="m-0 text-[14px] text-ink-soft">The screen is an example with sample data.</p>
         </div>
-        <PhoneShot src="/images/app/coach-roster.jpg" alt="The coach screen: 4 active athletes, 41% average adherence, and Ravi flagged for 3 missed sessions" className="-mb-52 w-[220px] justify-self-center md:mb-0 md:w-[300px]" />
+        <div className="zoom relative aspect-[4/3] overflow-hidden rounded-panel md:col-span-6 md:aspect-auto md:h-full md:min-h-[480px]">
+          <Image src="/images/coach-notes.webp" alt="A coach takes notes on a clipboard while a boxing class trains" fill sizes="(min-width: 768px) 45vw, 100vw" className="object-cover" />
+        </div>
       </div>
     </section>
   );
@@ -203,19 +250,15 @@ export default function Home({ searchParams }: PageProps<'/'>) {
       <Suspense fallback={null}>
         <DeletedNotice searchParams={searchParams} />
       </Suspense>
-      <section className="relative isolate flex min-h-[calc(100svh-64px)] items-end overflow-hidden bg-ink text-paper">
-        <Image src="/images/heavybag.jpg" alt="" fill priority sizes="100vw" className="-z-10 object-cover opacity-70" />
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(120%_80%_at_0%_100%,rgb(0_0_0/0.92),rgb(0_0_0/0.55)_55%,rgb(0_0_0/0.15))]" />
-        <div className={`${wrap} grid items-end gap-10 pb-12 pt-24 md:pb-16 lg:grid-cols-[1fr_auto]`}>
-          <div className="flex flex-col gap-6">
-            <p className={`${eyebrow} animate-enter text-mist`}>Boxing · Strength · Gym</p>
-            <h1 className="m-0 max-w-[1000px] font-display text-[60px] font-normal uppercase leading-[0.94] md:text-[clamp(84px,9vw,148px)]">
-              <span className="block animate-enter [--d:80ms]">Learn it.</span>{' '}
-              <span className="block animate-enter [--d:160ms]">Train it.</span>{' '}
-              <span className="block animate-enter text-volt [--d:240ms]">Get stronger.</span>
+      <section className="bg-ink text-paper">
+        <div className={`${wrap} ${split} min-h-[calc(100svh-65px)] content-center py-12 md:py-14`}>
+          <div className="hero-text flex flex-col gap-6 md:col-span-7">
+            <p className={`${eyebrow} animate-enter text-mist`}>₹0 to start · boxing, S&amp;C, gym</p>
+            <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.94] [--d:80ms] md:text-[clamp(64px,6.4vw,104px)]">
+              Boxing and gym training with <span className="text-volt">real coaches.</span>
             </h1>
-            <p className={`${lead} animate-enter text-mist [--d:320ms]`}>Boxing, strength and conditioning, and gym training, with coach-built plans and a log your coach reads.</p>
-            <div className="flex animate-enter flex-wrap gap-3 [--d:400ms]">
+            <p className={`${lead} animate-enter text-mist [--d:160ms]`}>Boxing, strength and conditioning, and gym training, with coach-built plans and a log your coach reads.</p>
+            <div className="flex animate-enter flex-wrap gap-3 [--d:240ms]">
               <Link href="/start" className={buttonClass({ variant: 'volt' })}>
                 Start training free
               </Link>
@@ -224,41 +267,47 @@ export default function Home({ searchParams }: PageProps<'/'>) {
               </Link>
             </div>
             {/* New-user path M6: the form check is the hook for someone who knows nothing yet. */}
-            <Link href="/form-check" className="draw animate-enter self-start pb-0.5 text-[16px] font-semibold text-paper [--d:480ms] hover:text-volt">
+            <Link href="/form-check" className="draw animate-enter self-start pb-0.5 text-[16px] font-semibold text-paper [--d:320ms] hover:text-volt">
               Check your jab now. The video stays on your phone. →
             </Link>
           </div>
-          <PhoneShot src="/images/app/today.jpg" alt="The Today screen: this week’s sessions and the workout for today" className="hidden w-[280px] animate-enter [--d:300ms] lg:block xl:w-[320px]" />
+          <div className="zoom relative hidden animate-enter overflow-hidden rounded-panel [--d:200ms] md:col-span-5 md:block md:h-[min(720px,calc(100svh-176px))]">
+            <Image src="/images/heavybag.jpg" alt="A boxer working the heavy bag in a gym" fill priority sizes="(min-width: 768px) 45vw, 100vw" className="object-cover" />
+          </div>
         </div>
       </section>
 
-      <section aria-labelledby="app" className={`${wrap} pt-4 md:pt-6`}>
-        <div className="flex flex-col gap-8 rounded-panel bg-mist px-6 py-12 md:gap-12 md:px-14 md:py-16">
-          <div className="flex flex-col gap-4">
+      <section aria-labelledby="app" className="bg-mist">
+        <div className={`${wrap} ${screen} ${split} lg:content-center`}>
+          <div className="flex flex-col gap-5 md:col-span-5">
             <p className={eyebrow}>The app</p>
             <h2 id="app" className={h2}>
-              Your training, one app.
+              Your training app, in one place
             </h2>
             <p className={`${lead} text-ink-soft`}>Follow your coach’s plan, run every round on the timer, and watch the numbers move.</p>
+            <ol className="m-0 flex list-none flex-col p-0">
+              {screens.map((s) => (
+                <li key={s.src} className="flex flex-col gap-1 border-t border-line-strong py-4 last:border-b">
+                  <span className="flex flex-col gap-1">
+                    <strong className="text-[18px] font-semibold">{s.title}</strong>
+                    <span className="text-[15px] leading-[1.5] text-ink-soft">{s.text}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <p className="m-0 text-[14px] text-muted">Example screens with sample data.</p>
           </div>
-          {/* A swipe row on phones: focusable so a keyboard can scroll it. */}
-          <ul tabIndex={0} aria-label="App screens" className="-mx-4 m-0 flex list-none snap-x snap-mandatory gap-6 overflow-x-auto px-4 pb-4 md:mx-0 md:grid md:grid-cols-3 md:items-start md:gap-10 md:overflow-visible md:px-0">
-            {screens.map((s, i) => (
-              <li key={s.src} className="flex w-[56%] flex-none snap-center flex-col gap-4 md:w-auto">
-                {/* The side phones sit lower; the middle one keeps the same total height, so the captions line up. */}
-                <PhoneShot src={s.src} alt={s.alt} className={`mx-auto w-full max-w-[320px] ${i === 1 ? 'md:mb-16' : 'md:mt-16'}`} />
-                <div className="mx-auto flex w-full max-w-[320px] flex-col gap-1">
-                  <h3 className="m-0 text-[20px] font-semibold">{s.title}</h3>
-                  <p className="m-0 text-[16px] leading-[1.5] text-ink-soft">{s.text}</p>
-                </div>
+          <ul aria-label="App screens" className="m-0 grid list-none grid-cols-3 gap-3 p-0 md:col-span-7 md:gap-5">
+            {screens.map((s) => (
+              <li key={s.src}>
+                <PhoneShot src={s.src} alt={s.alt} eager className="w-full" />
               </li>
             ))}
           </ul>
-          <p className="m-0 text-[14px] text-muted">Example screens with sample data.</p>
         </div>
       </section>
 
-      <Suspense fallback={<div className="min-h-[400px]" />}>
+      <Suspense fallback={<div className="min-h-screen" />}>
         <Sections />
       </Suspense>
       <ForCoaches />

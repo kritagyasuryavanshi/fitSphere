@@ -13,7 +13,7 @@ export function NewProgramForm({ categories }: { categories: { id: string; name:
       <Input label="Program name" name="title" maxLength={120} error={state.field === 'title' ? state.error : undefined} />
       <label className="flex flex-col gap-2 text-[15px] font-medium">
         Main sport
-        <select name="category" defaultValue={categories[0]?.id} className="min-h-12 border border-line-strong bg-paper px-3 text-[16px] font-normal">
+        <select name="category" defaultValue={categories[0]?.id} className="min-h-12 border border-line-strong bg-paper px-3 text-[16px] font-normal rounded-xl">
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}

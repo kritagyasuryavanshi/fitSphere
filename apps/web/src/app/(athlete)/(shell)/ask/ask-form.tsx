@@ -27,7 +27,7 @@ export function AskForm({ left, limit, prefill = '' }: { left: number; limit: nu
             required
             defaultValue={state.draft ?? prefill}
             placeholder="For example: how do I stop dropping my right hand?"
-            className="resize-y border border-line-strong bg-paper p-4 text-[17px] font-normal focus-visible:border-ink"
+            className="resize-y border border-line-strong bg-paper p-4 text-[17px] font-normal focus-visible:border-ink rounded-xl"
           />
         </label>
         {state.error ? (

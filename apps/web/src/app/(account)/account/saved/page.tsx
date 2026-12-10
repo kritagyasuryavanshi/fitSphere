@@ -25,7 +25,7 @@ async function Saved({ searchParams }: PageProps<'/account/saved'>) {
 
   if (!all.length) {
     return (
-      <div className="flex flex-col items-start gap-3 bg-mist p-8">
+      <div className="flex flex-col items-start gap-3 bg-mist p-8 rounded-card">
         <p className="m-0 text-[18px] font-medium">Nothing saved yet.</p>
         <p className="m-0 text-[16px] text-muted">Tap Save on any lesson to keep it here.</p>
         <Link href="/learn" className="text-[16px] font-medium underline underline-offset-4">
@@ -71,7 +71,7 @@ async function Saved({ searchParams }: PageProps<'/account/saved'>) {
 export default function SavedPage(props: PageProps<'/account/saved'>) {
   return (
     <main className="mx-auto flex w-full max-w-[760px] flex-col gap-6 px-4 pb-20 pt-8 md:px-10">
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">Saved</h1>
+      <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Saved</h1>
       <Suspense fallback={null}>
         <Saved {...props} />
       </Suspense>

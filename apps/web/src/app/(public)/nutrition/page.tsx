@@ -19,7 +19,7 @@ async function Guides() {
     <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2">
       {data.map((g) => (
         <li key={g.slug}>
-          <Link href={`/learn/sc/${g.slug}`} className="flex h-full flex-col gap-2 border border-line p-5 hover:border-ink">
+          <Link href={`/learn/sc/${g.slug}`} className="flex h-full flex-col gap-2 border border-line p-5 hover:border-ink rounded-card">
             <span className="text-[20px] font-semibold">{g.title}</span>
             <span className="text-[15px] text-ink-soft">{g.summary}</span>
           </Link>
@@ -36,7 +36,7 @@ const tools: [string, string, string][] = [
 
 export default function NutritionPage() {
   return (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-10 px-4 pb-20 pt-10 md:px-10">
+    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-10 px-4 pb-20 pt-10 md:px-10 xl:px-20">
       <div className="flex max-w-[760px] flex-col gap-3">
         <h1 className="m-0 font-display text-[56px] font-normal uppercase leading-[0.95] md:text-[72px]">Nutrition and diet</h1>
         <p className="m-0 text-[18px] leading-[1.5] text-ink-soft">Eat and drink to train well. Short guides and two calculators that run on your phone. Nothing you enter is saved or sent.</p>

@@ -13,7 +13,7 @@ export function DecisionForm({ credential, title }: { credential: string; title:
       <input type="hidden" name="credential" value={credential} />
       <label className="flex flex-col gap-1 text-[14px] font-medium">
         Note for the coach (needed to reject)
-        <textarea name="note" rows={2} maxLength={500} className="resize-y border border-line-strong p-2 text-[15px] font-normal" />
+        <textarea name="note" rows={2} maxLength={500} className="resize-y border border-line-strong p-2 text-[15px] font-normal rounded-xl" />
       </label>
       <p role="status" className="m-0 min-h-5 text-[14px] font-medium text-danger">
         {state.error ?? ''}

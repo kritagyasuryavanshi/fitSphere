@@ -55,7 +55,7 @@ function Header({ today, line }: { today: string; line: string }) {
       <p className="m-0 text-[15px] text-muted">
         {longDate.format(dateOf(today))} · {line}
       </p>
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">
+      <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">
         Today
       </h1>
     </div>
@@ -123,7 +123,7 @@ async function Today() {
   const feedbackCard = latestFeedback.data ? (
     <section
       aria-labelledby="coach-feedback"
-      className="flex flex-col gap-2 border-l-4 border-ink bg-mist p-5"
+      className="flex flex-col gap-2 border-l-4 border-ink bg-mist p-5 rounded-card"
     >
       <h2 id="coach-feedback" className="m-0 text-[15px] font-semibold">
         Feedback from {latestFeedback.data.coach_name || 'your coach'}
@@ -188,7 +188,7 @@ async function Today() {
             </div>
           </section>
         ) : null}
-        <section aria-labelledby="none" className="flex flex-col items-start gap-4 bg-mist p-6 md:p-8">
+        <section aria-labelledby="none" className="flex flex-col items-start gap-4 bg-mist p-6 md:p-8 rounded-card">
           <h2 id="none" className="m-0 font-display text-[32px] font-normal uppercase leading-none">
             No program yet
           </h2>
@@ -365,7 +365,7 @@ async function Today() {
             const name = s.title.trim() || `Week ${at.week}, day ${at.day}`;
             return (
               <li key={`${s.programId}-${s.id}`}>
-                <article aria-label={name} className="flex h-full flex-col gap-4 border border-line p-5">
+                <article aria-label={name} className="flex h-full flex-col gap-4 border border-line p-5 rounded-card">
                   <p className="m-0 text-[14px] text-muted">
                     {categories.get(p.category_id)} · {p.title}, week {at.week} ·{' '}
                     {p.coach_name || 'FitSphere plan'}
@@ -414,7 +414,7 @@ async function Today() {
           })}
         </ul>
       ) : (
-        <section aria-label="Rest day" className="flex flex-col gap-2 bg-mist p-6">
+        <section aria-label="Rest day" className="flex flex-col gap-2 bg-mist p-6 rounded-card">
           <p className="m-0 text-[18px] font-medium">No session today. Rest and recover.</p>
           {next ? (
             <p className="m-0 text-[15px] text-ink-soft">

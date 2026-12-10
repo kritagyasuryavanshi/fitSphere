@@ -37,7 +37,7 @@ export function NoteForm({ session, date, coach, initial }: { session: string; d
             setNote(e.target.value);
             setMessage(null);
           }}
-          className="resize-y border border-line-strong p-3 text-[15px] font-normal"
+          className="resize-y border border-line-strong p-3 text-[15px] font-normal rounded-xl"
         />
       </label>
       <p role="status" className={`m-0 min-h-5 text-[14px] ${message?.ok === false ? 'font-medium text-danger' : 'text-success'}`}>

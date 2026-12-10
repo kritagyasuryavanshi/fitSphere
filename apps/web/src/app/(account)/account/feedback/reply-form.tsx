@@ -17,7 +17,7 @@ export function ReplyForm({ feedback, coach }: { feedback: string; coach: string
       <input type="hidden" name="feedback" value={feedback} />
       <label className="flex flex-col gap-2 text-[15px] font-medium">
         Reply to {coach}
-        <textarea name="body" rows={3} maxLength={1000} required className="resize-y border border-line-strong p-3 text-[15px] font-normal" />
+        <textarea name="body" rows={3} maxLength={1000} required className="resize-y border border-line-strong p-3 text-[15px] font-normal rounded-xl" />
       </label>
       <p role="status" className={`m-0 min-h-5 text-[14px] ${state.error ? 'font-medium text-danger' : 'text-success'}`}>
         {state.error ?? (state.sent ? 'Reply sent.' : '')}

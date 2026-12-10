@@ -93,7 +93,7 @@ async function Library({ params, searchParams }: PageProps<'/learn/[category]'>)
   const noun = itemNoun(category, shown.length);
 
   return (
-    <main className="mx-auto w-full max-w-[1440px] px-4 pb-20 pt-8 md:px-10">
+    <main className="mx-auto w-full max-w-[1440px] px-4 pb-20 pt-8 md:px-10 xl:px-20">
       <nav aria-label="Sports" className="flex flex-wrap gap-2">
         {found.all.map((c) =>
           c.is_live ? (
@@ -174,7 +174,7 @@ async function Library({ params, searchParams }: PageProps<'/learn/[category]'>)
               ))}
             </div>
           ) : (
-            <div className="flex flex-col items-start gap-3 bg-mist p-8">
+            <div className="flex flex-col items-start gap-3 bg-mist p-8 rounded-card">
               <p className="m-0 text-[18px] font-medium">No {itemNoun(category, 2)} match these filters.</p>
               <Link href={`/learn/${category}`} className="text-[16px] font-medium underline underline-offset-4">
                 Clear all filters

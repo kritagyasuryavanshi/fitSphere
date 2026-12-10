@@ -29,7 +29,7 @@ async function Confirm({ params, searchParams }: PageProps<'/coaching/[id]/cance
   const coach = name || 'your coach';
   const until = shortDate(g.paid_through);
   return (
-    <section role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" className="flex flex-col gap-5 border border-line-strong p-6">
+    <section role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" className="flex flex-col gap-5 border border-line-strong p-6 rounded-card">
       <h1 id="dlg-title" className="m-0 font-display text-[40px] font-normal uppercase leading-[0.95]">
         Cancel coaching with {coach}?
       </h1>
@@ -51,7 +51,7 @@ async function Confirm({ params, searchParams }: PageProps<'/coaching/[id]/cance
           <span>
             Why are you leaving? <span className="font-normal text-muted">Optional, {coach} does not see this</span>
           </span>
-          <select name="reason" defaultValue="" className="min-h-12 border border-line-strong bg-paper px-3 text-[16px] font-normal">
+          <select name="reason" defaultValue="" className="min-h-12 border border-line-strong bg-paper px-3 text-[16px] font-normal rounded-xl">
             <option value="">Choose a reason</option>
             <option value="too_expensive">Too expensive</option>
             <option value="not_right_fit">Not the right fit</option>

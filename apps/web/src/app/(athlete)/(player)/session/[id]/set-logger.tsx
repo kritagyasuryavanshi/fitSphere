@@ -259,11 +259,11 @@ export function SetLogger({
           <div className="flex flex-wrap gap-4">
             <label className="flex w-28 flex-col gap-1.5 text-[14px] font-medium">
               Reps
-              <input ref={repsInput} inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} className="min-h-12 border border-line-strong px-3 text-[18px] font-normal" />
+              <input ref={repsInput} inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} className="min-h-12 border border-line-strong px-3 text-[18px] font-normal rounded-xl" />
             </label>
             <label className="flex w-36 flex-col gap-1.5 text-[14px] font-medium">
               Load (kg)
-              <input inputMode="decimal" value={load} placeholder="Bodyweight" onChange={(e) => setLoad(e.target.value)} className="min-h-12 border border-line-strong px-3 text-[18px] font-normal" />
+              <input inputMode="decimal" value={load} placeholder="Bodyweight" onChange={(e) => setLoad(e.target.value)} className="min-h-12 border border-line-strong px-3 text-[18px] font-normal rounded-xl" />
             </label>
           </div>
           <Rpe value={rpe} onChange={setRpe} />

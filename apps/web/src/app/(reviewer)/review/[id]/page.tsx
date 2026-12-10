@@ -94,7 +94,7 @@ async function Review({ params }: PageProps<'/review/[id]'>) {
           </p>
         ) : null}
       </article>
-      <aside className="flex flex-col gap-4 self-start border border-line-strong p-5">
+      <aside className="flex flex-col gap-4 self-start border border-line-strong p-5 rounded-card">
         {item.status !== 'in_review' ? (
           <p className="m-0 text-[16px]">This lesson is not waiting for review.</p>
         ) : own ? (

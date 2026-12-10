@@ -60,9 +60,9 @@ async function Credentials() {
           ))}
         </ul>
       ) : (
-        <p className="m-0 bg-mist p-6 text-[16px] text-ink-soft">No credentials yet. Add a certificate, and an admin checks it against its issuer.</p>
+        <p className="m-0 bg-mist p-6 text-[16px] text-ink-soft rounded-card">No credentials yet. Add a certificate, and an admin checks it against its issuer.</p>
       )}
-      <section aria-labelledby="add" className="flex flex-col gap-3 border border-line p-5">
+      <section aria-labelledby="add" className="flex flex-col gap-3 border border-line p-5 rounded-card">
         <h2 id="add" className="m-0 text-[20px] font-semibold">
           Add a credential
         </h2>
@@ -76,7 +76,7 @@ async function Credentials() {
 export default function CredentialsPage() {
   return (
     <main className="mx-auto flex w-full max-w-[760px] flex-col gap-6 px-4 pb-24 pt-8 md:px-10">
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95]">Credentials</h1>
+      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.92] md:text-[64px]">Credentials</h1>
       <Suspense fallback={null}>
         <Credentials />
       </Suspense>

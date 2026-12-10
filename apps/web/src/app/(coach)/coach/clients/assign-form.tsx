@@ -26,7 +26,7 @@ export function AssignForm({
       <select
         id={`program-${engagementId}`}
         name="program"
-        className="min-h-11 border border-line-strong bg-paper px-2 text-[15px]"
+        className="min-h-11 border border-line-strong bg-paper px-2 text-[15px] rounded-xl"
       >
         {programs.map((p) => (
           <option key={p.id} value={p.id}>

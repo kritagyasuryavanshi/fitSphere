@@ -61,7 +61,7 @@ async function Pay({ params, searchParams }: PageProps<'/coaching/[id]/pay'>) {
 
   return (
     <>
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95]">{g.status === 'accepted' ? 'Pay' : 'Paid'}</h1>
+      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.92] md:text-[64px]">{g.status === 'accepted' ? 'Pay' : 'Paid'}</h1>
       <p className="m-0 text-[18px]">
         {g.package_title}: {formatInr(g.price_paise)}
         {g.package_kind === 'monthly' ? ' for the first month' : ''}
@@ -104,7 +104,7 @@ async function Pay({ params, searchParams }: PageProps<'/coaching/[id]/pay'>) {
                     <label htmlFor="slot-pick" className="text-[15px] font-medium">
                       {held?.data ? 'Pick another time' : 'Pick a time'}
                     </label>
-                    <select id="slot-pick" name="starts" required className="min-h-12 border border-line-strong bg-paper px-3 text-[16px]">
+                    <select id="slot-pick" name="starts" required className="min-h-12 border border-line-strong bg-paper px-3 text-[16px] rounded-xl">
                       {freeTimes.data.map((o) => (
                         <option key={o.starts_at} value={o.starts_at}>
                           {sessionTime.format(new Date(o.starts_at))}
@@ -139,7 +139,7 @@ async function Pay({ params, searchParams }: PageProps<'/coaching/[id]/pay'>) {
         </p>
       ) : null}
       {renewal === 'due' || renewal === 'grace' ? (
-        <section aria-labelledby="next-month" className="flex flex-col gap-3 border border-line-strong p-5">
+        <section aria-labelledby="next-month" className="flex flex-col gap-3 border border-line-strong p-5 rounded-card">
           <h2 id="next-month" className="m-0 text-[20px] font-semibold">
             Your next month
           </h2>

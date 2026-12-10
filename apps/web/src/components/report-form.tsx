@@ -15,14 +15,14 @@ export function ReportForm({ kind, target, back, label }: { kind: 'review' | 'me
   return (
     <details className="text-[14px]">
       <summary className="cursor-pointer text-muted underline underline-offset-4">Report<span className="sr-only"> {label}</span></summary>
-      <form action={reportContent} className="mt-2 flex flex-col gap-2 border border-line p-3">
+      <form action={reportContent} className="mt-2 flex flex-col gap-2 border border-line p-3 rounded-card">
         <input type="hidden" name="kind" value={kind} />
         <input type="hidden" name="target" value={target} />
         <input type="hidden" name="back" value={back} />
         <label htmlFor={`${id}-reason`} className="font-medium">
           Why are you reporting this?
         </label>
-        <select id={`${id}-reason`} name="reason" required className="min-h-11 border border-line-strong bg-paper px-2 text-[15px]">
+        <select id={`${id}-reason`} name="reason" required className="min-h-11 border border-line-strong bg-paper px-2 text-[15px] rounded-xl">
           {REASONS.map(([v, t]) => (
             <option key={v} value={v}>
               {t}

@@ -77,7 +77,7 @@ export function LessonEditor({ draft, disciplines, muscles, lessons }: { draft: 
             name="discipline"
             value={disciplineId}
             onChange={(e) => setDisciplineId(e.target.value)}
-            className="min-h-12 border border-line-strong bg-paper px-3 text-[16px] font-normal"
+            className="min-h-12 border border-line-strong bg-paper px-3 text-[16px] font-normal rounded-xl"
           >
             {categories.map(([id, name]) => (
               <optgroup key={id} label={name}>
@@ -96,7 +96,7 @@ export function LessonEditor({ draft, disciplines, muscles, lessons }: { draft: 
         <div className="grid gap-4 sm:grid-cols-3">
           <label className="flex flex-col gap-2 text-[15px] font-medium">
             Type
-            <select name="kind" defaultValue={draft.kind} className="min-h-12 border border-line-strong bg-paper px-3 text-[16px] font-normal">
+            <select name="kind" defaultValue={draft.kind} className="min-h-12 border border-line-strong bg-paper px-3 text-[16px] font-normal rounded-xl">
               <option value="skill">Skill lesson</option>
               <option value="drill">Drill</option>
               <option value="exercise">Exercise</option>
@@ -104,7 +104,7 @@ export function LessonEditor({ draft, disciplines, muscles, lessons }: { draft: 
           </label>
           <label className="flex flex-col gap-2 text-[15px] font-medium">
             Level
-            <select name="level" defaultValue={draft.level} className="min-h-12 border border-line-strong bg-paper px-3 text-[16px] font-normal">
+            <select name="level" defaultValue={draft.level} className="min-h-12 border border-line-strong bg-paper px-3 text-[16px] font-normal rounded-xl">
               <option value="beginner">Beginner</option>
               <option value="intermediate">Intermediate</option>
               <option value="advanced">Advanced</option>
@@ -179,7 +179,7 @@ export function LessonEditor({ draft, disciplines, muscles, lessons }: { draft: 
           <legend className="pb-1 text-[15px] font-medium">Key positions (optional, up to 4)</legend>
           <p className="m-0 text-[14px] text-muted">The moments to get right, like Start, Bottom and Finish, with one short cue each. Add the video time to let athletes jump to it.</p>
           {positions.map((p, i) => (
-            <div key={i} className="grid gap-3 border border-line p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_90px_auto] sm:items-end">
+            <div key={i} className="grid gap-3 border border-line p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_90px_auto] sm:items-end rounded-card">
               <Input label={`Position ${i + 1}`} name="pos_label" value={p.label} maxLength={40} placeholder="Bottom" onChange={(e) => setPositions(positions.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
               <Input label="Cue" name="pos_cue" value={p.cue} maxLength={200} placeholder="Hips just below the knees, chest up" onChange={(e) => setPositions(positions.map((x, j) => (j === i ? { ...x, cue: e.target.value } : x)))} />
               <Input label="Video time" name="pos_at" value={p.at} placeholder="0:45" inputMode="numeric" onChange={(e) => setPositions(positions.map((x, j) => (j === i ? { ...x, at: e.target.value } : x)))} />
@@ -200,7 +200,7 @@ export function LessonEditor({ draft, disciplines, muscles, lessons }: { draft: 
           <legend className="pb-1 text-[15px] font-medium">Do this, not that (optional, up to 6)</legend>
           <p className="m-0 text-[14px] text-muted">Each pair shows a common fault and its fix side by side.</p>
           {faults.map((f, i) => (
-            <div key={i} className="grid gap-3 border border-line p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+            <div key={i} className="grid gap-3 border border-line p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end rounded-card">
               <Input label={`Don't ${i + 1}`} name="fault_wrong" value={f.wrong} maxLength={200} placeholder="Knees cave inwards" onChange={(e) => setFaults(faults.map((x, j) => (j === i ? { ...x, wrong: e.target.value } : x)))} />
               <Input label={`Do ${i + 1}`} name="fault_right" value={f.right} maxLength={200} placeholder="Push the knees out over the toes" onChange={(e) => setFaults(faults.map((x, j) => (j === i ? { ...x, right: e.target.value } : x)))} />
               <button type="button" onClick={() => setFaults(faults.filter((_, j) => j !== i))} className="min-h-11 px-2 text-[14px] underline">
@@ -269,7 +269,7 @@ export function LessonEditor({ draft, disciplines, muscles, lessons }: { draft: 
         </details>
       </div>
 
-      <aside aria-labelledby="ready" className="flex flex-col gap-4 self-start border border-line-strong p-5 md:sticky md:top-24">
+      <aside aria-labelledby="ready" className="flex flex-col gap-4 self-start border border-line-strong p-5 md:sticky md:top-24 rounded-card">
         <h2 id="ready" className="m-0 text-[20px] font-medium">
           Ready for review?
         </h2>

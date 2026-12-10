@@ -21,7 +21,7 @@ function flagText(f: CoachFlag, lastLog: string | undefined) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col gap-1 bg-mist p-4 md:p-5">
+    <div className="flex flex-col gap-1 bg-mist p-4 md:p-5 rounded-card">
       <dt className="text-[14px] text-muted">{label}</dt>
       <dd className="m-0 font-display text-[36px] leading-none md:text-[44px]">{value}</dd>
     </div>
@@ -117,13 +117,13 @@ export async function Dashboard({ supabase, name, programIds }: { supabase: Db; 
   );
 
   return (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-24 pt-8 md:px-10">
+    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-24 pt-8 md:px-10 xl:px-20">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
           <p className="m-0 text-[15px] text-muted">
             Hello, {name} · {longDate.format(new Date(`${today}T00:00:00Z`))}
           </p>
-          <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">Athletes</h1>
+          <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Athletes</h1>
         </div>
         <div className="flex flex-wrap gap-3">
           <Link href="/coach/programs" className={buttonClass({ variant: 'light' })}>
@@ -150,7 +150,7 @@ export async function Dashboard({ supabase, name, programIds }: { supabase: Db; 
             {attention.map((a) => {
               const [label, text] = flagText(a.flag, a.lastLog);
               return (
-                <li key={`${a.id}-${a.flag.type}`} className="flex flex-col gap-1 border-l-4 border-danger bg-mist p-4">
+                <li key={`${a.id}-${a.flag.type}`} className="flex flex-col gap-1 border-l-4 border-danger bg-mist p-4 rounded-card">
                   <span className="text-[13px] font-semibold uppercase tracking-wide text-danger">{label}</span>
                   <Link href={`/coach/athletes/${a.id}`} className="text-[17px] font-medium underline underline-offset-4">
                     {a.name}
@@ -185,7 +185,7 @@ export async function Dashboard({ supabase, name, programIds }: { supabase: Db; 
               // Phones: a stacked card per athlete (decision D3). Wider screens: one row per athlete.
               <li
                 key={b.id}
-                className="grid grid-cols-2 gap-x-4 gap-y-2 border border-line p-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.7fr)_minmax(0,2fr)] md:items-center md:border-0 md:border-b md:px-0 md:py-3"
+                className="grid grid-cols-2 gap-x-4 gap-y-2 border border-line p-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.7fr)_minmax(0,2fr)] md:items-center md:border-0 md:border-b md:px-0 md:py-3 rounded-card"
               >
                 <Link href={`/coach/athletes/${b.id}`} className="col-span-2 text-[16px] font-medium underline-offset-4 hover:underline md:col-span-1">
                   {b.name}
@@ -212,7 +212,7 @@ export async function Dashboard({ supabase, name, programIds }: { supabase: Db; 
           </ul>
           </>
         ) : (
-          <p className="m-0 bg-mist p-6 text-[16px] text-ink-soft">
+          <p className="m-0 bg-mist p-6 text-[16px] text-ink-soft rounded-card">
             No athletes yet. Share a program&rsquo;s invite link, and athletes who join show up here with their training each week.
           </p>
         )}

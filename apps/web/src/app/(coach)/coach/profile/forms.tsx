@@ -37,7 +37,7 @@ export function ProfileForm({ values }: { values: ProfileValues }) {
       <Input label="Headline" name="headline" maxLength={120} defaultValue={v.headline} placeholder="For example, boxing coach for beginners, 10 years" />
       <label className="flex flex-col gap-2 text-[15px] font-medium">
         How you coach
-        <textarea name="philosophy" rows={4} maxLength={2000} defaultValue={v.philosophy} className="resize-y border border-line-strong p-3 text-[15px] font-normal" />
+        <textarea name="philosophy" rows={4} maxLength={2000} defaultValue={v.philosophy} className="resize-y border border-line-strong p-3 text-[15px] font-normal rounded-xl" />
       </label>
       <Input label="Specialties (comma-separated)" name="specialties" defaultValue={v.specialties.join(', ')} placeholder="Boxing, Beginners, Footwork" />
       <Input label="Languages (comma-separated)" name="languages" defaultValue={v.languages.join(', ')} placeholder="English, Hindi" />
@@ -80,7 +80,7 @@ export function PackageForm({ pkg }: { pkg?: { id: string; title: string; kind: 
       <Input label="Package" name="title" maxLength={80} defaultValue={k.title} placeholder="Monthly coaching" />
       <label className="flex flex-col gap-2 text-[15px] font-medium">
         Type
-        <select name="kind" defaultValue={k.kind} className="min-h-12 border border-line-strong px-3 text-[15px] font-normal">
+        <select name="kind" defaultValue={k.kind} className="min-h-12 border border-line-strong px-3 text-[15px] font-normal rounded-xl">
           <option value="monthly">Monthly</option>
           <option value="single">One session</option>
         </select>
@@ -116,7 +116,7 @@ export function SlotsEditor({ initial }: { initial: Slot[] }) {
         <div key={i} className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-[14px] font-medium">
             Day
-            <select value={s.dow} onChange={(e) => change(i, { dow: Number(e.target.value) })} className="min-h-11 border border-line-strong px-2 text-[15px] font-normal">
+            <select value={s.dow} onChange={(e) => change(i, { dow: Number(e.target.value) })} className="min-h-11 border border-line-strong px-2 text-[15px] font-normal rounded-xl">
               {DAYS.map((d, n) => (
                 <option key={d} value={n + 1}>
                   {d}
@@ -126,11 +126,11 @@ export function SlotsEditor({ initial }: { initial: Slot[] }) {
           </label>
           <label className="flex flex-col gap-1 text-[14px] font-medium">
             Start
-            <input type="time" value={s.start} onChange={(e) => change(i, { start: e.target.value })} className="min-h-11 border border-line-strong px-2 text-[15px] font-normal" />
+            <input type="time" value={s.start} onChange={(e) => change(i, { start: e.target.value })} className="min-h-11 border border-line-strong px-2 text-[15px] font-normal rounded-xl" />
           </label>
           <label className="flex flex-col gap-1 text-[14px] font-medium">
             Minutes
-            <select value={s.minutes} onChange={(e) => change(i, { minutes: Number(e.target.value) })} className="min-h-11 border border-line-strong px-2 text-[15px] font-normal">
+            <select value={s.minutes} onChange={(e) => change(i, { minutes: Number(e.target.value) })} className="min-h-11 border border-line-strong px-2 text-[15px] font-normal rounded-xl">
               {[30, 45, 60, 90].map((m) => (
                 <option key={m} value={m}>
                   {m}

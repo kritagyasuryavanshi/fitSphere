@@ -96,7 +96,7 @@ async function Coach({ params }: PageProps<'/coaches/[id]'>) {
 
       {/* P-Coach hero. No photo field exists yet, so the coach's initials stand in; a stock photo would suggest a real face. */}
       <div className="mt-4 flex flex-col gap-8 md:flex-row md:items-end md:gap-12">
-        <div aria-hidden="true" className="flex aspect-square w-40 flex-none items-center justify-center bg-ink font-display text-[72px] uppercase leading-none text-volt md:w-[280px] md:text-[128px]">
+        <div aria-hidden="true" className="flex aspect-square w-40 flex-none animate-enter items-center justify-center rounded-panel bg-ink font-display text-[72px] uppercase leading-none text-volt md:w-[280px] md:text-[128px]">
           {initials}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-4">
@@ -256,7 +256,7 @@ async function Coach({ params }: PageProps<'/coaches/[id]'>) {
           </h2>
           <div className="mt-5 grid gap-2 md:grid-cols-[repeat(auto-fit,minmax(280px,1fr))]">
             {lessons.data!.map((l) => (
-              <Link key={l.slug} href={`/learn/${l.disciplines.category_id}/${l.slug}`} className="flex flex-col gap-1.5 border border-line-strong p-6 hover:border-ink">
+              <Link key={l.slug} href={`/learn/${l.disciplines.category_id}/${l.slug}`} className="flex flex-col gap-1.5 border border-line-strong p-6 hover:border-ink rounded-card">
                 <span className="text-[13px] font-medium uppercase tracking-wide text-muted">Lesson</span>
                 <span className="text-[18px] font-semibold">{l.title}</span>
                 <span className="text-[14px] text-muted">Coach-verified lesson on FitSphere</span>
@@ -273,7 +273,7 @@ async function Coach({ params }: PageProps<'/coaches/[id]'>) {
               </div>
             ))}
             {stories.data?.map((st) => (
-              <div key={st.id} className="flex flex-col gap-2.5 bg-mist p-6">
+              <div key={st.id} className="flex flex-col gap-2.5 bg-mist p-6 rounded-card">
                 <span className="text-[16px] font-semibold">Client story: {st.author}</span>
                 <p className="m-0 text-[15px] leading-[1.55] text-ink-soft">{st.body}</p>
                 {st.photo_count ? (
@@ -348,7 +348,7 @@ async function Coach({ params }: PageProps<'/coaches/[id]'>) {
 
 export default function CoachPage(props: PageProps<'/coaches/[id]'>) {
   return (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-col px-4 pb-24 pt-6 md:px-10">
+    <main className="mx-auto flex w-full max-w-[1440px] flex-col px-4 pb-24 pt-6 md:px-10 xl:px-20">
       <Suspense fallback={null}>
         <Coach {...props} />
       </Suspense>

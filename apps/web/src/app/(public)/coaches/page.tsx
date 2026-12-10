@@ -38,7 +38,7 @@ function Select({ name, label, value, options, empty = 'Any' }: { name: string; 
   return (
     <label className="flex flex-col gap-1.5 text-[15px] font-medium">
       {label}
-      <select name={name} defaultValue={match?.[0] ?? value ?? ''} className="min-h-11 border border-line-strong bg-paper px-3 text-[15px] font-normal">
+      <select name={name} defaultValue={match?.[0] ?? value ?? ''} className="min-h-11 border border-line-strong bg-paper px-3 text-[15px] font-normal rounded-xl">
         <option value="">{empty}</option>
         {list.map(([v, l]) => (
           <option key={v} value={v}>
@@ -111,11 +111,11 @@ async function Directory({ searchParams }: PageProps<'/coaches'>) {
                 <div className="flex gap-2">
                   <label className="flex flex-1 flex-col gap-1 text-[13px] text-muted">
                     Min ₹
-                    <input name="min" inputMode="decimal" defaultValue={f.min ?? ''} className="min-h-11 w-full border border-line-strong px-3 text-[15px] text-ink" />
+                    <input name="min" inputMode="decimal" defaultValue={f.min ?? ''} className="min-h-11 w-full border border-line-strong px-3 text-[15px] text-ink rounded-xl" />
                   </label>
                   <label className="flex flex-1 flex-col gap-1 text-[13px] text-muted">
                     Max ₹
-                    <input name="max" inputMode="decimal" defaultValue={f.max ?? ''} className="min-h-11 w-full border border-line-strong px-3 text-[15px] text-ink" />
+                    <input name="max" inputMode="decimal" defaultValue={f.max ?? ''} className="min-h-11 w-full border border-line-strong px-3 text-[15px] text-ink rounded-xl" />
                   </label>
                 </div>
                 {(f.min && minPaise === null) || (f.max && maxPaise === null) ? <p className="m-0 text-[13px] text-danger">Enter prices as rupees, like 4500.</p> : null}
@@ -180,7 +180,7 @@ async function Directory({ searchParams }: PageProps<'/coaches'>) {
 
 export default function CoachesPage(props: PageProps<'/coaches'>) {
   return (
-    <main className="mx-auto w-full max-w-[1440px] px-4 pb-20 pt-8 md:px-10">
+    <main className="mx-auto w-full max-w-[1440px] px-4 pb-20 pt-8 md:px-10 xl:px-20">
       <h1 className="m-0 font-display text-[clamp(56px,9vw,120px)] font-normal uppercase leading-[0.85]">Find a coach</h1>
       <p className="m-0 mt-4 max-w-[640px] text-[18px] text-ink-soft">Compare coaches by sport, goal, price and credentials.</p>
       <Suspense fallback={null}>

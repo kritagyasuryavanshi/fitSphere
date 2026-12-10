@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PhoneShot } from '@/components/phone-shot';
-import { h2, lead } from '@/components/type';
+import { eyebrow, h2, lead } from '@/components/type';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getViewer } from '@/lib/viewer';
 import { ApplyForm } from './apply-form';
@@ -78,26 +78,28 @@ async function Apply() {
 export default function ForCoachesPage() {
   return (
     <>
-      <section className="relative flex min-h-[420px] items-end overflow-hidden bg-ink md:min-h-[560px]">
-        <Image src="/images/coach-ring.jpg" alt="Coach leaning on the ring ropes" fill priority sizes="100vw" className="object-cover" />
-        <div aria-hidden="true" className="absolute inset-0 bg-black/45" />
-        <div className="relative mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-4 pb-12 text-paper md:px-10">
-          <h1 className="m-0 max-w-[14ch] font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[80px]">Your program. One link. Every session logged.</h1>
-          <p className="m-0 text-[18px]">Build the plan, send one link on WhatsApp, and see who trained.</p>
-          <a href="#apply" className={`${buttonClass({ variant: 'volt' })} self-start`}>
+      <section className="relative isolate flex min-h-[calc(100svh-64px)] items-end overflow-hidden bg-ink md:min-h-[680px]">
+        <Image src="/images/coach-ring.jpg" alt="Coach leaning on the ring ropes" fill priority sizes="100vw" className="-z-10 object-cover" />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(120%_80%_at_0%_100%,rgb(0_0_0/0.9),rgb(0_0_0/0.45)_60%,rgb(0_0_0/0.1))]" />
+        <div className="relative mx-auto flex w-full max-w-[1440px] flex-col gap-5 px-4 pb-12 text-paper md:px-10 xl:px-20 md:pb-16">
+          <p className={`${eyebrow} animate-enter text-mist`}>For coaches</p>
+          <h1 className="m-0 max-w-[14ch] animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] [--d:100ms] md:text-[104px]">Your program. One link. Every session logged.</h1>
+          <p className="m-0 animate-enter text-[18px] text-mist [--d:200ms]">Build the plan, send one link on WhatsApp, and see who trained.</p>
+          <a href="#apply" className={`${buttonClass({ variant: 'volt' })} animate-enter self-start [--d:300ms]`}>
             Apply to coach
           </a>
         </div>
       </section>
       <main>
-        <section aria-label="Coach tools" className="mx-auto flex w-full max-w-[1440px] flex-col gap-16 px-4 py-16 md:gap-24 md:px-10 md:py-24">
+        <section aria-label="Coach tools" className="mx-auto flex w-full max-w-[1440px] flex-col gap-16 px-4 py-16 md:gap-24 md:px-10 xl:px-20 md:py-24">
           {tools.map((t, i) => (
             <div key={t.title} className="grid items-center gap-8 md:grid-cols-2 md:gap-16">
               <div className={`flex flex-col gap-4 ${i % 2 ? 'md:order-2' : ''}`}>
+                <p className={eyebrow}>Step {i + 1} of {tools.length}</p>
                 <h2 className={h2}>{t.title}</h2>
                 <p className={`${lead} text-ink-soft`}>{t.text}</p>
               </div>
-              <div className="flex justify-center bg-mist px-6 pt-10 md:pt-14">
+              <div className="flex justify-center overflow-hidden rounded-panel bg-mist px-6 pt-10 md:pt-14">
                 <PhoneShot src={t.src} alt={t.alt} className="-mb-1 w-[240px] rounded-b-none border-b-0 md:w-[300px]" />
               </div>
             </div>
@@ -105,8 +107,8 @@ export default function ForCoachesPage() {
           <p className="m-0 text-[14px] text-muted">Example screens with sample data.</p>
         </section>
 
-        <section aria-labelledby="rules" className="bg-ink text-paper">
-          <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-10 px-4 py-16 md:px-10">
+        <section aria-labelledby="rules" className="mx-auto w-full max-w-[1440px] px-4 md:px-10 xl:px-20">
+          <div className="flex flex-col gap-10 rounded-panel bg-ink px-6 py-12 text-paper md:px-14 md:py-16">
             <h2 id="rules" className={h2}>
               How lessons go live
             </h2>
@@ -123,15 +125,15 @@ export default function ForCoachesPage() {
           </div>
         </section>
 
-        <section id="apply" aria-labelledby="applyh" className="bg-volt">
-          <div className="mx-auto grid w-full max-w-[1440px] gap-8 px-4 py-16 md:grid-cols-[1fr_2fr] md:px-10">
+        <section id="apply" aria-labelledby="applyh" className="mx-auto w-full max-w-[1440px] scroll-mt-24 px-4 py-16 md:px-10 xl:px-20 md:py-24">
+          <div className="grid gap-8 rounded-panel bg-volt px-6 py-12 md:grid-cols-[1fr_2fr] md:px-14 md:py-16">
             <div className="flex flex-col gap-3">
               <h2 id="applyh" className={h2}>
                 Apply
               </h2>
               <p className="m-0 text-[16px] text-ink">We are starting with a few founding coaches in boxing, S&amp;C and the gym. Tell us how you coach today.</p>
             </div>
-            <div className="bg-paper p-6 md:p-8">
+            <div className="rounded-card bg-paper p-6 md:p-8">
               <Suspense fallback={null}>
                 <Apply />
               </Suspense>

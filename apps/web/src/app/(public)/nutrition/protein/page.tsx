@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Protein calculator · FitSphere', de
 
 export default function ProteinPage() {
   return (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-20 pt-10 md:px-10">
+    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-20 pt-10 md:px-10 xl:px-20">
       <div className="flex max-w-[760px] flex-col items-start gap-3">
         <Link href="/nutrition" className="text-[14px] text-muted">
           Nutrition

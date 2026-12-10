@@ -43,7 +43,7 @@ const topics: [string, string, [string, string][]][] = [
 
 export default function HelpPage() {
   return (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-20 pt-10 md:px-10">
+    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-20 pt-10 md:px-10 xl:px-20">
       <h1 className="m-0 font-display text-[56px] font-normal uppercase leading-[0.95] md:text-[72px]">Help</h1>
       <div className="grid gap-10 md:grid-cols-[240px_1fr]">
         <nav aria-label="Help topics" className="flex flex-col gap-2 md:sticky md:top-24 md:self-start">

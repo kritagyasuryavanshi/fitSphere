@@ -33,7 +33,7 @@ async function Feedback() {
     return (
       <>
       {emailSwitch}
-      <div className="flex flex-col items-start gap-3 bg-mist p-8">
+      <div className="flex flex-col items-start gap-3 bg-mist p-8 rounded-card">
         <p className="m-0 text-[18px] font-medium">No feedback yet</p>
         <p className="m-0 text-[16px] text-muted">When your coach sends feedback on your training, it shows here and on Today.</p>
       </div>
@@ -47,7 +47,7 @@ async function Feedback() {
       {data.map((f) => {
         const coach = f.coach_name || 'Your coach';
         return (
-          <li key={f.id} className="flex flex-col gap-3 border border-line p-5">
+          <li key={f.id} className="flex flex-col gap-3 border border-line p-5 rounded-card">
             <p className="m-0 text-[14px] text-muted">
               <span className="font-medium text-ink">{coach}</span>
               {f.program_title ? ` · ${f.program_title}` : ''} · {stamp.format(new Date(f.created_at))}
@@ -80,7 +80,7 @@ export default function FeedbackPage() {
       <Link href="/account" className="self-start text-[14px] font-medium underline underline-offset-4">
         Account
       </Link>
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95]">Coach feedback</h1>
+      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.92] md:text-[64px]">Coach feedback</h1>
       <Suspense fallback={null}>
         <Feedback />
       </Suspense>

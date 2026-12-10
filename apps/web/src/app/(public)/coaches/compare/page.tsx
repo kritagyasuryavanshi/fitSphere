@@ -115,7 +115,7 @@ export default function ComparePage(props: PageProps<'/coaches/compare'>) {
       <Link href="/coaches" className="text-[15px] font-medium underline underline-offset-4">
         Back to coaches
       </Link>
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95]">Compare</h1>
+      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.92] md:text-[64px]">Compare</h1>
       <Suspense fallback={null}>
         <Compare {...props} />
       </Suspense>

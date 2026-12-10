@@ -32,7 +32,7 @@ async function Hire({ params }: PageProps<'/hire/[coach]'>) {
       <Link href={`/coaches/${coach}`} className="text-[15px] font-medium underline underline-offset-4">
         {name.data}&apos;s profile
       </Link>
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95]">Hire {name.data}</h1>
+      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.92] md:text-[64px]">Hire {name.data}</h1>
       <ol className="m-0 flex flex-col gap-1 pl-5 text-[15px] text-ink-soft">
         <li>You send a request.</li>
         <li>{name.data} accepts or declines.</li>

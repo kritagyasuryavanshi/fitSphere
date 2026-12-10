@@ -22,7 +22,7 @@ async function Confirm({ params, searchParams }: PageProps<'/account/programs/[i
   if (!program) notFound();
   const coach = program.coach_name || 'Your coach';
   return (
-    <section role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-text" className="flex flex-col gap-5 border border-line-strong p-6">
+    <section role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-text" className="flex flex-col gap-5 border border-line-strong p-6 rounded-card">
       <h1 id="dlg-title" className="m-0 font-display text-[40px] font-normal uppercase leading-[0.95]">
         Leave {program.title}?
       </h1>

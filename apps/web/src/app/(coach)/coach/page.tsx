@@ -36,20 +36,20 @@ async function CoachHome() {
   ];
   const done = steps.filter((s) => s[3]).length;
   return (
-    <main className="mx-auto flex max-w-[1440px] flex-col gap-8 px-4 py-10 md:px-10">
+    <main className="mx-auto flex max-w-[1440px] flex-col gap-8 px-4 py-10 md:px-10 xl:px-20">
       <div className="flex flex-col gap-2">
         <p className="m-0 text-[15px] font-medium text-muted">Welcome, {viewer.name}. Your coach tools are on.</p>
-        <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">Set up your coaching</h1>
+        <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Set up your coaching</h1>
       </div>
       <div className="grid gap-6 md:grid-cols-[2fr_1fr]">
-        <section aria-labelledby="steps" className="flex flex-col gap-4 border border-line-strong p-5">
+        <section aria-labelledby="steps" className="flex flex-col gap-4 border border-line-strong p-5 rounded-card">
           <div className="flex items-baseline justify-between gap-4">
             <h2 id="steps" className="m-0 text-[20px] font-medium">
               Four steps to your first athlete
             </h2>
             <span className="text-[14px] text-muted">{done} of 4 done</span>
           </div>
-          <div role="progressbar" aria-label="Setup progress" aria-valuenow={done} aria-valuemin={0} aria-valuemax={4} className="h-1.5 bg-mist">
+          <div role="progressbar" aria-label="Setup progress" aria-valuenow={done} aria-valuemin={0} aria-valuemax={4} className="h-1.5 bg-mist rounded-full overflow-hidden">
             <div className="h-full bg-ink" style={{ width: `${Math.max(done, 0.15) * 25}%` }} />
           </div>
           <ol className="m-0 flex list-none flex-col p-0">
@@ -93,7 +93,7 @@ async function CoachHome() {
       </div>
       <div className="grid gap-4 md:grid-cols-3">
         {empties.map(([title, text, cta, href]) => (
-          <section key={title} className="flex flex-col items-start gap-2 border border-dashed border-line-strong p-5">
+          <section key={title} className="flex flex-col items-start gap-2 border border-dashed border-line-strong p-5 rounded-card">
             <h3 className="m-0 text-[17px] font-medium">{title}</h3>
             <p className="m-0 text-[14px] text-ink-soft">{text}</p>
             <Link href={href} className={linkClass}>

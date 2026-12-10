@@ -166,7 +166,7 @@ function LogForm({ drill, existing, autoRounds, coach, last, review, onSaved, se
       </fieldset>
       <label className="flex flex-[2_1_320px] flex-col gap-2.5 text-[14px] font-medium">
         {coach ? 'Note for your coach' : 'Note for yourself'}
-        <textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className="resize-y border border-line-strong p-3 text-[15px] font-normal" />
+        <textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className="resize-y border border-line-strong p-3 text-[15px] font-normal rounded-xl" />
       </label>
       <div className="flex flex-[1_1_200px] flex-col gap-2 self-end">
         {error ? (
@@ -268,7 +268,7 @@ export function Player({ session, date, isToday, title, line, coach, drills, log
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="border-b border-[#2b2b2d]">
-        <div className="mx-auto flex min-h-16 max-w-[1440px] items-center justify-between gap-3 px-3 md:gap-5 md:px-10">
+        <div className="mx-auto flex min-h-16 max-w-[1440px] items-center justify-between gap-3 px-3 md:gap-5 md:px-10 xl:px-20">
           <Link href="/today" className="flex min-h-11 items-center gap-2 text-[15px] font-medium text-paper hover:text-line-strong" aria-label="End session">
             <Icon name="close" size={18} />
             <span className="hidden md:inline" aria-hidden="true">
@@ -284,7 +284,7 @@ export function Player({ session, date, isToday, title, line, coach, drills, log
             {hydrated ? <span className="hidden md:inline"> · {clock(elapsed)} elapsed</span> : null}
           </span>
         </div>
-        <div role="progressbar" aria-label="Drills logged" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="h-1 bg-[#2b2b2d]">
+        <div role="progressbar" aria-label="Drills logged" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="h-1 bg-[#2b2b2d] rounded-full overflow-hidden">
           <div className="h-full bg-volt" style={{ width: `${progress}%` }} />
         </div>
       </header>
@@ -293,7 +293,7 @@ export function Player({ session, date, isToday, title, line, coach, drills, log
         {announce}
       </p>
 
-      <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-16 pt-5 md:px-10 md:pt-8">
+      <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-16 pt-5 md:px-10 xl:px-20 md:pt-8">
         {drill && !plan ? (
           <>
           <div className="flex flex-wrap items-start gap-6 md:gap-8">
@@ -393,7 +393,7 @@ export function Player({ session, date, isToday, title, line, coach, drills, log
           </>
         ) : (
           <section aria-labelledby="end-title" className="flex flex-col items-start gap-5 bg-[#1b1b1b] p-6 md:p-10">
-            <h1 id="end-title" className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">
+            <h1 id="end-title" className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">
               {completed ? 'Session done' : 'Finish the session'}
             </h1>
             <p className="m-0 text-[16px] text-line">

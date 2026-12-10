@@ -20,7 +20,7 @@ async function Earnings() {
     <>
       <dl className="m-0 grid gap-4 md:grid-cols-3">
         {rows.map(([label, paise, hint]) => (
-          <div key={label} className="flex flex-col gap-1 border border-line-strong p-5">
+          <div key={label} className="flex flex-col gap-1 border border-line-strong p-5 rounded-card">
             <dt className="text-[14px] font-medium text-muted">{label}</dt>
             <dd className="m-0 text-[28px] font-semibold tabular-nums">{formatInr(paise)}</dd>
             <dd className="m-0 text-[14px] text-ink-soft">{hint}</dd>
@@ -37,7 +37,7 @@ async function Earnings() {
 export default function EarningsPage() {
   return (
     <main className="mx-auto flex max-w-[1080px] flex-col gap-6 px-4 py-10 md:px-10">
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">Earnings</h1>
+      <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Earnings</h1>
       <Suspense fallback={null}>
         <Earnings />
       </Suspense>

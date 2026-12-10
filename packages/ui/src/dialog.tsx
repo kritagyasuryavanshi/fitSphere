@@ -49,7 +49,7 @@ export function Dialog({ open, onClose, title, description, actions, alert = fal
       onClose={() => {
         if (open) onClose();
       }}
-      className="m-auto box-border w-[calc(100%-32px)] max-w-[520px] bg-paper text-ink outline-none backdrop:bg-ink/60"
+      className="m-auto box-border w-[calc(100%-32px)] max-w-[520px] rounded-panel bg-paper text-ink outline-none backdrop:bg-ink/60"
     >
       <div className="flex flex-col gap-4 p-8">
         {alert ? (

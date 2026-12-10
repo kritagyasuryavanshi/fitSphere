@@ -166,7 +166,7 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
               setDirty(true);
               if (week > n) setWeek(n);
             }}
-            className="min-h-12 max-w-[200px] border border-line-strong bg-paper px-3 text-[16px] font-normal"
+            className="min-h-12 max-w-[200px] border border-line-strong bg-paper px-3 text-[16px] font-normal rounded-xl"
           >
             {Array.from({ length: 26 }, (_, i) => i + 1)
               .filter((n) => n >= maxWeekUsed(sessions))
@@ -193,7 +193,7 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
           ))}
         </nav>
 
-        {!inWeek.length ? <p className="m-0 bg-mist p-6 text-[16px] text-muted">No sessions in week {week} yet.</p> : null}
+        {!inWeek.length ? <p className="m-0 bg-mist p-6 text-[16px] text-muted rounded-card">No sessions in week {week} yet.</p> : null}
         {inWeek.map((s, n) => (
           <section key={s.key} aria-label={`Session ${n + 1}`} className={`flex flex-col gap-4 border p-4 ${target === s.key ? 'border-ink' : 'border-line'}`}>
             <div className="grid gap-3 sm:grid-cols-[160px_minmax(0,1fr)]">
@@ -203,7 +203,7 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
                   aria-label={`Day for session ${n + 1}`}
                   value={s.day}
                   onChange={(e) => updateSession(s.key, (x) => ({ ...x, day: Number(e.target.value) }))}
-                  className="min-h-12 border border-line-strong bg-paper px-3 text-[16px] font-normal"
+                  className="min-h-12 border border-line-strong bg-paper px-3 text-[16px] font-normal rounded-xl"
                 >
                   {[1, 2, 3, 4, 5, 6, 7].map((d) => (
                     <option key={d} value={d}>
@@ -293,7 +293,7 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
 
       <aside className="flex flex-col gap-6 self-start md:sticky md:top-24">
         {chosen && selected ? (
-          <section aria-labelledby="selected" className="flex flex-col gap-4 border border-line-strong p-5">
+          <section aria-labelledby="selected" className="flex flex-col gap-4 border border-line-strong p-5 rounded-card">
             <h2 id="selected" className="m-0 text-[20px] font-medium">
               {chosen.title}
             </h2>
@@ -305,7 +305,7 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
                   const type = e.target.value as PrescriptionType;
                   updateItem(selected.session, selected.item, (i) => ({ ...i, type, ...startingNumbers(type) }));
                 }}
-                className="min-h-12 border border-line-strong bg-paper px-3 text-[16px] font-normal"
+                className="min-h-12 border border-line-strong bg-paper px-3 text-[16px] font-normal rounded-xl"
               >
                 {(Object.keys(typeLabels) as PrescriptionType[]).map((t) => (
                   <option key={t} value={t}>
@@ -349,7 +349,7 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
           </section>
         ) : null}
 
-        <section aria-labelledby="library" className="flex flex-col gap-3 border border-line p-5">
+        <section aria-labelledby="library" className="flex flex-col gap-3 border border-line p-5 rounded-card">
           <h2 id="library" className="m-0 text-[20px] font-medium">
             Drill library
           </h2>

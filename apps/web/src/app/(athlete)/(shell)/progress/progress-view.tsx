@@ -110,7 +110,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.95] md:text-[64px]">Progress</h1>
+        <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Progress</h1>
         <nav aria-label="Training" className="flex gap-1 rounded-[30px] bg-mist p-1">
           {(
             [
@@ -131,7 +131,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
       </div>
 
       {!mine.length && !history.data!.length ? (
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-mist p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 bg-mist p-6 rounded-card">
           <p className="m-0 max-w-[620px] text-[16px] text-ink-soft">
             {gym ? 'No gym program yet.' : 'No boxing or S&C program yet.'} Start a free plan or join your coach&rsquo;s program, and your progress shows here as you log.
           </p>
@@ -167,7 +167,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
                         {m.sets} {m.sets === 1 ? 'set' : 'sets'}
                       </span>
                     </div>
-                    <div aria-hidden="true" className="h-2 bg-mist">
+                    <div aria-hidden="true" className="h-2 bg-mist rounded-full overflow-hidden">
                       <div className="h-full bg-ink" style={{ width: `${(m.sets / mostSets) * 100}%` }} />
                     </div>
                   </li>
@@ -205,7 +205,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
         )}
 
         {gym ? (
-          <section aria-labelledby="bw" className="flex min-w-0 flex-[1_1_300px] flex-col gap-3 border border-line p-5">
+          <section aria-labelledby="bw" className="flex min-w-0 flex-[1_1_300px] flex-col gap-3 border border-line p-5 rounded-card">
             <h2 id="bw" className="m-0 text-[20px] font-semibold">
               Body weight
             </h2>
@@ -277,7 +277,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
             </table>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-4 border border-dashed border-line-strong p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border border-dashed border-line-strong p-6 rounded-card">
             <p className="m-0 text-[16px] text-ink-soft">Log sets in a workout to see your records here.</p>
             <Link href="/today" className={buttonClass({ variant: 'light', size: 'small' })}>
               Go to Today

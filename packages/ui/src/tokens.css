@@ -47,6 +47,11 @@
     overflow-x: clip;
   }
 
+  /* Anchors and keyboard focus stop clear of the sticky header. */
+  html {
+    scroll-padding-top: 80px;
+  }
+
   body {
     background: var(--color-paper);
     color: var(--color-ink);
@@ -72,6 +77,62 @@
   :focus-visible {
     outline: 2px solid var(--color-ink);
     outline-offset: 2px;
+  }
+
+  /* On a dark ground the ink ring would vanish: volt shows there. */
+  .bg-ink :focus-visible,
+  .bg-ink-soft :focus-visible {
+    outline-color: var(--color-volt) !important;
+  }
+}
+
+/* The one container: 1280px of content, margins of 16px on a phone, 40px on a tablet, 80px at 1440. */
+@utility wrap {
+  margin-inline: auto;
+  width: min(100% - 32px, 1280px);
+  @media (width >= 48rem) {
+    width: min(100% - 80px, 1280px);
+  }
+  @media (width >= 80rem) {
+    width: min(100% - 160px, 1280px);
+  }
+}
+
+/* A linked card lifts 2px; only where a real pointer hovers. */
+@utility lift {
+  transition:
+    transform 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    background-color 220ms ease;
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lift);
+    }
+  }
+}
+
+/* A photo zooms a little inside its frame when its card is hovered. */
+@utility zoom {
+  overflow: hidden;
+  & img {
+    transition: transform 500ms var(--ease-out);
+  }
+  @media (hover: hover) {
+    &:hover img,
+    :where(.group):hover & img {
+      transform: scale(1.03);
+    }
+  }
+}
+
+/* A link whose underline draws in from the left on hover. */
+@utility draw {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat;
+  transition: background-size 250ms var(--ease-out);
+  &:hover,
+  &[data-current] {
+    background-size: 100% 1.5px;
   }
 }
 

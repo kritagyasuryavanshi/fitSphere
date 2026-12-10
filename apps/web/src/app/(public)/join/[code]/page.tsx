@@ -87,11 +87,11 @@ async function Invite({ params }: PageProps<'/join/[code]'>) {
           </Link>
         </div>
       ) : state === 'own' ? (
-        <p className="m-0 bg-mist p-5 text-[16px] font-medium">This is your own program. Share this link with your athletes.</p>
+        <p className="m-0 bg-mist p-5 text-[16px] font-medium rounded-card">This is your own program. Share this link with your athletes.</p>
       ) : state === 'removed' ? (
-        <p className="m-0 bg-mist p-5 text-[16px] font-medium">{coach} removed you from this program, so this link does not work for you.</p>
+        <p className="m-0 bg-mist p-5 text-[16px] font-medium rounded-card">{coach} removed you from this program, so this link does not work for you.</p>
       ) : state === 'no_athlete_role' ? (
-        <p className="m-0 bg-mist p-5 text-[16px] font-medium">Programs are for athlete accounts. This account cannot train in one.</p>
+        <p className="m-0 bg-mist p-5 text-[16px] font-medium rounded-card">Programs are for athlete accounts. This account cannot train in one.</p>
       ) : state === 'join' ? (
         <JoinForm code={code} />
       ) : (
