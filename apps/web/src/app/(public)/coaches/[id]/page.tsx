@@ -1,9 +1,10 @@
-import { Tag } from '@fitsphere/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
-import { Suspense } from 'react';
+import { Suspense, type CSSProperties } from 'react';
+import { MomentLoader } from '@/components/moment-loader';
+import { eyebrow } from '@/components/type';
 import { formatInr } from '@fitsphere/core';
 import { isUuid } from '@/lib/programs';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -35,6 +36,10 @@ const paidFor = (kind: string, n: number) => (kind === 'single' ? 'a session' : 
 // slots, and checked credentials. Stats come from a definer function over FitSphere records (M4-05). Programs are
 // private (invite only); the portfolio lists only those the coach chose to show (M4-05b).
 // Reviews are verified (M4-14): only clients with a finished paid period, shown with first name and last initial.
+
+// The kit tokens the word-highlight moment's CSS reads, mapped to FitSphere's (no strong word, so the accent stays ink).
+const statementVars = { '--ink': 'var(--color-ink)', '--bg': 'var(--color-paper)', '--accent': 'var(--color-ink)' } as CSSProperties;
+
 async function Coach({ params }: PageProps<'/coaches/[id]'>) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
@@ -90,57 +95,57 @@ async function Coach({ params }: PageProps<'/coaches/[id]'>) {
 
   return (
     <>
-      <Link href="/coaches" className="inline-flex min-h-11 items-center gap-1.5 self-start text-[15px] font-medium">
-        <span aria-hidden="true">←</span> All coaches
-      </Link>
-
-      {/* P-Coach hero. No photo field exists yet, so the coach's initials stand in; a stock photo would suggest a real face. */}
-      <div className="mt-4 flex flex-col gap-8 md:flex-row md:items-end md:gap-12">
-        <div aria-hidden="true" className="flex aspect-square w-40 flex-none animate-enter items-center justify-center rounded-panel bg-ink font-display text-[72px] uppercase leading-none text-volt md:w-[280px] md:text-[128px]">
-          {initials}
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <span className={`inline-flex items-center gap-1 text-[12px] font-semibold ${checked ? 'text-success' : 'text-muted'}`}>
-            {checked ? '✓ Credentials checked' : 'Credentials self-reported'}
-          </span>
-          <h1 className="m-0 break-words font-display text-[56px] font-normal uppercase leading-[0.9] md:text-[clamp(64px,8vw,120px)]">{name.data}</h1>
-          <p className="m-0 text-[18px] font-medium">{[p.headline, tagline].filter(Boolean).join(' · ')}</p>
-          {rating.data?.rating ? (
-            <span className="text-[14px] font-semibold">
-              ★ {Number(rating.data.rating).toFixed(1)} <span className="font-normal text-muted">({rating.data.review_count} verified {rating.data.review_count === 1 ? 'review' : 'reviews'})</span>
-            </span>
-          ) : (
-            <span className="text-[14px] text-muted">No reviews yet</span>
-          )}
-          <div className="flex flex-wrap gap-2">
-            {[...p.specialties, ...(p.languages.length ? [p.languages.join(', ')] : [])].map((s) => (
-              <Tag key={s} variant="outline">
-                {s}
-              </Tag>
-            ))}
-          </div>
-          {viewer?.userId === id ? null : (
-            <div className="flex flex-wrap items-center gap-2">
-              {(open.data ?? []).length ? (
-                <Link href="/coaching" className={buttonClass()}>
-                  View your coaching
-                </Link>
-              ) : !market.data ? (
-                <span className="inline-flex min-h-12 items-center rounded-pill bg-mist px-7 text-[16px] font-medium text-ink-soft">Hiring opens soon</span>
-              ) : room.data ? (
-                <Link href={viewer ? `/hire/${id}` : '/sign-in'} className={buttonClass()}>
-                  Hire {name.data}
-                </Link>
+      <section data-enter className="hero bg-ink pt-[65px] text-paper">
+        <div className="wrap flex min-h-[calc(100svh-65px)] flex-col justify-center py-12 md:py-14">
+          <div className="hero-text grid grid-cols-1 items-start gap-x-6 gap-y-10 md:grid-cols-12">
+            {/* P-Coach hero. No photo field exists yet, so the coach's initials stand in; a stock photo would suggest a real face. */}
+            <div className="flex min-w-0 flex-col gap-5 md:col-span-7">
+              <p className={`${eyebrow} animate-enter ${checked ? 'text-volt' : 'text-mist'}`}>
+                {[checked ? 'Credentials checked' : 'Credentials self-reported', p.years ? `${p.years} years coaching` : ''].filter(Boolean).join(' · ')}
+              </p>
+              <h1 className="m-0 animate-enter break-words font-display text-[56px] font-normal uppercase leading-[0.9] [--d:80ms] md:text-[clamp(64px,7vw,112px)]">{name.data}</h1>
+              <p className="m-0 animate-enter text-[18px] font-medium text-mist [--d:160ms]">{[p.headline, tagline].filter(Boolean).join(' · ')}</p>
+              {rating.data?.rating ? (
+                <span className="text-[15px] font-semibold">
+                  ★ {Number(rating.data.rating).toFixed(1)} <span className="font-normal text-mist">({rating.data.review_count} verified {rating.data.review_count === 1 ? 'review' : 'reviews'})</span>
+                </span>
               ) : (
-                <span className="inline-flex min-h-12 items-center rounded-pill bg-mist px-7 text-[16px] font-medium text-ink-soft">Not taking new clients right now</span>
+                <span className="text-[15px] text-mist">No reviews yet</span>
               )}
-              <ShortlistButton coachId={id} on={listed} signedIn={!!viewer} name={name.data} />
+              <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                {[...p.specialties, ...(p.languages.length ? [p.languages.join(', ')] : [])].map((s) => (
+                  <li key={s} className="rounded-pill border border-ink-soft px-3 py-1 text-[13px] font-medium text-mist">
+                    {s}
+                  </li>
+                ))}
+              </ul>
+              {viewer?.userId === id ? null : (
+                <div className="flex animate-enter flex-wrap items-center gap-2 [--d:240ms]">
+                  {(open.data ?? []).length ? (
+                    <Link href="/coaching" className={buttonClass({ variant: 'volt' })}>
+                      View your coaching
+                    </Link>
+                  ) : !market.data ? (
+                    <span className="inline-flex min-h-12 items-center rounded-pill bg-ink-soft px-7 text-[16px] font-medium text-mist">Hiring opens soon</span>
+                  ) : room.data ? (
+                    <Link href={viewer ? `/hire/${id}` : '/sign-in'} className={buttonClass({ variant: 'volt' })}>
+                      Hire {name.data}
+                    </Link>
+                  ) : (
+                    <span className="inline-flex min-h-12 items-center rounded-pill bg-ink-soft px-7 text-[16px] font-medium text-mist">Not taking new clients right now</span>
+                  )}
+                  <ShortlistButton coachId={id} on={listed} signedIn={!!viewer} name={name.data} />
+                </div>
+              )}
             </div>
-          )}
-          {p.years ? <p className="m-0 text-[13px] text-muted">{p.years} years coaching, self-reported.</p> : null}
+            <div aria-hidden="true" className="flex aspect-[2/1] animate-enter items-center justify-center rounded-panel bg-volt font-display text-[96px] uppercase leading-none text-ink [--d:200ms] md:col-span-5 md:aspect-square md:text-[clamp(120px,14vw,220px)]">
+              {initials}
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
 
+      <div className="wrap flex flex-col pb-24 pt-4">
       {statRows.length ? (
         <section aria-labelledby="stats" className="mt-16">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -153,7 +158,7 @@ async function Coach({ params }: PageProps<'/coaches/[id]'>) {
             {statRows.map(([label, value]) => (
               <div key={label} className="flex flex-col py-5 pr-5">
                 <dt className="text-[14px] text-muted">{label}</dt>
-                <dd className={`m-0 mt-1.5 ${/^\d/.test(value) ? 'font-display text-[56px] leading-[0.9] md:text-[64px]' : 'text-[16px] font-medium text-ink-soft'}`}>{value}</dd>
+                <dd className={`m-0 mt-1.5 ${/^\d/.test(value) ? 'font-display text-[44px] leading-[0.9] md:text-[48px]' : 'text-[16px] font-medium text-ink-soft'}`}>{value}</dd>
               </div>
             ))}
           </dl>
@@ -225,7 +230,13 @@ async function Coach({ params }: PageProps<'/coaches/[id]'>) {
             How I coach
           </h2>
           {p.philosophy ? (
-            <blockquote className="m-0 whitespace-pre-line border-t-2 border-ink pt-4 text-[18px] font-medium leading-[1.5] md:text-[20px]">{p.philosophy}</blockquote>
+            <>
+              {/* The dealt moment, word-highlight: the coach's own words turn to ink as they cross the screen. */}
+              <blockquote data-moment="word-highlight" style={statementVars} className="m-0 whitespace-pre-line border-t-2 border-ink pt-4 text-[22px] leading-[1.3] md:text-[28px]">
+                {p.philosophy}
+              </blockquote>
+              <MomentLoader />
+            </>
           ) : (
             <p className="m-0 border-t-2 border-ink pt-4 text-[16px] text-muted">This coach has not written about their approach yet.</p>
           )}
@@ -336,19 +347,23 @@ async function Coach({ params }: PageProps<'/coaches/[id]'>) {
           )}
         </div>
       </section>
+      <Link href="/coaches" className={`${buttonClass({ variant: 'volt' })} mt-12 self-start`}>
+        See all coaches
+      </Link>
 
       {viewer && viewer.userId !== id ? (
         <div className="mt-10">
           <ReportForm kind="coach" target={id} back={`/coaches/${id}`} label="this coach" />
         </div>
       ) : null}
+      </div>
     </>
   );
 }
 
 export default function CoachPage(props: PageProps<'/coaches/[id]'>) {
   return (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-col px-4 pb-24 pt-6 md:px-10 xl:px-20">
+    <main>
       <Suspense fallback={null}>
         <Coach {...props} />
       </Suspense>

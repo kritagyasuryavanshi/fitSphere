@@ -13,7 +13,7 @@ test.describe('Find a coach', () => {
     await liveCoach('Dev', city, 1500000);
 
     await page.goto('/coaches');
-    await expect(page.getByRole('heading', { level: 1, name: 'Find a coach' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Find a boxing, S&C or gym coach.' })).toBeVisible();
     await page.getByLabel('City').selectOption(city);
     const results = page.getByRole('region', { name: 'Coaches' });
     await expect(results.getByText('5 coaches')).toBeVisible();

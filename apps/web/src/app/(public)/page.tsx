@@ -33,7 +33,7 @@ const wrap = 'wrap';
 const more = 'draw self-start pb-0.5 text-[16px] font-semibold hover:text-ink';
 // Every section after the hero is one screen tall on a desktop (taste-skill SR-2); on a phone it grows with what it holds.
 // One screen is the window less the 65px sticky header.
-const screen = 'flex flex-col justify-center py-16 md:py-20 lg:min-h-[calc(100vh-65px)]';
+const screen = 'flex flex-col justify-center py-16 md:py-20 lg:min-h-screen';
 // Splits sit on the 12-column grid, so every right column starts on a shared line.
 const split = 'grid grid-cols-1 items-start gap-x-6 gap-y-10 md:grid-cols-12';
 
@@ -250,9 +250,10 @@ export default function Home({ searchParams }: PageProps<'/'>) {
       <Suspense fallback={null}>
         <DeletedNotice searchParams={searchParams} />
       </Suspense>
-      <section className="bg-ink text-paper">
-        <div className={`${wrap} ${split} min-h-[calc(100svh-65px)] content-center py-12 md:py-14`}>
-          <div className="hero-text flex flex-col gap-6 md:col-span-7">
+      <section data-enter className="hero bg-ink pt-[65px] text-paper">
+        <div className="wrap flex min-h-[calc(100svh-65px)] flex-col justify-center py-12 md:py-14">
+          <div className={`hero-text ${split} items-center`}>
+          <div className="flex flex-col gap-6 md:col-span-7">
             <p className={`${eyebrow} animate-enter text-mist`}>₹0 to start · boxing, S&amp;C, gym</p>
             <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.94] [--d:80ms] md:text-[clamp(64px,6.4vw,104px)]">
               Boxing and gym training with <span className="text-volt">real coaches.</span>
@@ -274,6 +275,7 @@ export default function Home({ searchParams }: PageProps<'/'>) {
           <div className="zoom relative hidden animate-enter overflow-hidden rounded-panel [--d:200ms] md:col-span-5 md:block md:h-[min(720px,calc(100svh-176px))]">
             <Image src="/images/heavybag.jpg" alt="A boxer working the heavy bag in a gym" fill priority sizes="(min-width: 768px) 45vw, 100vw" className="object-cover" />
           </div>
+        </div>
         </div>
       </section>
 
