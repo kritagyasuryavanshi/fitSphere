@@ -3,17 +3,24 @@
 import { Tag } from '@fitsphere/ui';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/layout/icons';
-import { analyse, type Finding, type Frame, type Movement, type MovementInfo, type Point, type Report } from '@/lib/form-check';
+import { analyse, CHECKER_VERSION, faultsOf, type Finding, type Frame, type Movement, type MovementInfo, type Point, type Report, setupCheck } from '@/lib/form-check';
 
 // shortcut: the WASM runtime and the model load from public CDNs (pinned versions); self-host them if a CDN is blocked.
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const MODEL_NAME = 'pose_landmarker_lite/float16/1';
+// The seek fallback samples this many frames a second; playback reads every frame the phone presents.
 const FPS = 10;
 const MAX_SECONDS = 60;
 // Shoulders, arms, torso and legs: the joints the rules read.
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]] as const;
 
-type State = { step: 'idle' } | { step: 'loading' } | { step: 'reading'; done: number } | { step: 'done'; report: Report; cut: boolean } | { step: 'failed' };
+/** read: how the frames were read, for the admin's timing note. */
+type State = { step: 'idle' } | { step: 'loading' } | { step: 'reading'; done: number } | { step: 'done'; report: Report; cut: boolean; frames: Frame[]; read: string } | { step: 'failed' };
+
+/** Seconds since `from` (a performance.now() reading), to one decimal. */
+const since = (from: number) => ((performance.now() - from) / 1000).toFixed(1);
+const clockNow = () => performance.now();
 
 function draw(canvas: HTMLCanvasElement | null, pose: Point[] | null) {
   const ctx = canvas?.getContext('2d');
@@ -50,12 +57,66 @@ const split = (f: Finding) => {
   return [f.text.slice(0, i), f.text.slice(i + 1).trim()] as const;
 };
 
-/** Seek and wait for the frame, so each detection reads the right moment. A browser may skip `seeked` for a no-op seek, hence the timer. */
+/**
+ * Seek and wait for the frame, so each detection reads the right moment. False when the browser never says the seek finished:
+ * that frame is a gap, not a guess at a stale picture. The listener always comes off, so a late `seeked` cannot end a later seek.
+ */
 function seek(video: HTMLVideoElement, t: number) {
-  return new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, 3000);
-    video.addEventListener('seeked', () => (clearTimeout(timer), resolve()), { once: true });
+  return new Promise<boolean>((resolve) => {
+    // A seek to where the video already is may never fire `seeked`.
+    if (Math.abs(video.currentTime - t) < 0.001 && video.readyState >= 2) return resolve(true);
+    const done = (ok: boolean) => {
+      clearTimeout(timer);
+      video.removeEventListener('seeked', onSeeked);
+      resolve(ok);
+    };
+    const onSeeked = () => done(true);
+    const timer = setTimeout(() => done(false), 3000);
+    video.addEventListener('seeked', onSeeked);
     video.currentTime = t;
+  });
+}
+
+/**
+ * Read frames by playing the video at half speed: each presented frame comes with its own media time, so every pose gets its real
+ * timestamp. A frame the phone drops while busy is a gap, which the rules handle. onFrame returns false to stop early.
+ */
+function playFrames(video: HTMLVideoElement, end: number, onFrame: (t: number) => boolean, from = -1) {
+  return new Promise<void>((resolve, reject) => {
+    let last = from;
+    let stopped = false;
+    let stall: ReturnType<typeof setTimeout> | undefined;
+    const finish = () => {
+      if (stopped) return;
+      stopped = true;
+      clearTimeout(stall);
+      video.pause();
+      video.removeEventListener('ended', finish);
+      resolve();
+    };
+    // A paused or hidden tab stops frames: end with what was read rather than wait forever.
+    const watch = () => {
+      clearTimeout(stall);
+      stall = setTimeout(finish, 5000);
+    };
+    const tick: VideoFrameRequestCallback = (_now, meta) => {
+      if (stopped) return;
+      if (meta.mediaTime > end) return finish();
+      if (meta.mediaTime > last) {
+        last = meta.mediaTime;
+        if (!onFrame(meta.mediaTime)) return finish();
+      }
+      watch();
+      video.requestVideoFrameCallback(tick);
+    };
+    video.addEventListener('ended', finish);
+    video.playbackRate = 0.5;
+    watch();
+    video.requestVideoFrameCallback(tick);
+    video.play().catch((e: unknown) => {
+      finish();
+      reject(e);
+    });
   });
 }
 
@@ -74,7 +135,8 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 }
 
 /** list: the movements this person may pick (movementsFor), so admins also get the ones waiting for calibration. */
-export function Checker({ initial, list }: { initial?: Movement; list: MovementInfo[] }) {
+/** admin: shows Save test clip after a check. */
+export function Checker({ initial, list, admin = false }: { initial?: Movement; list: MovementInfo[]; admin?: boolean }) {
   const [movement, setMovement] = useState<Movement>(initial ?? 'squat');
   const [src, setSrc] = useState<string | null>(null);
   const [fileName, setFileName] = useState('');
@@ -111,20 +173,55 @@ export function Checker({ initial, list }: { initial?: Movement; list: MovementI
       const make = (delegate: 'GPU' | 'CPU') => PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: 'VIDEO', numPoses: 1 });
       // Some phones and browsers have no usable GPU path; the CPU is slower but works.
       marker = await make('GPU').catch(() => make('CPU'));
+      const pm = marker;
       v.pause();
       if (canvas.current) Object.assign(canvas.current, { width: v.videoWidth, height: v.videoHeight });
       const end = Math.min(v.duration, MAX_SECONDS);
+      const aspect = v.videoWidth / v.videoHeight;
       const out: Frame[] = [];
-      for (let i = 0; i / FPS <= end; i++) {
-        const t = i / FPS;
-        await seek(v, t);
-        const pose = marker.detectForVideo(v, Math.round(t * 1000)).landmarks[0] ?? null;
+      let lastMs = -1;
+      let problem: string | null = null;
+      let checked = false;
+      let shown = -1;
+      // Detect the video's current picture; the model needs rising timestamps.
+      const read = (t: number) => {
+        const ms = Math.max(Math.round(t * 1000), lastMs + 1);
+        lastMs = ms;
+        const pose = pm.detectForVideo(v, ms).landmarks[0] ?? null;
         out.push({ t, pose });
         draw(canvas.current, pose);
-        if (i % 5 === 0) setState({ step: 'reading', done: Math.round((t / end) * 100) });
+        const done = Math.round((t / end) * 100);
+        if (done !== shown && done % 5 === 0) setState({ step: 'reading', done: (shown = done) });
+        // The setup check: after 2 seconds, stop early if the body is cut off or the view is wrong for this movement.
+        if (!checked && t >= 2) {
+          checked = true;
+          problem = setupCheck(movement, out, aspect);
+        }
+        return !problem;
+      };
+      const started = clockNow();
+      await seek(v, 0);
+      const byPlayback = 'requestVideoFrameCallback' in v;
+      // The model's first detection is slow while it warms up; playing meanwhile would skip the first second or two.
+      // So read the first frame while paused, then play from there.
+      if (byPlayback) {
+        if (read(0)) await playFrames(v, end, read, 0);
       }
+      else
+        for (let i = 0; i / FPS <= end; i++) {
+          // A seek that never finishes leaves a gap rather than a stale frame.
+          if (!(await seek(v, i / FPS))) continue;
+          if (!read(i / FPS)) break;
+        }
+      if (!checked) problem = setupCheck(movement, out, aspect);
       frames.current = out;
-      setState({ step: 'done', report: analyse(movement, out, v.videoWidth / v.videoHeight), cut: v.duration > MAX_SECONDS });
+      setState({
+        step: 'done',
+        report: problem ? { error: problem } : analyse(movement, out, aspect),
+        cut: v.duration > MAX_SECONDS,
+        frames: out,
+        read: `Read ${out.length} frames of ${end.toFixed(1)} s of video in ${since(started)} s, ${byPlayback ? 'by playback' : 'by seeking'}.`,
+      });
     } catch (e) {
       console.error('form check failed', e);
       setState({ step: 'failed' });
@@ -164,7 +261,7 @@ export function Checker({ initial, list }: { initial?: Movement; list: MovementI
                 checked={m.id === movement}
                 onChange={() => {
                   setMovement(m.id);
-                  if (state.step === 'done') setState({ step: 'done', report: analyse(m.id, frames.current, ratio), cut: state.cut });
+                  if (state.step === 'done') setState({ ...state, report: analyse(m.id, frames.current, ratio) });
                 }}
                 className="sr-only"
               />
@@ -261,6 +358,7 @@ export function Checker({ initial, list }: { initial?: Movement; list: MovementI
                 <Results report={state.report} name={name} cut={state.cut} show={show} again={() => input.current?.click()} />
               )
             ) : null}
+            {admin && state.step === 'done' && state.frames.length ? <SaveClip info={info} frames={state.frames} aspect={ratio} read={state.read} /> : null}
           </div>
         </div>
       ) : null}
@@ -269,7 +367,8 @@ export function Checker({ initial, list }: { initial?: Movement; list: MovementI
 }
 
 function Results({ report, name, cut, show, again }: { report: Exclude<Report, { error: string }>; name: string; cut: boolean; show: (t: number) => void; again: () => void }) {
-  const faults = report.findings.filter((f) => !f.ok);
+  // The rules list faults in order of importance, so the first is the one fix to work on now.
+  const [top, ...more] = report.findings.filter((f) => !f.ok);
   const wins = report.findings.filter((f) => f.ok);
   return (
     <section aria-labelledby="result" className="flex flex-col gap-10">
@@ -292,40 +391,26 @@ function Results({ report, name, cut, show, again }: { report: Exclude<Report, {
         {report.hold ? null : <RepGrid report={report} show={show} />}
       </div>
 
+      {report.unclear.length ? (
+        <p className="m-0 rounded-card bg-mist p-5 text-[16px] text-ink-soft">
+          <span className="font-semibold text-ink">Couldn&rsquo;t see clearly: {report.unclear.length === 1 ? 'rep' : 'reps'} {report.unclear.join(', ')}.</span> {report.unclear.length === 1 ? 'It is' : 'They are'} left out of the count. Film in good light with the phone held still.
+        </p>
+      ) : null}
 
-      {faults.length ? (
+      {top ? (
         <div className="flex flex-col gap-4">
-          <h3 className="m-0 text-[24px] font-semibold">What to fix</h3>
-          <ul className="m-0 flex list-none flex-col gap-4 p-0">
-            {faults.map((f) => {
-              const [label, cue] = split(f);
-              return (
-                <li key={f.text} className="flex flex-col gap-4 bg-warning-soft p-5 md:p-6">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <h4 className="m-0 text-[20px] font-semibold">{label}</h4>
-                    {f.reps?.length ? <Tag variant="warning">{`${f.reps.length === 1 ? 'Rep' : 'Reps'} ${f.reps.join(', ')}`}</Tag> : null}
-                    {f.t !== undefined ? (
-                      <button
-                        type="button"
-                        onClick={() => show(f.t!)}
-                        aria-label={`Show me: ${label}`}
-                        className="ml-auto inline-flex min-h-11 items-center rounded-pill border border-ink px-5 text-[15px] font-medium hover:bg-ink hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                      >
-                        Show me
-                      </button>
-                    ) : null}
-                  </div>
-                  <p className="m-0 text-[17px] leading-[1.5]">{cue}</p>
-                  {f.tip ? (
-                    <div className="flex flex-col gap-1 bg-paper p-4">
-                      <p className="m-0 text-[14px] font-semibold text-warning">How to improve</p>
-                      <p className="m-0 text-[16px] leading-[1.5]">{f.tip}</p>
-                    </div>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
+          <h3 className="m-0 text-[24px] font-semibold">Fix this first</h3>
+          <FaultList faults={[top]} show={show} />
+          {more.length ? (
+            <details>
+              <summary className="inline-flex min-h-11 cursor-pointer items-center text-[16px] font-medium underline underline-offset-4">
+                {more.length} more to work on
+              </summary>
+              <div className="pt-4">
+                <FaultList faults={more} show={show} />
+              </div>
+            </details>
+          ) : null}
         </div>
       ) : null}
 
@@ -397,5 +482,128 @@ function RepGrid({ report, show }: { report: Exclude<Report, { error: string }>;
         </ol>
         <p className="m-0 text-[14px] text-faint">Tap a rep to see it on your video. The angle is your {report.joint.toLowerCase()} at the turning point; the seconds are how long each half of the rep took.</p>
     </>
+  );
+}
+
+function FaultList({ faults, show }: { faults: Finding[]; show: (t: number) => void }) {
+  return (
+    <ul className="m-0 flex list-none flex-col gap-4 p-0">
+      {faults.map((f) => {
+        const [label, cue] = split(f);
+        return (
+          <li key={f.text} className="flex flex-col gap-4 rounded-card bg-warning-soft p-5 md:p-6">
+            <div className="flex flex-wrap items-center gap-3">
+              <h4 className="m-0 text-[20px] font-semibold">{label}</h4>
+              {f.reps?.length ? <Tag variant="warning">{`${f.reps.length === 1 ? 'Rep' : 'Reps'} ${f.reps.join(', ')}`}</Tag> : null}
+              {f.t !== undefined ? (
+                <button
+                  type="button"
+                  onClick={() => show(f.t!)}
+                  aria-label={`Show me: ${label}`}
+                  className="ml-auto inline-flex min-h-11 items-center rounded-pill border border-ink px-5 text-[15px] font-medium hover:bg-ink hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                >
+                  Show me
+                </button>
+              ) : null}
+            </div>
+            <p className="m-0 text-[17px] leading-[1.5]">{cue}</p>
+            {f.tip ? (
+              <div className="flex flex-col gap-1 bg-paper p-4">
+                <p className="m-0 text-[14px] font-semibold text-warning">How to improve</p>
+                <p className="m-0 text-[16px] leading-[1.5]">{f.tip}</p>
+              </div>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+type ClipLabel = 'present' | 'absent' | 'unsure';
+
+/**
+ * Admin only: label this clip and download its pose points as a test fixture (docs/plans/form-check-roadmap.md, Phase 1).
+ * Nothing is uploaded: the file lands in Downloads and goes into src/lib/__fixtures__/form-check/ by hand. Never the video.
+ */
+function SaveClip({ info, frames, aspect, read }: { info: MovementInfo; frames: Frame[]; aspect: number; read?: string }) {
+  const faults = faultsOf(info.id);
+  const [kind, setKind] = useState<'good' | 'bad'>('bad');
+  const [labels, setLabels] = useState<Record<string, ClipLabel>>({});
+  const [subtle, setSubtle] = useState(false);
+  const [final, setFinal] = useState(false);
+
+  function save() {
+    const key = `form-check-clip-${info.id}-${kind}`;
+    const n = Number(localStorage.getItem(key) ?? 0) + 1;
+    localStorage.setItem(key, String(n));
+    const fixture = {
+      schema: 1,
+      movement: info.id,
+      view: info.camera,
+      aspect,
+      model: MODEL_NAME,
+      checkerVersion: CHECKER_VERSION,
+      frames,
+      labels: { kind, subtle, final, faults: Object.fromEntries(faults.map((f) => [f, labels[f] ?? 'unsure'])) },
+    };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(fixture)], { type: 'application/json' }));
+    a.download = `${info.id}-${kind}-${n}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  return (
+    <section aria-labelledby="save-clip" className="flex flex-col gap-5 rounded-panel border-2 border-dashed border-line-strong p-6">
+      <div className="flex flex-col gap-1">
+        <h3 id="save-clip" className="m-0 text-[20px] font-semibold">
+          Save test clip
+        </h3>
+        <p className="m-0 text-[14px] text-muted">Admin only. Downloads the pose points and your labels, never the video. {read}</p>
+      </div>
+      <fieldset className="m-0 flex flex-wrap gap-x-6 border-0 p-0">
+        <legend className="mb-1 text-[15px] font-medium">This clip shows</legend>
+        {(['good', 'bad'] as const).map((k) => (
+          <label key={k} className="inline-flex min-h-11 items-center gap-2 text-[15px]">
+            <input type="radio" name="clip-kind" checked={kind === k} onChange={() => setKind(k)} />
+            {k === 'good' ? 'Good form' : 'A fault'}
+          </label>
+        ))}
+      </fieldset>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {faults.map((f) => (
+          <label key={f} className="flex flex-col gap-1 text-[15px] font-medium">
+            {f}
+            <select
+              value={labels[f] ?? 'unsure'}
+              onChange={(e) => setLabels({ ...labels, [f]: e.target.value as ClipLabel })}
+              className="min-h-11 rounded-xl border border-line-strong bg-paper px-3 text-[15px] font-normal"
+            >
+              <option value="present">Present</option>
+              <option value="absent">Absent</option>
+              <option value="unsure">Unsure</option>
+            </select>
+          </label>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-x-6">
+        <label className="inline-flex min-h-11 items-center gap-2 text-[15px]">
+          <input type="checkbox" checked={subtle} onChange={(e) => setSubtle(e.target.checked)} />
+          The fault is subtle
+        </label>
+        <label className="inline-flex min-h-11 items-center gap-2 text-[15px]">
+          <input type="checkbox" checked={final} onChange={(e) => setFinal(e.target.checked)} />
+          Held out: a final test, never for tuning
+        </label>
+      </div>
+      <button
+        type="button"
+        onClick={save}
+        className="inline-flex min-h-12 items-center self-start rounded-pill bg-ink px-6 text-[16px] font-medium text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      >
+        Save test clip
+      </button>
+    </section>
   );
 }

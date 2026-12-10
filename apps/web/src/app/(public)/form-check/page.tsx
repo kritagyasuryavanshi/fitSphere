@@ -9,8 +9,9 @@ export const metadata: Metadata = { title: 'Form check · FitSphere', descriptio
 
 async function WithMovement({ searchParams }: PageProps<'/form-check'>) {
   const [{ m }, viewer] = await Promise.all([searchParams, getViewer()]);
-  const list = movementsFor(!!viewer?.roles.includes('admin'));
-  return <Checker initial={list.find((x) => x.id === m)?.id} list={list} />;
+  const admin = !!viewer?.roles.includes('admin');
+  const list = movementsFor(admin);
+  return <Checker initial={list.find((x) => x.id === m)?.id} list={list} admin={admin} />;
 }
 
 export default function FormCheckPage(props: PageProps<'/form-check'>) {
