@@ -56,5 +56,5 @@ test('guides live under Nutrition and diet, not in the S&C exercise grid', async
 
   await page.goto('/learn/sc/protein-for-training');
   await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Nutrition and diet' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Nutrition and diet' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Nutrition for boxing and gym training.' })).toBeVisible();
 });

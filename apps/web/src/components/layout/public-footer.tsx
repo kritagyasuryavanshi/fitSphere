@@ -10,20 +10,20 @@ const columns: [string, [string, string][]][] = [
 export function PublicFooter() {
   return (
     <footer className="closing bg-ink text-paper">
-      <div className="wrap flex flex-col gap-10 pt-16 md:pt-20">
+      <div className="wrap flex flex-col justify-between gap-10 pt-16 md:pt-20 lg:min-h-screen">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4">
           <div className="col-span-2 flex flex-col gap-5 md:col-span-1">
             <p className="m-0 max-w-[30ch] text-[18px] leading-[1.45] text-mist">Boxing, strength and conditioning, and gym training, with plans from real coaches.</p>
-            <Link href="/start" className="draw self-start pb-0.5 text-[16px] font-semibold text-volt hover:text-volt">
-              Start training free →
+            <Link href="/start" className="flex min-h-11 items-center self-start text-[16px] font-semibold text-volt">
+              <span className="draw pb-0.5">Start training free →</span>
             </Link>
           </div>
           {columns.map(([title, links]) => (
-            <nav key={title} aria-label={title} className="flex flex-col gap-3 text-[15px]">
-              <span className="text-[13px] font-semibold uppercase tracking-[0.14em] text-faint">{title}</span>
+            <nav key={title} aria-label={title} className="flex flex-col text-[15px]">
+              <span className="pb-1 text-[13px] font-semibold uppercase tracking-[0.14em] text-faint">{title}</span>
               {links.map(([href, label]) => (
-                <Link key={href} href={href} className="draw self-start text-mist hover:text-paper">
-                  {label}
+                <Link key={href} href={href} className="flex min-h-11 items-center self-start text-mist hover:text-paper">
+                  <span className="draw">{label}</span>
                 </Link>
               ))}
             </nav>

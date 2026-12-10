@@ -21,7 +21,7 @@ export function CoachCard({ c, shortlist }: { c: FoundCoach; shortlist: { on: bo
           {initial(c.name)}
         </span>
         <div className="flex min-w-0 flex-col gap-1">
-          <Link href={`/coaches/${c.coach_id}`} className="text-[22px] font-semibold leading-tight">
+          <Link href={`/coaches/${c.coach_id}`} className="flex min-h-11 items-center text-[22px] font-semibold leading-tight">
             {c.name}
           </Link>
           <p className="m-0 text-[14px] text-muted">{where}</p>

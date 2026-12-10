@@ -1,10 +1,12 @@
 import { buttonClass } from '@fitsphere/ui';
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { CoachCard } from '@/components/coach-card';
 import { FilterForm } from '@/app/(public)/learn/[category]/filter-form';
-import { h3 } from '@/components/type';
+import { MomentLoader } from '@/components/moment-loader';
+import { eyebrow, h2, h3, lead } from '@/components/type';
 import { rupeesToPaise } from '@/lib/money';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getViewer } from '@/lib/viewer';
@@ -98,11 +100,11 @@ async function Directory({ searchParams }: PageProps<'/coaches'>) {
   const showFilters = filtered || shown.data.length >= 5;
 
   return (
-    <div className={`mt-8 grid gap-10 ${showFilters ? 'md:grid-cols-[280px_1fr]' : ''}`}>
+    <div className="flex flex-col gap-8">
       {showFilters ? (
-        <aside aria-label="Filters">
+        <aside aria-label="Filters" className="rounded-panel bg-mist p-5 md:p-6">
           <FilterForm>
-            <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
               <Select name="specialty" label="Specialty" value={f.specialty} options={of('specialty')} />
               <Select name="format" label="Format" value={f.format} options={[['online', 'Online'], ['in_person', 'In person']]} />
               <Select name="city" label="City" value={f.city} options={of('city')} />
@@ -145,17 +147,17 @@ async function Directory({ searchParams }: PageProps<'/coaches'>) {
           ) : null}
         </div>
         {shown.data.length ? (
-          <ul className={`m-0 mt-4 grid list-none gap-6 p-0 ${showFilters ? 'lg:grid-cols-2' : 'md:grid-cols-2 lg:grid-cols-3'}`}>
+          <ul className={`m-0 mt-4 grid list-none gap-6 p-0 md:grid-cols-2 lg:grid-cols-3`}>
             {shown.data.map((c) => (
               <CoachCard key={c.coach_id} c={c} shortlist={viewer?.userId === c.coach_id ? null : { on: listed.has(c.coach_id), signedIn: !!viewer }} />
             ))}
             {showFilters ? null : (
-              <li className="flex flex-col justify-between gap-6 bg-volt p-6">
+              <li className="flex flex-col justify-between gap-6 rounded-card bg-volt p-6">
                 <div className="flex flex-col gap-3">
                   <h2 className={h3}>Founding coaches wanted</h2>
                   <p className="m-0 text-[16px] leading-[1.5]">FitSphere is starting with a few coaches in boxing, S&amp;C and the gym. Build programs, share one link, and see who trained.</p>
                 </div>
-                <Link href="/for-coaches" className={`${buttonClass()} self-start`}>
+                <Link href="/for-coaches" className="draw self-start pb-0.5 text-[16px] font-semibold">
                   Coach with FitSphere
                 </Link>
               </li>
@@ -172,20 +174,58 @@ async function Directory({ searchParams }: PageProps<'/coaches'>) {
             )}
           </p>
         )}
-        <p className="mt-8 text-[13px] text-muted">Order never depends on payment. Ratings come only from clients who paid for coaching on FitSphere.</p>
+        <p className="mt-8 text-[14px] text-ink-soft">Order never depends on payment. Ratings come only from clients who paid for coaching on FitSphere.</p>
       </section>
     </div>
   );
 }
 
+// The hero is the window less the 65px fixed header; the directory is at least one whole window.
+const split = 'grid grid-cols-1 items-start gap-x-6 gap-y-10 md:grid-cols-12';
+
 export default function CoachesPage(props: PageProps<'/coaches'>) {
   return (
-    <main className="mx-auto w-full max-w-[1440px] px-4 pb-20 pt-8 md:px-10 xl:px-20">
-      <h1 className="m-0 font-display text-[clamp(56px,9vw,120px)] font-normal uppercase leading-[0.85]">Find a coach</h1>
-      <p className="m-0 mt-4 max-w-[640px] text-[18px] text-ink-soft">Compare coaches by sport, goal, price and credentials.</p>
-      <Suspense fallback={null}>
-        <Directory {...props} />
-      </Suspense>
+    <main>
+      <section data-enter className="hero bg-ink pt-[65px] text-paper">
+        <div className="wrap flex min-h-[calc(100svh-65px)] flex-col justify-center py-12 md:py-14">
+          <div className={`hero-text ${split} items-center`}>
+          <div className="flex flex-col gap-6 md:col-span-7">
+            <p className={`${eyebrow} animate-enter text-mist`}>₹0 to browse · boxing, S&amp;C, gym</p>
+            <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.94] [--d:80ms] md:text-[clamp(64px,6.4vw,104px)]">
+              Find a <span className="text-volt">boxing, S&amp;C or gym coach.</span>
+            </h1>
+            <p className={`${lead} animate-enter text-mist [--d:160ms]`}>Compare coaches by sport, goal, price and credentials. Nobody pays to be listed higher.</p>
+            <div className="flex animate-enter flex-wrap gap-3 [--d:240ms]">
+              <a href="#directory" className={buttonClass({ variant: 'volt' })}>
+                Browse the coaches
+              </a>
+              <Link href="/for-coaches" className={buttonClass({ variant: 'light' })}>
+                Coach with FitSphere
+              </Link>
+            </div>
+          </div>
+          {/* The dealt moment, liquid-hover: the pointer ripples the photograph. */}
+          <figure
+            data-moment="liquid-hover"
+            data-moment-opts='{"strength": 0.7}'
+            className="relative m-0 aspect-[2/1] animate-enter overflow-hidden rounded-panel [--d:200ms] md:col-span-5 md:aspect-auto md:h-[min(600px,calc(100svh-240px))]"
+          >
+            <Image src="/images/gloves-red.jpg" alt="A pair of red boxing gloves" fill priority sizes="(min-width: 768px) 60vw, 100vw" className="object-cover" />
+          </figure>
+          <MomentLoader />
+        </div>
+        </div>
+      </section>
+      <section id="directory" aria-labelledby="directoryh" className="scroll-mt-20">
+        <div className="wrap flex min-h-svh flex-col gap-8 py-16 md:py-20 lg:min-h-screen">
+          <h2 id="directoryh" className={h2}>
+            The coach directory
+          </h2>
+          <Suspense fallback={null}>
+            <Directory {...props} />
+          </Suspense>
+        </div>
+      </section>
     </main>
   );
 }

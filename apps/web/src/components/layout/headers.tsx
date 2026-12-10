@@ -56,13 +56,16 @@ function Logo({ badge }: { badge?: string }) {
 
 function Frame({ label, logo, links, right }: { label: string; logo: ReactNode; links: ReactNode; right: ReactNode }) {
   return (
-    <header className="nav sticky top-0 z-40 border-b border-line/80 bg-paper/85 backdrop-blur-md backdrop-saturate-150">
-      <nav aria-label={label} className="wrap flex min-h-16 items-center justify-between gap-5 py-2">
+    // Fixed, with the body padded by its height (tokens.css), so a screen below it is the whole window (taste-skill SR-2).
+    <>
+      <header className="nav fixed inset-x-0 top-0 z-40 h-[65px] border-b border-line/80 bg-paper/85 backdrop-blur-md backdrop-saturate-150">
+      <nav aria-label={label} className="wrap flex h-16 items-center justify-between gap-5">
         {logo}
         {links}
         <div className="flex items-center gap-1 md:gap-3">{right}</div>
       </nav>
-    </header>
+      </header>
+    </>
   );
 }
 

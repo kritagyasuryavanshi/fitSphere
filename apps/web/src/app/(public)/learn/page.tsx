@@ -30,7 +30,7 @@ function byDiscipline(items: LibraryItem[]) {
 }
 
 // One screen is the window less the 65px sticky header; splits sit on the 12-column grid (taste-skill SR-2, SR-8).
-const screen = 'flex flex-col justify-center py-16 md:py-20 lg:min-h-[calc(100vh-65px)]';
+const screen = 'flex flex-col justify-center py-16 md:py-20 lg:min-h-screen';
 const split = 'grid grid-cols-1 items-start gap-x-6 gap-y-10 md:grid-cols-12';
 
 async function Catalogue() {
@@ -45,9 +45,10 @@ async function Catalogue() {
 
   return (
     <>
-      <section className="bg-ink text-paper">
-        <div className={`wrap ${split} min-h-[calc(100svh-65px)] content-center py-12 md:py-14`}>
-          <div className="hero-text flex flex-col gap-6 md:col-span-7">
+      <section data-enter className="hero bg-ink pt-[65px] text-paper">
+        <div className="wrap flex min-h-[calc(100svh-65px)] flex-col justify-center py-12 md:py-14">
+          <div className={`hero-text ${split} items-center`}>
+          <div className="flex flex-col gap-6 md:col-span-7">
             <p className={`${eyebrow} animate-enter text-mist`}>₹0 to read · the library</p>
             <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.94] [--d:80ms] md:text-[clamp(64px,6.4vw,104px)]">Boxing, strength and gym lessons</h1>
             <p className="m-0 max-w-[60ch] animate-enter text-[18px] leading-[1.5] text-mist [--d:160ms]">Every lesson on one page. Each one has steps, common mistakes and safety notes.</p>
@@ -77,6 +78,7 @@ async function Catalogue() {
           <div className="zoom relative aspect-[16/10] animate-enter overflow-hidden rounded-panel [--d:200ms] md:col-span-5 md:aspect-auto md:h-[min(720px,calc(100svh-176px))]">
             <Image src="/images/gloves-black.jpg" alt="" fill priority sizes="(min-width: 768px) 40vw, 100vw" className="object-cover" />
           </div>
+        </div>
         </div>
         <MomentLoader />
       </section>
