@@ -154,7 +154,7 @@ export function SetLogger({
   const editing = current !== null && rows.some((r) => r.setNo === current);
 
   return (
-    <section aria-labelledby="sets-title" className="flex min-w-0 flex-[2_1_420px] flex-col gap-5 bg-paper p-5 text-ink md:p-8">
+    <section aria-labelledby="sets-title" className="flex min-w-0 flex-[2_1_420px] flex-col gap-5 rounded-panel bg-paper p-5 text-ink md:p-8">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="sets-title" className="m-0 font-display text-[32px] font-normal uppercase leading-none md:text-[40px]">
           Your sets
@@ -223,7 +223,7 @@ export function SetLogger({
       </table>
 
       {rest && nextOpen ? (
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-ink p-4 text-paper">
+        <div className="rounded-panel flex flex-wrap items-center justify-between gap-4 bg-ink p-4 text-paper">
           <div>
             <p className="m-0 text-[14px] text-line-strong">{rest.phase === 'done' ? 'Rest over' : `Rest before set ${nextOpen}`}</p>
             <p role="timer" aria-label="Rest left" className="m-0 font-display text-[48px] leading-none tabular-nums">
@@ -259,11 +259,11 @@ export function SetLogger({
           <div className="flex flex-wrap gap-4">
             <label className="flex w-28 flex-col gap-1.5 text-[14px] font-medium">
               Reps
-              <input ref={repsInput} inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} className="min-h-12 border border-line-strong px-3 text-[18px] font-normal rounded-xl" />
+              <input ref={repsInput} inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} className="min-h-12 rounded-xl border border-line-strong px-3 text-[18px] font-normal rounded-xl" />
             </label>
             <label className="flex w-36 flex-col gap-1.5 text-[14px] font-medium">
               Load (kg)
-              <input inputMode="decimal" value={load} placeholder="Bodyweight" onChange={(e) => setLoad(e.target.value)} className="min-h-12 border border-line-strong px-3 text-[18px] font-normal rounded-xl" />
+              <input inputMode="decimal" value={load} placeholder="Bodyweight" onChange={(e) => setLoad(e.target.value)} className="min-h-12 rounded-xl border border-line-strong px-3 text-[18px] font-normal rounded-xl" />
             </label>
           </div>
           <Rpe value={rpe} onChange={setRpe} />

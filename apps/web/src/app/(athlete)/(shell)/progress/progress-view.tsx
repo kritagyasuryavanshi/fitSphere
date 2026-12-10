@@ -1,5 +1,5 @@
 import { adherence, calendarWeek, indiaToday } from '@fitsphere/core';
-import { buttonClass, Tag } from '@fitsphere/ui';
+import { buttonClass } from '@fitsphere/ui';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { records, SPORT_GROUPS as SPORTS } from '@/lib/progress';
@@ -18,7 +18,7 @@ const bestText = (r: { type: 'load' | 'reps'; value: number; reps: number }) => 
 
 function Stat({ label, value, line, meter }: { label: string; value: string; line?: string; meter?: number | null }) {
   return (
-    <div className="flex flex-col gap-1 p-5 md:p-6">
+    <div className="flex flex-col gap-1 p-6 md:p-8">
       <dt className="text-[14px] text-[#b5b5b7]">{label}</dt>
       <dd className="m-0 flex items-end justify-between gap-4">
         <span className="flex flex-col gap-1">
@@ -110,8 +110,8 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Progress</h1>
-        <nav aria-label="Training" className="flex gap-1 rounded-[30px] bg-mist p-1">
+        <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Progress</h1>
+        <nav aria-label="Training" className="flex animate-enter gap-1 rounded-pill bg-mist p-1 [--d:80ms]">
           {(
             [
               ['/progress?view=training', 'Boxing and S&C', !gym],
@@ -122,7 +122,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
               key={href}
               href={href}
               aria-current={on ? 'page' : undefined}
-              className={`inline-flex min-h-11 items-center rounded-[30px] px-4 text-[14px] font-medium ${on ? 'bg-ink text-white' : ''}`}
+              className={`inline-flex min-h-11 items-center rounded-pill px-4 text-[14px] font-medium transition-colors duration-200 ${on ? 'bg-ink text-paper' : 'hover:bg-line'}`}
             >
               {label}
             </Link>
@@ -131,7 +131,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
       </div>
 
       {!mine.length && !history.data!.length ? (
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-mist p-6 rounded-card">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-panel bg-mist p-6">
           <p className="m-0 max-w-[620px] text-[16px] text-ink-soft">
             {gym ? 'No gym program yet.' : 'No boxing or S&C program yet.'} Start a free plan or join your coach&rsquo;s program, and your progress shows here as you log.
           </p>
@@ -141,7 +141,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
         </div>
       ) : null}
 
-      <dl aria-label="Summary" className="m-0 grid divide-y divide-ink-soft bg-ink md:grid-cols-3 md:divide-x md:divide-y-0">
+      <dl aria-label="Summary" className="m-0 grid animate-enter divide-y divide-ink-soft overflow-hidden rounded-panel bg-ink [--d:120ms] md:grid-cols-3 md:divide-x md:divide-y-0">
         <Stat label={`${noun} done`} value={String(completed)} line={`of ${scheduled} planned so far`} />
         <Stat label="Adherence" value={percent === null ? '–' : `${percent}%`} line="Completed ÷ scheduled, to today" meter={percent} />
         {gym ? (
@@ -167,8 +167,8 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
                         {m.sets} {m.sets === 1 ? 'set' : 'sets'}
                       </span>
                     </div>
-                    <div aria-hidden="true" className="h-2 bg-mist rounded-full overflow-hidden">
-                      <div className="h-full bg-ink" style={{ width: `${(m.sets / mostSets) * 100}%` }} />
+                    <div aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-mist">
+                      <div className="h-full rounded-full bg-ink" style={{ width: `${(m.sets / mostSets) * 100}%` }} />
                     </div>
                   </li>
                 ))}
@@ -205,7 +205,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
         )}
 
         {gym ? (
-          <section aria-labelledby="bw" className="flex min-w-0 flex-[1_1_300px] flex-col gap-3 border border-line p-5 rounded-card">
+          <section aria-labelledby="bw" className="flex min-w-0 flex-[1_1_300px] flex-col gap-3 rounded-panel bg-mist p-6">
             <h2 id="bw" className="m-0 text-[20px] font-semibold">
               Body weight
             </h2>
@@ -266,7 +266,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
                     <td className="py-2.5 pr-3">
                       <span className="inline-flex flex-wrap items-center gap-2">
                         {bestText({ type: r.type, ...r.best })}
-                        {r.isNew ? <Tag variant="success">New best</Tag> : null}
+                        {r.isNew ? <span className="rounded-pill bg-volt px-2.5 py-0.5 text-[13px] font-semibold text-ink">New best</span> : null}
                       </span>
                     </td>
                     <td className="py-2.5 pr-3 text-muted">{bestText({ type: r.type, ...r.first })}</td>
@@ -277,7 +277,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
             </table>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-4 border border-dashed border-line-strong p-6 rounded-card">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-panel border border-dashed border-line-strong p-6">
             <p className="m-0 text-[16px] text-ink-soft">Log sets in a workout to see your records here.</p>
             <Link href="/today" className={buttonClass({ variant: 'light', size: 'small' })}>
               Go to Today

@@ -44,7 +44,7 @@ function UpNext({ drills }: { drills: PlayerDrill[] }) {
       </h2>
       <ol className="m-0 mt-3 grid list-none grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-2 p-0">
         {drills.map((d) => (
-          <li key={d.position} className="bg-[#1b1b1b] p-3">
+          <li key={d.position} className="rounded-card bg-[#1b1b1b] p-4">
             <p className="m-0 text-[15px] font-medium">{d.title}</p>
             <p className="m-0 mt-0.5 text-[13px] text-faint">{describePrescription(d.type, d.prescription)}</p>
           </li>
@@ -56,7 +56,7 @@ function UpNext({ drills }: { drills: PlayerDrill[] }) {
 
 function DrillPanel({ drill }: { drill: PlayerDrill }) {
   return (
-    <section aria-label={drill.type === 'sets' ? 'Exercise' : 'Drill'} className="flex min-h-[200px] min-w-0 flex-[3_1_560px] flex-col justify-end gap-4 bg-[#1b1b1b] p-5 md:min-h-[420px] md:p-8">
+    <section aria-label={drill.type === 'sets' ? 'Exercise' : 'Drill'} className="flex min-h-[200px] min-w-0 flex-[3_1_560px] flex-col justify-end gap-4 rounded-panel bg-[#1b1b1b] p-5 md:min-h-[420px] md:p-8">
       <p className="m-0 text-[14px] font-medium text-line">Now</p>
       <h1 className="m-0 break-words font-display text-[52px] font-normal uppercase leading-[0.9] md:text-[clamp(56px,6vw,96px)]">{drill.title}</h1>
       <p className="m-0 text-[15px] text-faint">{describePrescription(drill.type, drill.prescription)}</p>
@@ -80,7 +80,7 @@ function phaseLabel(drill: PlayerDrill, t: TimerState | null) {
 
 function Choice({ name, value, checked, onChange, label, wide }: { name: string; value: number; checked: boolean; onChange: () => void; label: string; wide?: boolean }) {
   return (
-    <label className={`relative flex h-11 cursor-pointer items-center justify-center text-[15px] ${wide ? 'w-full min-w-0' : 'w-11 rounded-full'} ${checked ? 'bg-ink font-semibold text-paper' : 'border border-line-strong bg-paper text-ink'} has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink`}>
+    <label className={`relative flex h-11 cursor-pointer items-center justify-center text-[15px] transition-[background-color,transform] duration-150 ease-out active:scale-[0.94] ${wide ? 'w-full min-w-0 rounded-xl' : 'w-11 rounded-full'} ${checked ? 'bg-ink font-semibold text-paper' : 'border border-line-strong bg-paper text-ink'} has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink`}>
       <input type="radio" name={name} value={value} checked={checked} onChange={onChange} className="sr-only" aria-label={label} />
       <span aria-hidden="true">{value}</span>
     </label>
@@ -123,7 +123,7 @@ function LogForm({ drill, existing, autoRounds, coach, last, review, onSaved, se
   };
 
   return (
-    <section id="log" aria-labelledby="log-title" className="flex flex-wrap items-start gap-8 bg-paper p-5 text-ink md:p-8">
+    <section id="log" aria-labelledby="log-title" className="flex flex-wrap items-start gap-8 rounded-panel bg-paper p-5 text-ink md:p-8">
       <div className="flex-[1_1_200px]">
         <h2 id="log-title" className="m-0 font-display text-[40px] font-normal uppercase leading-[0.95]">
           Log it
@@ -325,7 +325,7 @@ export function Player({ session, date, isToday, title, line, coach, drills, log
               <DrillPanel drill={drill} />
 
               <section aria-label="Round timer" className="flex min-w-0 flex-[2_1_380px] flex-col gap-6">
-                <div className="flex flex-col items-center gap-2 bg-[#1b1b1b] p-6 text-center md:items-start md:p-8 md:text-left">
+                <div className="flex flex-col items-center gap-2 rounded-panel bg-[#1b1b1b] p-6 text-center md:items-start md:p-8 md:text-left">
                   <p className="m-0 text-[15px] font-medium text-volt">{phaseLabel(drill, timer)}</p>
                   <p role="timer" aria-label="Time left" className="m-0 font-display text-[128px] leading-[0.9] tabular-nums md:text-[clamp(120px,12vw,180px)]">
                     {clock(timer ? timer.remainingMs : plan.workS * 1000)}
@@ -340,7 +340,7 @@ export function Player({ session, date, isToday, title, line, coach, drills, log
                         aria-label={!timer ? 'Start timer' : timer.running ? 'Pause' : 'Resume'}
                         disabled={!hydrated}
                         onClick={() => (timer ? change((t) => (t.running ? pause(t) : resume(t))) : setTimer(() => startTimer(plan)))}
-                        className="flex size-[72px] items-center justify-center rounded-full bg-volt text-ink focus-visible:outline-paper md:size-16"
+                        className="flex size-[72px] items-center justify-center rounded-full bg-volt text-ink transition-[transform,box-shadow] duration-150 ease-out hover:shadow-[0_0_0_6px_rgb(212_240_0/0.18)] focus-visible:outline-paper active:scale-[0.94] md:size-16"
                       >
                         {timer?.running ? (
                           <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -392,8 +392,8 @@ export function Player({ session, date, isToday, title, line, coach, drills, log
             {!fromSummary ? <UpNext drills={drills.slice(index + 1)} /> : null}
           </>
         ) : (
-          <section aria-labelledby="end-title" className="flex flex-col items-start gap-5 bg-[#1b1b1b] p-6 md:p-10">
-            <h1 id="end-title" className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">
+          <section aria-labelledby="end-title" className="flex flex-col items-start gap-5 rounded-panel bg-[#1b1b1b] p-6 md:p-10">
+            <h1 id="end-title" className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">
               {completed ? 'Session done' : 'Finish the session'}
             </h1>
             <p className="m-0 text-[16px] text-line">

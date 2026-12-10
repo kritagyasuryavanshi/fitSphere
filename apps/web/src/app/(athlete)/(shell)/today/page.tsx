@@ -52,10 +52,10 @@ function greeting(now = new Date()) {
 function Header({ today, line }: { today: string; line: string }) {
   return (
     <div className="flex flex-col gap-2">
-      <p className="m-0 text-[15px] text-muted">
+      <p className="m-0 animate-enter text-[15px] text-faint">
         {longDate.format(dateOf(today))} · {line}
       </p>
-      <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">
+      <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] [--d:60ms] md:text-[80px]">
         Today
       </h1>
     </div>
@@ -79,10 +79,15 @@ function SessionAction({
   if (log?.completed_at) {
     return (
       <div className="mt-auto flex flex-wrap items-center gap-3">
-        <span className="bg-success-soft px-3 py-1.5 text-[14px] font-medium text-success">Done</span>
+        <span className="inline-flex items-center gap-1.5 rounded-pill bg-volt px-3 py-1.5 text-[14px] font-semibold text-ink">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.2">
+            <path d="M2.5 7.5l3 3 6-7" />
+          </svg>
+          Done
+        </span>
         <Link
           href={`/session/${id}/done?date=${date}`}
-          className="text-[15px] font-medium underline underline-offset-4"
+          className="draw text-[15px] font-medium"
         >
           Review your log<span className="sr-only"> for {name}</span>
         </Link>
@@ -94,7 +99,7 @@ function SessionAction({
     <Link
       href={`/session/${id}`}
       aria-label={`${log ? 'Continue session' : 'Start session'}: ${name}`}
-      className={`${buttonClass()} mt-auto self-start`}
+      className={`${buttonClass({ variant: 'volt' })} mt-auto self-start`}
     >
       {log ? 'Continue session' : 'Start session'}
     </Link>
@@ -123,7 +128,7 @@ async function Today() {
   const feedbackCard = latestFeedback.data ? (
     <section
       aria-labelledby="coach-feedback"
-      className="flex flex-col gap-2 border-l-4 border-ink bg-mist p-5 rounded-card"
+      className="flex flex-col gap-2 rounded-panel border-l-4 border-volt bg-mist p-6"
     >
       <h2 id="coach-feedback" className="m-0 text-[15px] font-semibold">
         Feedback from {latestFeedback.data.coach_name || 'your coach'}
@@ -131,7 +136,7 @@ async function Today() {
       <p className="m-0 line-clamp-3 whitespace-pre-line text-[16px]">{latestFeedback.data.body}</p>
       <Link
         href="/account/feedback"
-        className="self-start text-[15px] font-medium underline underline-offset-4"
+        className="draw self-start text-[15px] font-medium"
       >
         Read and reply
       </Link>
@@ -160,12 +165,14 @@ async function Today() {
     );
     return (
       <>
-        <Header today={today} line={`Welcome, ${viewer.name}`} />
+        <div className="rounded-panel bg-ink p-5 text-paper md:p-8">
+          <Header today={today} line={`Welcome, ${viewer.name}`} />
+        </div>
         {feedbackCard}
         {plan ? (
           <section
             aria-labelledby="plan"
-            className="flex flex-col items-start gap-4 bg-ink p-6 text-paper md:p-8"
+            className="flex flex-col items-start gap-4 rounded-panel border-2 border-volt bg-ink p-6 text-paper md:p-8"
           >
             <p className="m-0 text-[14px] uppercase tracking-wide text-volt">Free plan for you</p>
             <h2 id="plan" className="m-0 font-display text-[40px] font-normal uppercase leading-none">
@@ -188,7 +195,7 @@ async function Today() {
             </div>
           </section>
         ) : null}
-        <section aria-labelledby="none" className="flex flex-col items-start gap-4 bg-mist p-6 md:p-8 rounded-card">
+        <section aria-labelledby="none" className="flex flex-col items-start gap-4 rounded-panel bg-mist p-6 md:p-8">
           <h2 id="none" className="m-0 font-display text-[32px] font-normal uppercase leading-none">
             No program yet
           </h2>
@@ -310,49 +317,51 @@ async function Today() {
 
   return (
     <>
-      <Header today={today} line={`${greeting()}, ${viewer.name}`} />
-      <div className="flex items-center justify-between gap-4">
-        <p className="m-0 text-[16px] font-medium">
+      <div className="flex flex-col gap-6 rounded-panel bg-ink p-5 text-paper md:p-8">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+          <Header today={today} line={`${greeting()}, ${viewer.name}`} />
+          <WeekRing done={goal.done} goal={goal.goal} />
+        </div>
+        <p className="m-0 text-[16px] font-medium text-faint">
           {todays.length
             ? `${todays.length} ${todays.length === 1 ? 'session' : 'sessions'} today`
             : 'Rest day'}
         </p>
-        <WeekRing done={goal.done} goal={goal.goal} />
-      </div>
 
-      <ol aria-label="This week" className="m-0 grid list-none grid-cols-7 gap-1 p-0">
-        {week.map((d) => {
-          const isToday = d.date === today;
-          const ids = [...new Set(d.sessions.map((s) => byEnrollment.get(s.programId)!.category_id))];
-          // Phones have about 35 px per day, so they get short labels; wider screens get the full names.
-          const full = ids.length ? ids.map((id) => categories.get(id) ?? id).join(' + ') : 'Rest';
-          // Deduplicated: two new sports can share a three-letter fallback.
-          const short = ids.length
-            ? [...new Set(ids.map((id) => shortNames[id] ?? (categories.get(id) ?? id).slice(0, 3)))]
-            : ['Rest'];
-          return (
-            <li
-              key={d.date}
-              aria-current={isToday ? 'date' : undefined}
-              className={`flex min-h-16 flex-col justify-between gap-1 p-1.5 text-[12px] md:p-2 md:text-[13px] ${isToday ? 'bg-ink text-paper' : d.sessions.length ? 'bg-mist' : 'border border-line text-muted'}`}
-            >
-              <span className="font-semibold">
-                {d.name}
-                {isToday ? <span className="sr-only"> (Today)</span> : null}
-              </span>
-              <span className="leading-tight">
-                {/* One sport per line, so two sports on one day still fit. */}
-                <span className="flex flex-col md:hidden">
-                  {short.map((s) => (
-                    <span key={s}>{s}</span>
-                  ))}
+        <ol aria-label="This week" className="m-0 grid list-none grid-cols-7 gap-1.5 p-0 md:gap-2">
+          {week.map((d) => {
+            const isToday = d.date === today;
+            const ids = [...new Set(d.sessions.map((s) => byEnrollment.get(s.programId)!.category_id))];
+            // Phones have about 35 px per day, so they get short labels; wider screens get the full names.
+            const full = ids.length ? ids.map((id) => categories.get(id) ?? id).join(' + ') : 'Rest';
+            // Deduplicated: two new sports can share a three-letter fallback.
+            const short = ids.length
+              ? [...new Set(ids.map((id) => shortNames[id] ?? (categories.get(id) ?? id).slice(0, 3)))]
+              : ['Rest'];
+            return (
+              <li
+                key={d.date}
+                aria-current={isToday ? 'date' : undefined}
+                className={`flex min-h-16 flex-col justify-between gap-1 rounded-xl p-1.5 text-[12px] md:min-h-20 md:p-3 md:text-[13px] ${isToday ? 'bg-volt text-ink' : d.sessions.length ? 'bg-ink-soft text-paper' : 'border border-ink-soft text-faint'}`}
+              >
+                <span className="font-semibold">
+                  {d.name}
+                  {isToday ? <span className="sr-only"> (Today)</span> : null}
                 </span>
-                <span className="hidden md:inline">{full}</span>
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+                <span className="leading-tight">
+                  {/* One sport per line, so two sports on one day still fit. */}
+                  <span className="flex flex-col md:hidden">
+                    {short.map((s) => (
+                      <span key={s}>{s}</span>
+                    ))}
+                  </span>
+                  <span className="hidden md:inline">{full}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
 
       {todays.length ? (
         <ul aria-label="Today's sessions" className="m-0 grid list-none gap-4 p-0 md:grid-cols-2">
@@ -365,12 +374,12 @@ async function Today() {
             const name = s.title.trim() || `Week ${at.week}, day ${at.day}`;
             return (
               <li key={`${s.programId}-${s.id}`}>
-                <article aria-label={name} className="flex h-full flex-col gap-4 border border-line p-5 rounded-card">
+                <article aria-label={name} className="flex h-full flex-col gap-4 rounded-panel border border-line bg-paper p-6 transition-[border-color] duration-200 hover:border-line-strong">
                   <p className="m-0 text-[14px] text-muted">
                     {categories.get(p.category_id)} · {p.title}, week {at.week} ·{' '}
                     {p.coach_name || 'FitSphere plan'}
                   </p>
-                  <h2 className="m-0 font-display text-[32px] font-normal uppercase leading-none">{name}</h2>
+                  <h2 className="m-0 font-display text-[36px] font-normal uppercase leading-none">{name}</h2>
                   <p className="m-0 text-[14px] text-muted">
                     {items.length
                       ? `${items.length} ${items.length === 1 ? 'drill' : 'drills'}`
@@ -414,7 +423,7 @@ async function Today() {
           })}
         </ul>
       ) : (
-        <section aria-label="Rest day" className="flex flex-col gap-2 bg-mist p-6 rounded-card">
+        <section aria-label="Rest day" className="flex flex-col gap-2 rounded-panel bg-mist p-6 md:p-8">
           <p className="m-0 text-[18px] font-medium">No session today. Rest and recover.</p>
           {next ? (
             <p className="m-0 text-[15px] text-ink-soft">
@@ -435,9 +444,9 @@ async function Today() {
 
       <Link
         href="/account/programs"
-        className="self-start text-[15px] font-medium underline underline-offset-4"
+        className="flex min-h-11 items-center gap-1.5 self-start text-[15px] font-medium"
       >
-        My programs
+        <span className="draw">My programs</span> <span aria-hidden="true">→</span>
       </Link>
     </>
   );
@@ -480,7 +489,7 @@ async function AddedToday() {
 // C-Today and G-Today (one screen for every sport), T-TodayEmpty when there is no program.
 export default function TodayPage() {
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pb-24 pt-8 md:px-10">
+    <main className="wrap flex flex-col gap-6 pb-24 pt-6 md:pt-8">
       <Suspense fallback={null}>
         <Today />
       </Suspense>
@@ -497,9 +506,9 @@ function WeekRing({ done, goal }: { done: number; goal: number }) {
   const c = 2 * Math.PI * r;
   const filled = Math.min(done, goal) / goal;
   return (
-    <p className="m-0 flex items-center gap-2 text-[14px] font-medium">
-      <svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40" className="-rotate-90">
-        <circle cx="20" cy="20" r={r} fill="none" strokeWidth="5" className="stroke-line" />
+    <p className="m-0 flex animate-enter items-center gap-3 text-[15px] font-medium [--d:120ms]">
+      <svg aria-hidden="true" width="56" height="56" viewBox="0 0 40 40" className="-rotate-90">
+        <circle cx="20" cy="20" r={r} fill="none" strokeWidth="5" className="stroke-ink-soft" />
         <circle
           cx="20"
           cy="20"
@@ -508,7 +517,8 @@ function WeekRing({ done, goal }: { done: number; goal: number }) {
           strokeWidth="5"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - filled)}
-          className="stroke-ink"
+          strokeLinecap="round"
+          className="stroke-volt transition-[stroke-dashoffset] duration-700 ease-out"
         />
       </svg>
       <span>

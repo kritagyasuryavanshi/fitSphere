@@ -74,7 +74,7 @@ async function Ask({ searchParams }: PageProps<'/ask'>) {
         {chosen ? (
           <article aria-label="Answer" className="flex flex-col gap-4">
             <p className="m-0 max-w-[85%] self-end rounded-[20px] rounded-br-[4px] bg-ink px-5 py-3 text-[16px] text-paper">{chosen.question}</p>
-            <div className="flex flex-col gap-3 border border-line p-5 md:p-6 rounded-card">
+            <div className="flex flex-col gap-3 rounded-panel border border-line p-6">
               <p className="m-0 text-[13px] font-semibold uppercase tracking-wide text-muted">
                 {chosen.kind === 'referral' || chosen.kind === 'ed_referral'
                   ? 'Safety · no diagnosis'
@@ -178,7 +178,7 @@ export default function AskPage(props: PageProps<'/ask'>) {
   return (
     <main className="mx-auto flex w-full max-w-[1100px] flex-col gap-6 px-4 pb-24 pt-8 md:px-10">
       <div className="flex flex-col gap-2">
-        <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Ask AI</h1>
+        <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Ask AI</h1>
         <p className="m-0 max-w-[620px] text-[17px] text-ink-soft">Ask about technique, training and recovery. Answers link the coach-checked lessons they come from.</p>
       </div>
       <Suspense fallback={null}>

@@ -89,7 +89,7 @@ async function Coaching() {
           const at = programDay(p.start_date, p.weeks, today);
           const share = at ? Math.round((at.week / p.weeks) * 100) : 100;
           return (
-            <li key={p.enrollment_id} className="grid gap-6 bg-ink p-6 text-paper md:grid-cols-[auto_1fr_auto] md:items-center md:p-8">
+            <li key={p.enrollment_id} className="rounded-panel grid gap-6 bg-ink p-6 text-paper md:grid-cols-[auto_1fr_auto] md:items-center md:p-8">
               <span aria-hidden="true" className="flex size-20 items-center justify-center rounded-full bg-volt font-display text-[40px] text-ink">
                 {initial(p.coach_name)}
               </span>
@@ -124,7 +124,7 @@ async function Coaching() {
     return (
       <>
         {yourCoach ?? (
-          <section className="flex flex-col items-start gap-4 bg-ink p-8 text-paper md:p-10">
+          <section className="rounded-panel flex flex-col items-start gap-4 bg-ink p-8 text-paper md:p-10">
             <p className="m-0 font-display text-[40px] uppercase leading-none md:text-[56px]">No coaching yet.</p>
             <p className="m-0 max-w-[560px] text-[17px] text-[#d0d0d2]">
               Hire a coach below, or open the invite link your coach sent you. Their program then shows up here and in Today.
@@ -247,10 +247,10 @@ async function Coaching() {
 
 export default function CoachingPage() {
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-12 px-4 pb-24 pt-8 md:px-10">
+    <main className="wrap flex flex-col gap-12 pb-24 pt-6 md:pt-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Your coaching</h1>
+          <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Your coaching</h1>
           <p className="m-0 text-[17px] text-ink-soft">Your coach, your plan, and other coaches to compare.</p>
         </div>
         <Link href="/messages" className={buttonClass({ variant: 'light' })}>

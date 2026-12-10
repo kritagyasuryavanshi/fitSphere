@@ -40,7 +40,7 @@ async function ClosedNote({ searchParams }: PageProps<'/messages'>) {
 export default function MessagesPage(props: PageProps<'/messages'>) {
   return (
     <main className="mx-auto flex w-full max-w-[760px] flex-col gap-5 px-4 pb-24 pt-8 md:px-10">
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.92] md:text-[64px]">Messages</h1>
+      <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Messages</h1>
       <Suspense fallback={null}>
         <ClosedNote {...props} />
       </Suspense>
