@@ -23,7 +23,7 @@ import { onePerGroup } from '@/lib/variety';
 async function DeletedNotice({ searchParams }: { searchParams: PageProps<'/'>['searchParams'] }) {
   const { deleted } = await searchParams;
   return deleted === '1' ? (
-    <p role="status" className="mx-auto mt-4 w-full max-w-[1440px] border-l-4 border-success bg-success-soft px-4 py-3 text-[15px] font-medium md:px-10 xl:px-20">
+    <p role="status" className="m-0 self-start rounded-card border-l-4 border-success bg-success-soft px-4 py-3 text-[15px] font-medium text-ink">
       Your account and everything personal in it have been deleted.
     </p>
   ) : null;
@@ -247,13 +247,14 @@ function ForCoaches() {
 export default function Home({ searchParams }: PageProps<'/'>) {
   return (
     <main>
-      <Suspense fallback={null}>
-        <DeletedNotice searchParams={searchParams} />
-      </Suspense>
-      <section data-enter className="hero bg-ink pt-[65px] text-paper">
+      <section data-enter className="hero -mt-[65px] bg-ink pt-[65px] text-paper">
         <div className="wrap flex min-h-[calc(100svh-65px)] flex-col justify-center py-12 md:py-14">
           <div className={`hero-text ${split} items-center`}>
           <div className="flex flex-col gap-6 md:col-span-7">
+            {/* Inside the hero, which runs up under the fixed header. */}
+            <Suspense fallback={null}>
+              <DeletedNotice searchParams={searchParams} />
+            </Suspense>
             <p className={`${eyebrow} animate-enter text-mist`}>₹0 to start · boxing, S&amp;C, gym</p>
             <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.94] [--d:80ms] md:text-[clamp(64px,6.4vw,104px)]">
               Boxing and gym training with <span className="text-volt">real coaches.</span>

@@ -129,3 +129,12 @@ test('an admin sees People and the athlete site link; others cannot open People'
   await coachPage.goto('/admin/people');
   await expect(coachPage).toHaveURL('/not-allowed');
 });
+
+test('after moving from a page with a hero to one without, the heading sits below the fixed header', async ({ page }) => {
+  await page.goto('/');
+  // A client-side move: Next keeps the home page hidden in the DOM, hero included.
+  await page.evaluate(() => (document.querySelector('a[href="/exercises"]') as HTMLAnchorElement).click());
+  await expect(page).toHaveURL(/\/exercises/);
+  const h1 = await page.getByRole('heading', { level: 1 }).boundingBox();
+  expect(h1!.y).toBeGreaterThanOrEqual(64);
+});
