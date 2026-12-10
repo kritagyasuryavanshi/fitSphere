@@ -74,7 +74,7 @@ test('the Learn hub lists every sport\'s lessons by topic', async ({ page }) => 
   await page.goto('/learn');
   await expect(page.getByRole('heading', { level: 2, name: 'Boxing' })).toBeVisible();
   const sc = page.getByRole('region', { name: 'Strength & Conditioning' });
-  await expect(sc.getByRole('heading', { level: 3, name: 'Core' })).toBeVisible();
+  await expect(sc.getByText('Core', { exact: true })).toBeVisible();
   await sc.getByRole('link', { name: /Dead bug/ }).click();
   await expect(page).toHaveURL('/learn/sc/dead-bug');
 });

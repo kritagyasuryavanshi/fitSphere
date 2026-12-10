@@ -47,6 +47,11 @@
     overflow-x: clip;
   }
 
+  /* Anchors and keyboard focus stop clear of the sticky header. */
+  html {
+    scroll-padding-top: 80px;
+  }
+
   body {
     background: var(--color-paper);
     color: var(--color-ink);
