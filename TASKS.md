@@ -7,7 +7,7 @@ Build tasks live on the board: `docs/plans/board.json` (rendered at https://clau
 - [ ] Owner: push the `suryavanshi-claude` rulebook commit that brings Codex back (the push from LENOVO gets 403).
 - [ ] Owner: push the rulebook, and switch off unused plugins. The tooling audit lists the steps: https://claude.ai/artifact/NAWsRxJUah4godqxBrXA6T.
 - [ ] Owner: start form check Phase 1 by pasting the prompt at the end of `docs/plans/form-check-roadmap.md` (the design makeover is merged).
-- [ ] Owner: replace the stand-in photos `apps/web/public/images/gym-dumbbell.webp` (Nutrition) and `apps/web/public/images/coach-notes.webp` (For coaches) with your own.
+- [ ] Optional, owner: swap your own gym and coaching photos in for `apps/web/public/images/gym-curls.webp` and `coach-pads.webp`, then drop the footer credit line.
 - [ ] Owner: look at the new Today and coach dashboard on your phone.
 - [ ] Owner: after form check Phase 1, film 10 clips per movement (6 for calibration, 4 held out) and save their body points (roadmap Phase 2). Keep any clips already filmed: they can be run again.
 - [ ] Owner, before public launch: switch the AI to a paid Gemini or Claude key.

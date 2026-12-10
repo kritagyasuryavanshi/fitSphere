@@ -11,7 +11,7 @@ import { eyebrow, h2 } from '@/components/type';
 const tones = [
   { panel: 'bg-ink text-paper', photo: '/images/gloves-red.jpg', line: 'border-ink-soft', muted: 'text-faint', soft: 'text-mist', link: 'text-paper hover:text-volt' },
   { panel: 'bg-volt text-ink', photo: '/images/squat-bw.jpg', line: 'border-ink/15', muted: 'text-ink-soft', soft: 'text-ink', link: 'text-ink hover:text-ink' },
-  { panel: 'bg-mist text-ink', photo: '/images/gym-dumbbell.webp', line: 'border-line-strong', muted: 'text-muted', soft: 'text-ink-soft', link: 'text-ink hover:text-ink' },
+  { panel: 'bg-mist text-ink', photo: '/images/gym-curls.webp', line: 'border-line-strong', muted: 'text-muted', soft: 'text-ink-soft', link: 'text-ink hover:text-ink' },
 ];
 import { itemNoun, levelLabel, libraryItems, type LibraryItem } from '@/lib/content';
 import { db } from '@/lib/db';

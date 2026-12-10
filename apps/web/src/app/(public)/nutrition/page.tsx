@@ -64,7 +64,7 @@ export default function NutritionPage() {
             </div>
           </div>
           <div className="zoom relative aspect-[2/1] animate-enter overflow-hidden rounded-panel [--d:200ms] md:col-span-5 md:aspect-auto md:h-[min(600px,calc(100svh-240px))]">
-            <Image src="/images/gym-dumbbell.webp" alt="Dumbbells on a gym rack" fill priority sizes="(min-width: 768px) 60vw, 100vw" className="object-cover" />
+            <Image src="/images/gym-curls.webp" alt="A woman curls a dumbbell in front of a full dumbbell rack" fill priority sizes="(min-width: 768px) 60vw, 100vw" className="object-cover" />
           </div>
         </div>
         </div>

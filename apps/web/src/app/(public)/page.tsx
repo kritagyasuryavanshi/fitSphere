@@ -45,7 +45,7 @@ const screens = [
 ];
 
 // One photograph per sport card. The gym frame is a licensed stand-in (credit in the footer).
-const sportPhoto: Record<string, string> = { boxing: '/images/gloves-red.jpg', sc: '/images/squat-bw.jpg', gym: '/images/gym-dumbbell.webp' };
+const sportPhoto: Record<string, string> = { boxing: '/images/gloves-red.jpg', sc: '/images/squat-bw.jpg', gym: '/images/gym-curls.webp' };
 
 /** Four starter lessons in one row: two columns on a phone, four from a laptop up. */
 function LessonRow({ items }: { items: { category: string; item: LibraryItem }[] }) {
@@ -237,7 +237,7 @@ function ForCoaches() {
           </Link>
         </div>
         <div className="zoom relative aspect-[4/3] overflow-hidden rounded-panel md:col-span-6 md:aspect-auto md:h-full md:min-h-[480px]">
-          <Image src="/images/coach-notes.webp" alt="A coach takes notes on a clipboard while a boxing class trains" fill sizes="(min-width: 768px) 45vw, 100vw" className="object-cover" />
+          <Image src="/images/coach-pads.webp" alt="A coach holds focus pads while a boxer throws a punch" fill sizes="(min-width: 768px) 45vw, 100vw" className="object-cover" />
         </div>
       </div>
     </section>
