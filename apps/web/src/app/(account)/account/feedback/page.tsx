@@ -80,7 +80,7 @@ export default function FeedbackPage() {
       <Link href="/account" className="self-start text-[14px] font-medium underline underline-offset-4">
         Account
       </Link>
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.92] md:text-[64px]">Coach feedback</h1>
+      <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Coach feedback</h1>
       <Suspense fallback={null}>
         <Feedback />
       </Suspense>

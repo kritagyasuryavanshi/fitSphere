@@ -61,7 +61,7 @@ async function Pay({ params, searchParams }: PageProps<'/coaching/[id]/pay'>) {
 
   return (
     <>
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.92] md:text-[64px]">{g.status === 'accepted' ? 'Pay' : 'Paid'}</h1>
+      <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">{g.status === 'accepted' ? 'Pay' : 'Paid'}</h1>
       <p className="m-0 text-[18px]">
         {g.package_title}: {formatInr(g.price_paise)}
         {g.package_kind === 'monthly' ? ' for the first month' : ''}

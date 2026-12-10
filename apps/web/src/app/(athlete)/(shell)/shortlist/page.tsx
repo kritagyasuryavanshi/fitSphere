@@ -92,9 +92,9 @@ async function Remove() {
 
 export default function ShortlistPage() {
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-4 pb-24 pt-8 md:px-10">
+    <main className="wrap flex flex-col gap-8 pb-24 pt-6 md:pt-8">
       <div className="flex flex-col gap-2">
-        <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.92] md:text-[64px]">Shortlist</h1>
+        <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Shortlist</h1>
         <p className="m-0 text-[15px] text-muted">Only you see your shortlist. Coaches are not told.</p>
       </div>
       <Suspense fallback={null}>

@@ -73,7 +73,7 @@ async function Account() {
 
   return (
     <>
-      <section aria-labelledby="prof" className="flex flex-wrap items-center gap-5 bg-ink p-6 text-paper md:p-8">
+      <section aria-labelledby="prof" className="rounded-panel flex flex-wrap items-center gap-5 bg-ink p-6 text-paper md:p-8">
         <span aria-hidden="true" className="flex size-20 flex-none items-center justify-center rounded-full bg-volt font-display text-[40px] text-ink">
           {(viewer.name.trim()[0] ?? '?').toUpperCase()}
         </span>
@@ -88,7 +88,7 @@ async function Account() {
 
       <nav aria-label="Your things" className="grid gap-3 sm:grid-cols-2">
         {SHORTCUTS.map(([href, title, hint]) => (
-          <Link key={href} href={href} className="group flex min-h-[88px] items-center justify-between gap-4 border border-line p-5 hover:border-ink hover:text-ink rounded-card">
+          <Link key={href} href={href} className="group flex min-h-[88px] items-center justify-between gap-4 border border-line p-5 lift hover:border-ink hover:text-ink rounded-card">
             <span className="flex flex-col gap-1">
               <span className="text-[17px] font-semibold">{title}</span>
               <span className="text-[14px] text-muted">{hint}</span>
@@ -100,14 +100,14 @@ async function Account() {
         ))}
       </nav>
 
-      <section aria-labelledby="name" className="flex flex-col gap-4 border border-line p-5 md:p-6 rounded-card">
+      <section aria-labelledby="name" className="flex flex-col gap-4 rounded-panel border border-line p-6">
         <h2 id="name" className="m-0 text-[20px] font-semibold">
           Profile
         </h2>
         <NameForm name={viewer.name} />
       </section>
 
-      <section aria-labelledby="train" className="flex flex-col gap-3 border border-line p-5 md:p-6 rounded-card">
+      <section aria-labelledby="train" className="flex flex-col gap-3 rounded-panel border border-line p-6">
         <div className="flex items-center justify-between gap-4">
           <h2 id="train" className="m-0 text-[20px] font-semibold">
             Training
@@ -126,7 +126,7 @@ async function Account() {
         </dl>
       </section>
 
-      <section aria-labelledby="ai" className="flex flex-col border border-line px-5 pt-5 md:px-6 md:pt-6">
+      <section aria-labelledby="ai" className="flex flex-col rounded-panel border border-line px-6 pt-6">
         <h2 id="ai" className="m-0 mb-2 text-[20px] font-semibold">
           AI and privacy
         </h2>
@@ -135,7 +135,7 @@ async function Account() {
         ))}
       </section>
 
-      <section aria-labelledby="data" className="flex flex-col gap-4 border border-line p-5 md:p-6 rounded-card">
+      <section aria-labelledby="data" className="flex flex-col gap-4 rounded-panel border border-line p-6">
         <h2 id="data" className="m-0 text-[20px] font-semibold">
           Your data
         </h2>
@@ -148,7 +148,7 @@ async function Account() {
             Read the privacy policy
           </Link>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-4 border border-danger-soft bg-danger-soft p-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-danger-soft bg-danger-soft p-4">
           <div>
             <p className="m-0 text-[16px] font-medium">Delete account</p>
             <p className="m-0 text-[14px] text-ink-soft">Removes your profile, logs and saved lessons. This cannot be undone.</p>
@@ -172,7 +172,7 @@ async function Account() {
 export default function AccountPage() {
   return (
     <main className="mx-auto flex w-full max-w-[880px] flex-col gap-6 px-4 py-10 md:px-10">
-      <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Account</h1>
+      <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Account</h1>
       <Suspense fallback={null}>
         <Account />
       </Suspense>

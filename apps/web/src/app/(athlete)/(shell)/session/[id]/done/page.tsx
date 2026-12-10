@@ -196,7 +196,7 @@ async function Done({ params, searchParams }: PageProps<'/session/[id]/done'>) {
     <>
       <div className="flex flex-col gap-2">
         <p className="m-0 text-[15px] text-muted">{where}</p>
-        <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">
+        <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">
           {log.category_id === 'gym' ? 'Workout done.' : 'Session done.'}
         </h1>
       </div>
@@ -378,7 +378,7 @@ async function Done({ params, searchParams }: PageProps<'/session/[id]/done'>) {
 // T-SessionDone and G-WorkoutDone: every number comes from the saved logs through summarise().
 export default function DonePage(props: PageProps<'/session/[id]/done'>) {
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pb-24 pt-8 md:px-10">
+    <main className="wrap flex flex-col gap-6 pb-24 pt-6 md:pt-8">
       <Suspense fallback={null}>
         <Done {...props} />
       </Suspense>

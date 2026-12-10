@@ -71,7 +71,7 @@ async function Saved({ searchParams }: PageProps<'/account/saved'>) {
 export default function SavedPage(props: PageProps<'/account/saved'>) {
   return (
     <main className="mx-auto flex w-full max-w-[760px] flex-col gap-6 px-4 pb-20 pt-8 md:px-10">
-      <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Saved</h1>
+      <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Saved</h1>
       <Suspense fallback={null}>
         <Saved {...props} />
       </Suspense>
