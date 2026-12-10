@@ -6,7 +6,8 @@ Build tasks live on the board: `docs/plans/board.json` (rendered at https://clau
 - [ ] Owner: finish `docs/memory/overnight.md` (migrations and merges are done): Gemini env vars; the real eval; confirm 14416, the cap of 200 and the privacy text; the invite form.
 - [ ] Owner: push the `suryavanshi-claude` rulebook commit that brings Codex back (the push from LENOVO gets 403).
 - [ ] Owner: push the rulebook, and switch off unused plugins. The tooling audit lists the steps: https://claude.ai/artifact/NAWsRxJUah4godqxBrXA6T.
-- [ ] Owner: after PR #142 merges, sign in as admin, check a 60 s clip on your phone, and send the timing line the "Save test clip" panel shows.
+- [ ] Owner: rerun your squat clip on the phone as admin; the timing line should say "at normal speed", about 40 s.
+- [ ] Owner: decide whether form check test clips (stick-figure points, no video) may sit in the public repo, or need a private place.
 - [ ] Optional, owner: swap your own gym and coaching photos in for `apps/web/public/images/gym-curls.webp` and `coach-pads.webp`, then drop the footer credit line.
 - [ ] Owner: look at the new Today and coach dashboard on your phone.
 - [ ] Owner: after form check Phase 1, film 10 clips per movement (6 for calibration, 4 held out) and save each with "Save test clip" (roadmap Phase 2). Keep any clips already filmed: they can be run again.
