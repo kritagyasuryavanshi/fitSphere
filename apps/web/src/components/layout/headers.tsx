@@ -56,8 +56,11 @@ function Logo({ badge }: { badge?: string }) {
 
 function Frame({ label, logo, links, right }: { label: string; logo: ReactNode; links: ReactNode; right: ReactNode }) {
   return (
-    // Fixed, with the body padded by its height (tokens.css), so a screen below it is the whole window (taste-skill SR-2).
+    // Fixed, with a spacer of its height in flow, so a screen below it is the whole window (taste-skill SR-2). A page
+    // that opens with a .hero pulls it up under the header (-mt-[65px]). The spacer is a sibling of the header, so a
+    // route Next keeps hidden after navigation hides both; a body:has() rule would still match the hidden header.
     <>
+      <div aria-hidden="true" className="h-[65px] flex-none" />
       <header className="nav fixed inset-x-0 top-0 z-40 h-[65px] border-b border-line/80 bg-paper/85 backdrop-blur-md backdrop-saturate-150">
       <nav aria-label={label} className="wrap flex h-16 items-center justify-between gap-5">
         {logo}

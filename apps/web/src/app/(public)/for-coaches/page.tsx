@@ -120,7 +120,7 @@ async function Apply() {
 export default function ForCoachesPage() {
   return (
     <main>
-      <section data-enter className="hero bg-ink pt-[65px] text-paper">
+      <section data-enter className="hero -mt-[65px] bg-ink pt-[65px] text-paper">
         <div className="wrap flex min-h-[calc(100svh-65px)] flex-col justify-center py-12 md:py-14">
           <div className={`hero-text ${split} items-center`}>
           <div className="flex flex-col gap-6 md:col-span-6">

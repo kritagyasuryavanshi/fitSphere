@@ -146,7 +146,3 @@
 .loop-pause svg { width: 14px; height: 14px; fill: currentColor; }
 @media (prefers-reduced-motion: reduce) { .loop-pause { display: none; } }
 
-/* The fixed app header (headers.tsx) keeps its height of room at the top of the page. A page that opens with a
-   .hero lets the hero run under the header from y 0 and pad itself, so the hero is exactly the first screen. */
-body:has(header.nav) { padding-top: 65px; }
-body:has(section.hero) { padding-top: 0; }
