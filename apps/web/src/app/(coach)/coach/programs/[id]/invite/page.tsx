@@ -25,7 +25,7 @@ async function Invite({ params, searchParams }: PageProps<'/coach/programs/[id]/
 
   return (
     <>
-      <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Invite athletes</h1>
+      <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Invite athletes</h1>
       <p className="m-0 text-[18px] font-medium">{program.title}</p>
       {reset === '1' ? (
         <p role="status" className="m-0 bg-success-soft p-4 text-[15px] font-medium text-success">
@@ -71,7 +71,7 @@ async function Invite({ params, searchParams }: PageProps<'/coach/programs/[id]/
         )}
       </section>
 
-      <section aria-labelledby="reset" className="flex flex-col items-start gap-3 border border-line p-5 rounded-card">
+      <section aria-labelledby="reset" className="flex flex-col items-start gap-3 rounded-panel border border-line p-6">
         <h2 id="reset" className="m-0 text-[18px] font-medium">
           Link shared too widely?
         </h2>

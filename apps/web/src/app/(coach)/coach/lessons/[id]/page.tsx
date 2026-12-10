@@ -122,7 +122,7 @@ async function Editor({ params, searchParams }: PageProps<'/coach/lessons/[id]'>
 
 export default function EditorPage(props: PageProps<'/coach/lessons/[id]'>) {
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pb-20 pt-8 md:px-10">
+    <main className="wrap flex flex-col gap-6 pb-20 pt-6 md:pt-8">
       <Link href="/coach/lessons" className="self-start text-[14px] font-medium underline underline-offset-4">
         My lessons
       </Link>

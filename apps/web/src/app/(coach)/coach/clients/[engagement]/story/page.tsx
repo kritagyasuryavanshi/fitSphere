@@ -49,7 +49,7 @@ async function Story({ params, searchParams }: PageProps<'/coach/clients/[engage
 
   return (
     <>
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.92] md:text-[64px]">Client story</h1>
+      <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Client story</h1>
       <p className="m-0 text-[16px] text-ink-soft">
         About your client on {g.package_title}. It shows on your profile only after they approve these exact words. Photos need their second, separate approval.
       </p>

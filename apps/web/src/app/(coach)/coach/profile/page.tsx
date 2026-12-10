@@ -85,7 +85,7 @@ async function Editor() {
             <SlotsEditor initial={slots.data!.map((s) => ({ dow: s.dow, start: s.start_time.slice(0, 5), minutes: s.minutes }))} />
           </section>
 
-          <section aria-labelledby="agreement" className="flex flex-col gap-3 border border-line p-5 rounded-card">
+          <section aria-labelledby="agreement" className="flex flex-col gap-3 rounded-panel border border-line p-6">
             <h2 id="agreement" className="m-0 text-[22px] font-semibold">
               Coach agreement
             </h2>
@@ -124,7 +124,7 @@ async function Editor() {
 export default function CoachProfilePage() {
   return (
     <main className="mx-auto flex w-full max-w-[960px] flex-col gap-8 px-4 pb-24 pt-8 md:px-10">
-      <h1 className="m-0 font-display text-[48px] font-normal uppercase leading-[0.92] md:text-[64px]">Your marketplace profile</h1>
+      <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Your marketplace profile</h1>
       <Suspense fallback={null}>
         <Editor />
       </Suspense>

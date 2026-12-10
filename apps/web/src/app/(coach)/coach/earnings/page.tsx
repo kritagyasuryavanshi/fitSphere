@@ -37,7 +37,7 @@ async function Earnings() {
 export default function EarningsPage() {
   return (
     <main className="mx-auto flex max-w-[1080px] flex-col gap-6 px-4 py-10 md:px-10">
-      <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Earnings</h1>
+      <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Earnings</h1>
       <Suspense fallback={null}>
         <Earnings />
       </Suspense>

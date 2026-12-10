@@ -95,7 +95,7 @@ async function Athlete({ params }: PageProps<'/coach/athletes/[enrollment]'>) {
         All athletes
       </Link>
       <div className="flex flex-col gap-2">
-        <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">{name}</h1>
+        <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">{name}</h1>
         <p className="m-0 text-[15px] text-muted">
           {current?.title ?? 'Program'} · {at ? `week ${at.week}` : 'finished'} · joined {indiaDay.format(new Date(e.joined_at))}
         </p>
@@ -176,7 +176,7 @@ async function Athlete({ params }: PageProps<'/coach/athletes/[enrollment]'>) {
           </section>
         </div>
 
-        <aside aria-labelledby="feedback" className="flex min-w-0 flex-[1_1_320px] flex-col gap-5 border border-line p-5 rounded-card">
+        <aside aria-labelledby="feedback" className="flex min-w-0 flex-[1_1_320px] flex-col gap-5 rounded-panel border border-line p-6">
           <h2 id="feedback" className="m-0 text-[20px] font-semibold">
             Give feedback
           </h2>
@@ -215,7 +215,7 @@ async function Athlete({ params }: PageProps<'/coach/athletes/[enrollment]'>) {
 
 export default function AthletePage(props: PageProps<'/coach/athletes/[enrollment]'>) {
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pb-24 pt-8 md:px-10">
+    <main className="wrap flex flex-col gap-6 pb-24 pt-6 md:pt-8">
       <Suspense fallback={null}>
         <Athlete {...props} />
       </Suspense>
