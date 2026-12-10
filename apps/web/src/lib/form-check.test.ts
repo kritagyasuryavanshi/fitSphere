@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { exercises } from './exercises';
-import { analyse, angle, type Frame, movementFor, movementsFor, type Point } from './form-check';
+import { analyse, angle, faultsOf, type Frame, movementFor, movements, movementsFor, type Point, setupCheck } from './form-check';
+import { type Fixture, fixtureMisses, loadFixtures } from './form-check-fixtures';
 
 // MediaPipe pose indices: 0 nose, 11/12 shoulders, 13/14 elbows, 15/16 wrists, 23/24 hips, 25/26 knees, 27/28 ankles.
 type XY = [number, number];
@@ -512,5 +513,129 @@ describe('stance and guard (hold)', () => {
     expect(ok(analyse('stance-guard', hold(body({ le: [0.72, 0.36] }), 10)), 'elbows:')).toBe(false);
     expect(ok(analyse('stance-guard', hold(body({ n: [0.5, 0.1] }), 10)), 'chin:')).toBe(false);
     expect(ok(analyse('stance-guard', hold(body({ la: [0.55, 0.9], ra: [0.45, 0.9] }), 10)), 'feet:')).toBe(false);
+  });
+});
+
+// Phase 1, "Trust": abstain on gaps, rep guards, the setup check and test fixtures (docs/plans/form-check-roadmap.md).
+
+/** A side-view standing pose whose knee bends to `deg` degrees (180 is straight). */
+function knee(deg: number): Point[] {
+  const r = (deg * Math.PI) / 180;
+  return pose({ S: [0.5, 0.2], H: [0.5, 0.5], K: [0.5, 0.7], A: [0.5 + 0.2 * Math.sin(r), 0.7 - 0.2 * Math.cos(r)] });
+}
+
+describe('frames the camera missed', () => {
+  const two = () => clip([stand, deep, stand, deep, stand]);
+
+  it('gives no verdict on a rep with a gap over 0.30 s, and says so', () => {
+    // Drop 0.5 s in the middle of the second rep's way down.
+    const frames = two().filter((f) => !(f.t > 1.85 && f.t < 2.35));
+    const r = analyse('squat', frames);
+    if ('error' in r) throw new Error(r.error);
+    expect(r.reps).toBe(1);
+    expect(r.unclear).toEqual([2]);
+    expect(r.perRep.map((x) => x.n)).toEqual([1]);
+  });
+
+  it('gives no verdict on a rep with under 80% of its frames in one half', () => {
+    // Every other frame lost on the second rep's way down: gaps of 0.2 s, but only half the frames.
+    const frames = two().filter((f) => !(f.t > 1.65 && f.t < 2.4 && Math.round(f.t * 10) % 2));
+    const r = analyse('squat', frames);
+    if ('error' in r) throw new Error(r.error);
+    expect(r.unclear).toEqual([2]);
+    expect(r.reps).toBe(1);
+  });
+
+  it('keeps a shallow rep it could not see out of the fault count', () => {
+    const frames = clip([stand, deep, stand, shallow, stand]).filter((f) => !(f.t > 1.85 && f.t < 2.35));
+    const r = analyse('squat', frames);
+    expect(ok(r, 'depth')).toBe(true);
+  });
+
+  it('reads real, uneven frame times', () => {
+    // 30 frames a second with a few dropped here and there, as playback gives them.
+    const dense = clip([stand, deep, stand, deep, stand], 24).map((f) => ({ ...f, t: f.t / 3 }));
+    const r = analyse('squat', dense.filter((_, i) => i % 7 !== 3));
+    expect('error' in r ? r.error : r.unclear).toEqual([]);
+    expect('error' in r ? r.error : r.reps).toBe(2);
+  });
+
+  it('says so when it could see no rep clearly', () => {
+    const frames = clip([stand, deep, stand]).filter((f) => !(f.t > 0.35 && f.t < 0.85));
+    expect(analyse('squat', frames)).toEqual({ error: expect.stringMatching(/clearly/) });
+  });
+});
+
+describe('rep guards', () => {
+  it('does not count one-frame jitter across the zones as reps', () => {
+    // Standing, with the knee reading flicking to 138 degrees for single frames.
+    const frames: Frame[] = [];
+    for (let i = 0; i < 40; i++) frames.push({ t: i / 10, pose: knee(i % 8 === 4 ? 138 : 170) });
+    expect(analyse('squat', frames)).toEqual({ error: expect.stringMatching(/No reps/) });
+  });
+
+  it('does not count a slow swing under 25 degrees as a rep', () => {
+    expect(analyse('squat', clip([knee(158), knee(137), knee(158)]))).toEqual({ error: expect.stringMatching(/No reps/) });
+  });
+
+  it('still counts a quick punch that holds each half for 0.20 s', () => {
+    const body = { S: [0.5, 0.3] as XY, H: [0.5, 0.6] as XY, K: [0.5, 0.75] as XY, A: [0.5, 0.9] as XY };
+    const guard = pose({ ...body, E: [0.58, 0.42], W: [0.6, 0.3] });
+    const out = pose({ ...body, E: [0.62, 0.3], W: [0.74, 0.3] });
+    expect(analyse('jab', clip([guard, out, guard], 2))).toMatchObject({ reps: 1 });
+    // One frame out and straight back is a flicker, not a jab.
+    expect(analyse('jab', clip([guard, out, guard], 1))).toEqual({ error: expect.stringMatching(/No reps/) });
+  });
+});
+
+describe('setup check', () => {
+  const side = clip([stand, stand, stand]);
+  it('passes a side view with the whole body in frame', () => {
+    expect(setupCheck('squat', side)).toBeNull();
+  });
+
+  it('stops when the legs are cut off', () => {
+    const cut = side.map((f) => ({ ...f, pose: f.pose!.map((p, i) => (i >= 25 ? { ...p, visibility: 0.05 } : p)) }));
+    expect(setupCheck('squat', cut)).toMatch(/whole body/);
+  });
+
+  it('stops a side-on movement filmed from the front, and a front movement filmed side on', () => {
+    const front = clip([pose({ S: [0.6, 0.3], H: [0.58, 0.6], K: [0.58, 0.75], A: [0.58, 0.9] }, { S: [0.4, 0.3], H: [0.42, 0.6], K: [0.42, 0.75], A: [0.42, 0.9] })]);
+    expect(setupCheck('deadlift', front)).toMatch(/side on/);
+    expect(setupCheck('lead-hook', side)).toMatch(/facing the camera/);
+    // A squat reads from either side: the knees check needs the front view.
+    expect(setupCheck('squat', front)).toBeNull();
+  });
+
+  it('stops when no one is in the picture', () => {
+    expect(setupCheck('squat', side.map((f) => ({ ...f, pose: null })))).toMatch(/could not see/i);
+  });
+});
+
+describe('fault labels', () => {
+  it('lists every fault a movement can name', () => {
+    expect(faultsOf('squat')).toEqual(['Depth', 'Chest', 'Knees', 'Tempo', 'Consistency']);
+    expect(faultsOf('plank')).toEqual(['Hips']);
+    for (const m of movements) expect(faultsOf(m.id).length, m.id).toBeGreaterThan(0);
+  });
+
+  it('names only listed faults in its findings', () => {
+    const r = analyse('squat', clip([stand, deep, stand, shallow, stand]));
+    if ('error' in r) throw new Error(r.error);
+    for (const f of r.findings) expect(faultsOf('squat')).toContain(f.text.split(':')[0]);
+  });
+});
+
+describe('test clip fixtures', () => {
+  const base = (labels: Fixture['labels']): Fixture => ({ schema: 1, movement: 'squat', view: 'side', aspect: 1, model: 'test', checkerVersion: 'test', frames: clip([stand, deep, stand, shallow, stand]), labels });
+
+  it('passes every committed fixture: no fault labelled present is praised', () => {
+    const all = loadFixtures();
+    expect(all.length).toBeGreaterThan(0);
+    for (const { name, fixture } of all) expect(fixtureMisses(fixture), name).toEqual([]);
+  });
+
+  it('fails a fixture whose present fault the check praises, and skips unsure labels', () => {
+    expect(fixtureMisses(base({ kind: 'bad', subtle: false, final: false, faults: { Depth: 'present', Chest: 'present', Knees: 'unsure' } }))).toEqual(['Chest']);
   });
 });

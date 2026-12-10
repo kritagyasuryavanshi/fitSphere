@@ -17,19 +17,27 @@ export type Finding = {
 };
 /** One rep: its number, the time of its deepest point, the joint angle there, the seconds of its two halves (see phaseNames), and its faults ("Depth"). */
 export type RepResult = { n: number; t: number; angle: number; phases: [number, number]; faults: string[] };
-/** hold: a held position, not reps. Then reps is the seconds held in position and good the seconds with no fault; perRep is empty. */
-export type Report = { reps: number; good: number; joint: string; phaseNames: [string, string]; perRep: RepResult[]; findings: Finding[]; hold?: true } | { error: string };
+/**
+ * hold: a held position, not reps. Then reps is the seconds held in position and good the seconds with no fault; perRep is empty.
+ * unclear: reps the camera did not see well enough to judge (a gap over 0.30 s, or under 80% of the frames in a half). They get no
+ * verdict and stay out of reps, good and every finding; their numbers keep the video's order, so rep 3 is still the third rep.
+ */
+export type Report = { reps: number; good: number; joint: string; phaseNames: [string, string]; perRep: RepResult[]; findings: Finding[]; unclear: number[]; hold?: true } | { error: string };
+
+/** Changes when the rules change, so a stored test clip names the checker that read it. */
+export const CHECKER_VERSION = '2026-12-10.trust';
 
 /**
  * calibrated: the check got at least 5 of 6 real clips right (D4 in docs/memory/decision-movement-cards.md). Athletes see only
  * calibrated movements; admins see all, to film the clips. camera: how to film it.
  */
 /** film: the faulty clips to act out for calibration, one per fault the check names. */
-export type MovementInfo = { id: Movement; name: string; slugs: string[]; camera: 'side' | 'front'; calibrated: boolean; hold?: true; film?: string[] };
+/** anyView: the rules read it from either side, so the setup check does not stop a front view. */
+export type MovementInfo = { id: Movement; name: string; slugs: string[]; camera: 'side' | 'front'; calibrated: boolean; hold?: true; film?: string[]; anyView?: true };
 
 // Every movement is filmed side on: it shows depth, lockout and body line, and a jab crosses the picture.
 export const movements: MovementInfo[] = [
-  { id: 'squat', name: 'Squat', slugs: ['barbell-squat', 'bodyweight-squat', 'goblet-squat', 'front-barbell-squat', 'dumbbell-squat'], camera: 'side', calibrated: true },
+  { id: 'squat', name: 'Squat', slugs: ['barbell-squat', 'bodyweight-squat', 'goblet-squat', 'front-barbell-squat', 'dumbbell-squat'], camera: 'side', calibrated: true, anyView: true },
   { id: 'deadlift', name: 'Deadlift', slugs: ['barbell-deadlift', 'sumo-deadlift'], camera: 'side', calibrated: true },
   { id: 'push-up', name: 'Push-up', slugs: ['pushups', 'push-ups-with-feet-elevated', 'push-ups-close-triceps-position'], camera: 'side', calibrated: true },
   { id: 'overhead-press', name: 'Overhead press', slugs: ['standing-military-press', 'standing-dumbbell-press'], camera: 'side', calibrated: true },
@@ -85,10 +93,13 @@ const elbow = (s: Side) => angle(s.S, s.E, s.W);
  * at/body/v: the rep's extreme frame. start: the last frame before the rep left the rest zone.
  * after: the rest frames that follow the rep, up to the next one, with the most rested of them (the lockout, the top of a swing).
  */
-type Rep = { n: number; from: number; to: number; at: Frame; body: Body; v: number; start: Body; frames: { t: number; body: Body }[]; after: { v: number; body: Body }; afterFrames: Body[] };
+/** restV: the most rested reading before the rep, for the minimum swing. */
+type Rep = { n: number; from: number; to: number; at: Frame; body: Body; v: number; restV: number; start: Body; frames: { t: number; body: Body }[]; after: { v: number; body: Body }; afterFrames: Body[] };
 
 type Spec = {
   need: Key[];
+  /** The fault labels its rules name, in their order (the text before the colon). */
+  faults: string[];
   /** The joint the signal reads, for the per-rep numbers. */
   joint: string;
   /** The two halves of a rep: leaving the rest position, then coming back. */
@@ -104,6 +115,8 @@ type Spec = {
   rules: (reps: Rep[]) => Finding[];
   /** Per frame, how strongly a side is the one to read; the side with the higher total wins. Default: how well the camera sees it. */
   pick?: (s: Side) => number;
+  /** The signal in degrees, for the minimum swing. Default: it already is degrees. */
+  deg?: (v: number) => number;
 };
 
 /** One finding over all reps: ok when no rep is bad; otherwise names how many and points at the first bad one. */
@@ -122,6 +135,7 @@ const hipDrop = (b: Side) => b.H.y - (b.S.y + ((b.K.y - b.S.y) * (b.H.x - b.S.x)
 
 const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
   squat: {
+    faults: ['Depth', 'Chest', 'Knees'],
     joint: 'Knee',
     phases: ['Down', 'Up'],
     tempo: true,
@@ -150,6 +164,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     },
   },
   deadlift: {
+    faults: ['Lockout', 'Knees'],
     joint: 'Hip',
     phases: ['Up', 'Down'],
     need: ['S', 'H', 'K', 'A'],
@@ -169,6 +184,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     ],
   },
   'push-up': {
+    faults: ['Depth', 'Body line'],
     joint: 'Elbow',
     phases: ['Down', 'Up'],
     tempo: true,
@@ -193,6 +209,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     },
   },
   'overhead-press': {
+    faults: ['Lockout', 'Lean'],
     joint: 'Elbow',
     phases: ['Up', 'Down'],
     need: ['S', 'E', 'W', 'H', 'K'],
@@ -206,6 +223,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     ],
   },
   lunge: {
+    faults: ['Depth', 'Torso'],
     joint: 'Knee',
     phases: ['Down', 'Up'],
     tempo: true,
@@ -220,6 +238,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     ],
   },
   'romanian-deadlift': {
+    faults: ['Depth', 'Knees', 'Lockout'],
     joint: 'Hip',
     phases: ['Down', 'Up'],
     tempo: true,
@@ -235,6 +254,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     ],
   },
   'glute-bridge': {
+    faults: ['Lockout', 'Lower back'],
     joint: 'Hip',
     phases: ['Up', 'Down'],
     need: ['S', 'H', 'K'],
@@ -252,6 +272,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     },
   },
   'kettlebell-swing': {
+    faults: ['Hinge', 'Hips', 'Bell'],
     joint: 'Hip',
     phases: ['Down', 'Up'],
     need: ['S', 'E', 'W', 'H', 'K', 'A'],
@@ -282,6 +303,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     },
   },
   jab: {
+    faults: ['Extension', 'Rear hand'],
     joint: 'Elbow',
     phases: ['Out', 'Back'],
     need: ['S', 'E', 'W'],
@@ -302,6 +324,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     },
   },
   cross: {
+    faults: ['Extension', 'Lead hand', 'Balance'],
     joint: 'Elbow',
     phases: ['Out', 'Back'],
     need: ['S', 'E', 'W', 'H'],
@@ -323,6 +346,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     },
   },
   'lead-hook': {
+    faults: ['Elbow', 'Arm', 'Rear hand'],
     joint: 'Elbow height',
     phases: ['Out', 'Back'],
     need: ['S', 'E', 'W'],
@@ -332,6 +356,8 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     signal: (b) => (b.near.E.y - b.near.S.y) / (Math.hypot(b.near.E.x - b.near.S.x, b.near.E.y - b.near.S.y) || 1e-6),
     rest: (v) => v > 0.6,
     work: (v) => v < 0.45,
+    // The signal is the cosine of the upper arm's angle from hanging straight down.
+    deg: (v) => (Math.acos(Math.max(-1, Math.min(1, v))) * 180) / Math.PI,
     extreme: 'min',
     rules: (reps) => {
       const seen = reps.filter((r) => (r.body.far.W.visibility ?? 1) >= SURE && (r.body.far.S.visibility ?? 1) >= SURE);
@@ -345,6 +371,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     },
   },
   'dumbbell-row': {
+    faults: ['Pull', 'Back'],
     joint: 'Elbow',
     phases: ['Up', 'Down'],
     need: ['S', 'E', 'W', 'H'],
@@ -358,6 +385,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     ],
   },
   'bicep-curl': {
+    faults: ['Range', 'Elbow', 'Swing', 'Bottom'],
     joint: 'Elbow',
     phases: ['Up', 'Down'],
     tempo: true,
@@ -378,6 +406,11 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     },
   },
 };
+
+// Phase 1 trust rules (docs/plans/form-check-roadmap.md): a rep needs this long in each half, and this much movement.
+const PUNCHES: Movement[] = ['jab', 'cross', 'lead-hook'];
+const MIN_SWING = 25; // degrees
+const MAX_GAP = 0.3; // seconds between usable frames inside a rep
 
 // Degrees a second: a controlled 2-second squat moves about 60, a drop 200 or more. Speed, not time, so a short shallow rep is not called a drop.
 const FAST = 120;
@@ -407,7 +440,7 @@ function consistency(spec: Spec, reps: Rep[]): Finding[] {
   const worst = reps.reduce((a, r) => (better(a.v, r.v) ? r : a));
   const spread = Math.round(Math.abs(best.v - worst.v));
   if (spread < SPREAD) return [{ ok: true, text: `Consistency: every rep matched, within ${spread} degrees.` }];
-  const last = worst.n === reps.length;
+  const last = worst === reps.at(-1);
   return [
     {
       ok: false,
@@ -503,7 +536,7 @@ function analyseHold(spec: HoldSpec, frames: Frame[], sideName: 'left' | 'right'
     return { ok: false, text: c.badText(secs(bad.length), total, bad[0]!.body), t: bad[0]!.t, tip: c.tip };
   });
   const good = secs(held.filter((s) => !spec.checks.some((c) => c.bad(s.body))).length);
-  return { hold: true, reps: total, good, joint: '', phaseNames: ['', ''], perRep: [], findings };
+  return { hold: true, reps: total, good, joint: '', phaseNames: ['', ''], perRep: [], findings, unclear: [] };
 }
 
 function sideOf(pose: Point[], side: 'left' | 'right'): Side {
@@ -527,6 +560,7 @@ export function analyse(m: Movement, raw: Frame[], aspect = 1): Report {
   const frames = aspect === 1 ? raw : raw.map((f) => ({ ...f, pose: f.pose && f.pose.map((p) => ({ ...p, x: p.x * aspect })) }));
   if (m === 'plank' || m === 'stance-guard') return analyseHold(holds[m], frames, pickSide(holds[m], frames));
   const spec = specs[m];
+  const minPhase = PUNCHES.includes(m) ? 0.2 : 0.3;
   const sideName = pickSide(spec, frames);
   const seen: { t: number; body: Body; frame: Frame }[] = [];
   for (const f of frames) {
@@ -543,6 +577,8 @@ export function analyse(m: Movement, raw: Frame[], aspect = 1): Report {
   let current: Rep | null = null;
   let resting: Body | null = null;
   let restT = 0;
+  let restV = 0;
+  const moreRested = (a: number, b: number) => (spec.extreme === 'min' ? a > b : a < b);
   for (const s of seen) {
     const v = spec.signal(s.body);
     const last = phase === 'rest' ? reps.at(-1) : undefined;
@@ -552,18 +588,23 @@ export function analyse(m: Movement, raw: Frame[], aspect = 1): Report {
     }
     if (phase !== 'work') {
       if (spec.rest(v)) {
+        if (phase !== 'rest' || moreRested(v, restV)) restV = v;
         phase = 'rest';
         resting = s.body;
         restT = s.t;
       } else if (phase === 'rest' && spec.work(v)) {
         phase = 'work';
-        current = { n: reps.length + 1, from: restT, to: 0, at: s.frame, body: s.body, v, start: resting!, frames: [], after: { v, body: s.body }, afterFrames: [] };
+        current = { n: reps.length + 1, from: restT, to: 0, at: s.frame, body: s.body, v, restV, start: resting!, frames: [], after: { v, body: s.body }, afterFrames: [] };
       }
     } else if (spec.rest(v)) {
-      reps.push({ ...current!, to: s.t, after: { v, body: s.body }, afterFrames: [] });
+      const rep = { ...current!, to: s.t, after: { v, body: s.body }, afterFrames: [] };
+      // A real rep spends time in each half and moves far enough; one-frame flickers across the zones are noise.
+      const deg = spec.deg ?? ((x: number) => x);
+      if (Math.min(rep.at.t - rep.from, rep.to - rep.at.t) >= minPhase - 1e-6 && Math.abs(deg(rep.restV) - deg(rep.v)) >= MIN_SWING) reps.push({ ...rep, n: reps.length + 1 });
       phase = 'rest';
       resting = s.body;
       restT = s.t;
+      restV = v;
       current = null;
     }
     if (current) {
@@ -572,8 +613,58 @@ export function analyse(m: Movement, raw: Frame[], aspect = 1): Report {
     }
   }
   if (!reps.length) return { error: `No reps found. Start in the starting position, film at least one full rep, and stay side on to the camera with your whole body in frame.` };
+  const step = frameStep(raw);
+  const clear = (r: Rep) => {
+    const ts = seen.filter((s) => s.t >= r.from - 1e-6 && s.t <= r.to + 1e-6).map((s) => s.t);
+    if (ts.some((t, i) => i > 0 && t - ts[i - 1]! > MAX_GAP + 1e-6)) return false;
+    const enough = (a: number, b: number) => ts.filter((t) => t >= a - 1e-6 && t <= b + 1e-6).length >= 0.8 * ((b - a) / step + 1);
+    return enough(r.from, r.at.t) && enough(r.at.t, r.to);
+  };
+  const unclear = reps.filter((r) => !clear(r)).map((r) => r.n);
+  reps.splice(0, reps.length, ...reps.filter((r) => !unclear.includes(r.n)));
+  if (!reps.length) return { error: `We could not see your reps clearly. Film in good light, keep the phone still, and keep your whole body in frame.` };
   const halves = (r: Rep): [number, number] => [Math.round((r.at.t - r.from) * 10) / 10, Math.round((r.to - r.at.t) * 10) / 10];
   const findings = [...spec.rules(reps), ...tempo(spec, reps, halves), ...consistency(spec, reps)];
   const perRep = reps.map((r) => ({ n: r.n, t: r.at.t, angle: Math.round(r.v), phases: halves(r), faults: findings.filter((f) => f.reps?.includes(r.n)).map((f) => f.text.split(':')[0]!) }));
-  return { reps: reps.length, joint: spec.joint, phaseNames: spec.phases, good: perRep.filter((r) => !r.faults.length).length, perRep, findings };
+  return { reps: reps.length, joint: spec.joint, phaseNames: spec.phases, good: perRep.filter((r) => !r.faults.length).length, perRep, findings, unclear };
+}
+
+/** The usual time between frames: the median, so a few dropped frames do not stretch it. */
+function frameStep(frames: Frame[]): number {
+  const d = frames.slice(1).map((f, i) => f.t - frames[i]!.t).filter((x) => x > 0).sort((a, b) => a - b);
+  return d.length ? d[Math.floor(d.length / 2)]! : 0.1;
+}
+
+/** Every fault label a movement's report can name, in report order. */
+export function faultsOf(m: Movement): string[] {
+  if (m === 'plank' || m === 'stance-guard') return holds[m].checks.map((c) => c.okText.split(':')[0]!);
+  const spec = specs[m];
+  return [...spec.faults, ...(spec.tempo ? ['Tempo'] : []), 'Consistency'];
+}
+
+/**
+ * Before reading a whole video: in its first 2 seconds, is someone in the picture, with the joints the rules need, filmed from the
+ * view the movement needs? A sentence to show when not; null when the setup is fine. Only clear cases stop: under half the frames
+ * seeing the body, or 70% of them plainly from the wrong view.
+ */
+export function setupCheck(m: Movement, raw: Frame[], aspect = 1): string | null {
+  const first = raw.filter((f) => f.t <= (raw[0]?.t ?? 0) + 2).map((f) => ({ ...f, pose: f.pose && f.pose.map((p) => ({ ...p, x: p.x * aspect })) }));
+  const posed = first.filter((f) => f.pose);
+  if (!first.length || posed.length < 0.3 * first.length) return 'We could not see anyone in the first 2 seconds. Start filming with your whole body already in frame.';
+  const info = movements.find((x) => x.id === m)!;
+  const spec = m === 'plank' || m === 'stance-guard' ? holds[m] : specs[m];
+  const sideName = pickSide(spec, posed);
+  const sees = posed.filter((f) => spec.need.every((k) => (sideOf(f.pose!, sideName)[k].visibility ?? 1) >= SURE));
+  if (sees.length < 0.5 * posed.length) return `We could not see your whole body. Step back to 2 to 3 metres, so your head and feet are both in frame.`;
+  if (info.anyView) return null;
+  // Shoulder gap over torso length: about 0 side on, over half facing the camera.
+  const gap = sees.map((f) => {
+    const n = sideOf(f.pose!, 'left');
+    const o = sideOf(f.pose!, 'right');
+    return Math.abs(n.S.x - o.S.x) / (Math.hypot(n.S.x - n.H.x, n.S.y - n.H.y) || 1e-6);
+  });
+  const share = (ok: (g: number) => boolean) => gap.filter(ok).length / gap.length;
+  if (info.camera === 'side' && share((g) => g > 0.6) >= 0.7) return `Film side on to the camera: from the front, the checker cannot see your ${info.hold ? 'body line' : 'angles'}. Turn 90 degrees and film again.`;
+  if (info.camera === 'front' && share((g) => g < 0.2) >= 0.7) return 'Film facing the camera: side on, the checker cannot see this movement. Turn to face the phone and film again.';
+  return null;
 }
