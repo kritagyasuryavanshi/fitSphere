@@ -23,7 +23,7 @@ export async function Applications({ viewerId }: { viewerId: string }) {
       </h2>
       {apps?.length ? null : <p className="m-0 text-[15px] text-muted">No applications waiting.</p>}
       {apps?.map((app) => (
-        <article key={app.id} aria-label={`Application from ${app.full_name}`} className="flex flex-col justify-between gap-4 border border-line-strong p-4 md:flex-row rounded-card">
+        <article key={app.id} aria-label={`Application from ${app.full_name}`} className="flex flex-col justify-between gap-4 rounded-panel border border-line-strong p-5 md:flex-row">
           <div className="flex flex-col gap-1">
             <p className="m-0 text-[16px] font-medium">
               {app.full_name} <span className="text-[14px] font-normal text-muted">· {app.email}</span>

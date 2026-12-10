@@ -52,9 +52,9 @@ async function Reports({ searchParams }: { searchParams: PageProps<'/admin/repor
         <h2 id="open" className="m-0 text-[22px] font-medium">
           Open reports · {reports.data.length}
         </h2>
-        {reports.data.length ? null : <p className="m-0 bg-mist p-6 text-[16px] text-ink-soft rounded-card">No open reports.</p>}
+        {reports.data.length ? null : <p className="m-0 rounded-panel bg-mist p-6 text-[16px] text-ink-soft">No open reports.</p>}
         {reports.data.map((r) => (
-          <article key={r.id} aria-label={`Report about a ${r.target_kind}`} className="flex flex-col gap-3 border border-line-strong p-4 rounded-card">
+          <article key={r.id} aria-label={`Report about a ${r.target_kind}`} className="flex flex-col gap-3 rounded-panel border border-line-strong p-5">
             <div className="flex flex-col gap-1">
               <span className="text-[16px] font-medium">
                 {r.target_kind === 'review' ? 'A review' : r.target_kind === 'coach' ? 'A coach' : 'A message'} · {REASON[r.reason] ?? r.reason}
@@ -140,8 +140,8 @@ async function Reports({ searchParams }: { searchParams: PageProps<'/admin/repor
 
 export default function ReportsPage({ searchParams }: PageProps<'/admin/reports'>) {
   return (
-    <main className="mx-auto flex max-w-[1080px] flex-col gap-6 px-4 py-10 md:px-10">
-      <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px]">Reports</h1>
+    <main className="wrap flex flex-col gap-6 pb-24 pt-6 md:pt-8 [&>*]:max-w-[1080px]">
+      <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Reports</h1>
       <p className="m-0 text-[16px] text-ink-soft">What people reported, and the money checks. Every action here is logged.</p>
       <Suspense fallback={null}>
         <Reports searchParams={searchParams} />
