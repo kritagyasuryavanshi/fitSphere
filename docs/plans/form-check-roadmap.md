@@ -12,7 +12,7 @@ Rule: the rules in `apps/web/src/lib/form-check.ts` measure. Any AI only explain
 - Read frames by playback with `requestVideoFrameCallback` and the frame's `mediaTime`; keep the seek loop as fallback.
 - Keep real timestamps. A rep with a gap over 0.30 s, or under 80% of expected frames, gets "couldn't see clearly", not a verdict.
 - Rep guards: minimum 0.20 s per phase for punches, 0.30 s for strength; minimum swing 25 degrees.
-- Admin "Save body points": JSON plus labels, no video, loaded as test fixtures.
+- Admin "Save test clip" (desktop browser): downloads JSON with all 33 points at full precision, frame times, aspect, model and checker version, and per-fault labels. No video. Loaded as test fixtures.
 - Report shows one fix first. Setup check in the first 2 seconds.
 
 ### 2. Calibrate (owner filming plus one PR, effort M)
@@ -22,6 +22,9 @@ Rule: the rules in `apps/web/src/lib/form-check.ts` measure. Any AI only explain
   Starting One Euro values: 10 fps 1.0 / 0.04 / 1.0, 20 fps 1.5 / 0.04 / 1.0 (mincutoff, beta, dcutoff), on the angle signal.
 - Replace fixed image offsets (form-check.ts 0.03 at :136, 0.12 at :272, 0.02 at :356) with ratios of torso length.
 - Go-live bar changes from "5 of 6 by eye" to: per fault, no false praise on held-out clips; record rep count accuracy and silences.
+- Form Check Lab (agreed with Codex 2026-12-10, second debate): an admin page with NO database. It loads the committed fixtures and scores them with the current rules, so it always matches CI. Per fault: misses (false praise), false alarms, couldn't see, each with its count; "unsure" labels are left out and counted. Wording: "Passed N owner clips (M held out). Not tested on other people." No go-live button. Mockup: https://claude.ai/artifact/HDu6vVtbAWUTFSVNzTwhni
+- Clips: short (10 to 20 s), mostly one fault each, some subtle faults, varied setups. Owner clips only until launch: coach, tester and dataset clips need consent and licence checks and private storage.
+- Open owner decision: the repo is public, so committed fixtures are public stick-figure points of the owner. Accept, or use a private repo.
 
 ### 3. AI coach (two PRs, effort M)
 - Gemini gets movement, sport, level, rep count, per-rep numbers and findings text. Never video, frames or body points.
@@ -68,9 +71,10 @@ Files: apps/web/src/app/(public)/form-check/checker.tsx, apps/web/src/lib/form-c
 3. Rep guards (test first): minimum 0.20 s per phase for jab/cross/lead-hook, 0.30 s for the rest, and a minimum swing of 25 degrees
    (in signal units for lead-hook) on top of the rest/work zones. Write a jitter test that counts a false rep today; watch it fail.
 
-4. Store clips as fixtures. Admin-only "Save body points" button after a check: downloads JSON {movement, fps, aspect, frames:[{t,pose}],
-   labels:{goodReps, faults:{name: present|absent|unjudgeable}}, version}. No video. Add a test helper that loads fixtures from
-   apps/web/src/lib/__fixtures__/form-check/ and asserts the report against the labels. Commit no fixtures yet; add one synthetic example.
+4. Store clips as fixtures. Admin-only "Save test clip" button after a check: the admin picks kind (good|bad) and, per fault of the movement,
+   present|absent|unsure, plus subtle and final (held-out) flags, then it downloads <movement>-<kind>-<n>.json:
+   {schema:1, movement, view, aspect, model, checkerVersion, frames:[{t,pose}] with all 33 points at full precision, labels}. No video. Add a test helper that loads fixtures from
+   apps/web/src/lib/__fixtures__/form-check/ and asserts the report against the labels per fault (a miss on a present fault fails; unsure is skipped). Commit no fixtures yet; add one synthetic example.
 
 5. Report: show the single most important fault first with its Show me and tip; fold the other findings below.
 
