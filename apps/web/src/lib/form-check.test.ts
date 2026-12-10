@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { exercises } from './exercises';
-import { analyse, angle, faultsOf, type Frame, movementFor, movements, movementsFor, type Point, setupCheck } from './form-check';
+import { analyse, angle, faultsOf, type Frame, movementFor, movements, movementsFor, playbackRate, type Point, setupCheck } from './form-check';
 import { type Fixture, fixtureMisses, loadFixtures } from './form-check-fixtures';
 
 // MediaPipe pose indices: 0 nose, 11/12 shoulders, 13/14 elbows, 15/16 wrists, 23/24 hips, 25/26 knees, 27/28 ankles.
@@ -637,5 +637,16 @@ describe('test clip fixtures', () => {
 
   it('fails a fixture whose present fault the check praises, and skips unsure labels', () => {
     expect(fixtureMisses(base({ kind: 'bad', subtle: false, final: false, faults: { Depth: 'present', Chest: 'present', Knees: 'unsure' } }))).toEqual(['Chest']);
+  });
+});
+
+describe('playback speed', () => {
+  it('plays at normal speed when the phone reads 15 or more frames a second', () => {
+    expect(playbackRate(40)).toBe(1);
+    expect(playbackRate(66)).toBe(1);
+  });
+  it('halves the speed on a slower phone, so it still reads at least 10 frames per second of video', () => {
+    expect(playbackRate(70)).toBe(0.5);
+    expect(playbackRate(150)).toBe(0.5);
   });
 });

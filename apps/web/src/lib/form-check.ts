@@ -668,3 +668,9 @@ export function setupCheck(m: Movement, raw: Frame[], aspect = 1): string | null
   if (info.camera === 'front' && share((g) => g < 0.2) >= 0.7) return 'Film facing the camera: side on, the checker cannot see this movement. Turn to face the phone and film again.';
   return null;
 }
+
+/**
+ * How fast to play the video while reading it, from how long one detection takes on this phone. Normal speed when the phone
+ * reads 15 or more frames a second; else half speed, which still gives an older phone at least 10 frames per second of video.
+ */
+export const playbackRate = (detectMs: number): 1 | 0.5 => (detectMs <= 1000 / 15 ? 1 : 0.5);

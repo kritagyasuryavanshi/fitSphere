@@ -3,7 +3,7 @@
 import { Tag } from '@fitsphere/ui';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/layout/icons';
-import { analyse, CHECKER_VERSION, faultsOf, type Finding, type Frame, type Movement, type MovementInfo, type Point, type Report, setupCheck } from '@/lib/form-check';
+import { analyse, CHECKER_VERSION, faultsOf, playbackRate, type Finding, type Frame, type Movement, type MovementInfo, type Point, type Report, setupCheck } from '@/lib/form-check';
 
 // shortcut: the WASM runtime and the model load from public CDNs (pinned versions); self-host them if a CDN is blocked.
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm';
@@ -78,10 +78,10 @@ function seek(video: HTMLVideoElement, t: number) {
 }
 
 /**
- * Read frames by playing the video at half speed: each presented frame comes with its own media time, so every pose gets its real
+ * Read frames by playing the video at `rate`: each presented frame comes with its own media time, so every pose gets its real
  * timestamp. A frame the phone drops while busy is a gap, which the rules handle. onFrame returns false to stop early.
  */
-function playFrames(video: HTMLVideoElement, end: number, onFrame: (t: number) => boolean, from = -1) {
+function playFrames(video: HTMLVideoElement, end: number, rate: number, onFrame: (t: number) => boolean, from = -1) {
   return new Promise<void>((resolve, reject) => {
     let last = from;
     let stopped = false;
@@ -110,7 +110,7 @@ function playFrames(video: HTMLVideoElement, end: number, onFrame: (t: number) =
       video.requestVideoFrameCallback(tick);
     };
     video.addEventListener('ended', finish);
-    video.playbackRate = 0.5;
+    video.playbackRate = rate;
     watch();
     video.requestVideoFrameCallback(tick);
     video.play().catch((e: unknown) => {
@@ -204,10 +204,16 @@ export function Checker({ initial, list, admin = false }: { initial?: Movement; 
       const byPlayback = 'requestVideoFrameCallback' in v;
       // The model's first detection is slow while it warms up; playing meanwhile would skip the first second or two.
       // So read the first frame while paused, then play from there.
+      let rate = 1;
       if (byPlayback) {
-        if (read(0)) await playFrames(v, end, read, 0);
-      }
-      else
+        if (read(0)) {
+          // Time 3 more detections on the paused frame, then pick the speed this phone can keep up with.
+          const t0 = clockNow();
+          for (let i = 0; i < 3; i++) pm.detectForVideo(v, (lastMs += 1));
+          rate = playbackRate((clockNow() - t0) / 3);
+          await playFrames(v, end, rate, read, 0);
+        }
+      } else
         for (let i = 0; i / FPS <= end; i++) {
           // A seek that never finishes leaves a gap rather than a stale frame.
           if (!(await seek(v, i / FPS))) continue;
@@ -220,7 +226,7 @@ export function Checker({ initial, list, admin = false }: { initial?: Movement; 
         report: problem ? { error: problem } : analyse(movement, out, aspect),
         cut: v.duration > MAX_SECONDS,
         frames: out,
-        read: `Read ${out.length} frames of ${end.toFixed(1)} s of video in ${since(started)} s, ${byPlayback ? 'by playback' : 'by seeking'}.`,
+        read: `Read ${out.length} frames of ${end.toFixed(1)} s of video in ${since(started)} s, ${byPlayback ? `by playback at ${rate === 1 ? 'normal' : 'half'} speed` : 'by seeking'}.`,
       });
     } catch (e) {
       console.error('form check failed', e);
@@ -341,7 +347,7 @@ export function Checker({ initial, list, admin = false }: { initial?: Movement; 
             {state.step === 'idle' ? (
               <div className="flex flex-col gap-2 bg-mist p-6 rounded-card">
                 <p className="m-0 text-[18px] font-semibold">Ready when you are</p>
-                <p className="m-0 text-[16px] text-ink-soft">Press Check my form. The checker reads your {name.toLowerCase()} {info.hold ? 'second by second' : 'rep by rep'}, in about 10 to 30 seconds.</p>
+                <p className="m-0 text-[16px] text-ink-soft">Press Check my form. The checker reads your {name.toLowerCase()} {info.hold ? 'second by second' : 'rep by rep'}. It takes about as long as your video, or twice that on an older phone.</p>
               </div>
             ) : null}
             {busy ? (
