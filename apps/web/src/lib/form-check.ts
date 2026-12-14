@@ -16,7 +16,12 @@ export type Finding = {
   tip?: string;
 };
 /** One rep: its number, the time of its deepest point, the joint angle there, the seconds of its two halves (see phaseNames), and its faults ("Depth"). */
-export type RepResult = { n: number; t: number; angle: number; phases: [number, number]; faults: string[] };
+export type RepResult = { n: number; t: number; angle: number; phases: [number, number]; faults: string[]; notes: RepNote[]; best?: true };
+/**
+ * Which moment of a rep fell short, in plain words: "Bottom: stopped above knee height". label is the fault ("Depth"), moment where
+ * in the rep it showed ("Bottom"), t the second to show for it. best marks the rep to copy: clean, and the furthest range of the clean ones.
+ */
+export type RepNote = { label: string; moment: string; text: string; t: number };
 /**
  * hold: a held position, not reps. Then reps is the seconds held in position and good the seconds with no fault; perRep is empty.
  * unclear: reps the camera did not see well enough to judge (a gap over 0.30 s, or under 80% of the frames in a half). They get no
@@ -117,7 +122,17 @@ type Spec = {
   pick?: (s: Side) => number;
   /** The signal in degrees, for the minimum swing. Default: it already is degrees. */
   deg?: (v: number) => number;
+  /** Per fault label, where in the rep it shows and what went wrong in that rep, for the rep-by-rep notes. */
+  notes: Record<string, Note>;
 };
+
+/**
+ * start: the rep leaving the rest position. turn: its turning point (the bottom of a squat, the full reach of a punch).
+ * end: back at rest (the lockout after a hinge). first, second: the middle of each half.
+ */
+type When = 'start' | 'turn' | 'end' | 'first' | 'second';
+type Note = [when: When, moment: string, text: string | ((r: Rep) => string)];
+const whenT = (r: Rep, w: When) => ({ start: r.from, turn: r.at.t, end: r.to, first: (r.from + r.at.t) / 2, second: (r.at.t + r.to) / 2 })[w];
 
 /** One finding over all reps: ok when no rep is bad; otherwise names how many and points at the first bad one. */
 function rule(reps: Rep[], bad: (r: Rep) => boolean, okText: string, badText: (count: string, first: Rep) => string, tip: string): Finding {
@@ -133,6 +148,13 @@ const facing = (b: Body) => Math.abs(b.near.S.x - b.far.S.x) > 0.35 * Math.hypot
 /** How far the hip sits below (+) or above (-) the shoulder-to-knee line, in the picture's height. */
 const hipDrop = (b: Side) => b.H.y - (b.S.y + ((b.K.y - b.S.y) * (b.H.x - b.S.x)) / (b.K.x - b.S.x || 1e-6));
 
+/** Push-up body line: the angle at the hip from shoulders to ankles, read at the rep's least straight frame; and whether the hips sit below the line. */
+const pushLine = (b: Side) => angle(b.S, b.H, b.A);
+const pushWorst = (r: Rep) => r.frames.reduce((w, f) => (pushLine(f.body.near) < pushLine(w.near) ? f.body : w), r.body);
+const pushSag = (b: Side) => b.H.y > b.S.y + ((b.A.y - b.S.y) * (b.H.x - b.S.x)) / (b.A.x - b.S.x || 1e-6);
+/** The bell's highest point between swings: the wrist highest in the picture. */
+const bellHigh = (r: Rep) => r.afterFrames.reduce((w, b) => (b.near.W.y < w.near.W.y ? b : w), r.after.body);
+
 const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
   squat: {
     faults: ['Depth', 'Chest', 'Knees'],
@@ -145,6 +167,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     rest: (v) => v > 155,
     work: (v) => v < 140,
     extreme: 'min',
+    notes: { Depth: ['turn', 'Bottom', 'stopped above knee height'], Chest: ['turn', 'Bottom', 'chest tipped forward'], Knees: ['turn', 'Bottom', 'knees caved in'] },
     rules: (reps) => {
       const out = [
         rule(reps, (r) => r.body.near.H.y < r.body.near.K.y - 0.03 && r.v > 90, 'Depth: every rep reached knee height.', (n) => `Depth: ${n} stopped short. Sit until your hip crease reaches knee height.`, 'Squat down to a low box or chair and touch it lightly on each rep. Lower the box over the weeks. If your heels lift, raise them on a small plate while your ankles loosen up.'),
@@ -172,6 +195,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     rest: (v) => v < 100,
     work: (v) => v > 135,
     extreme: 'max',
+    notes: { Lockout: ['turn', 'Top', 'hips short of straight'], Knees: ['start', 'Start', 'legs straight as you pulled'] },
     rules: (reps) => [
       rule(reps, (r) => r.v < 165, 'Lockout: you stood fully tall at the top.', (n) => `Lockout: ${n} ended with the hips short of straight. Squeeze your glutes and stand tall.`, 'Hold the top for 1 second with your glutes squeezed hard. Hip thrusts build the strength to finish.'),
       rule(
@@ -193,15 +217,14 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     rest: (v) => v > 150,
     work: (v) => v < 110,
     extreme: 'min',
+    notes: { Depth: ['turn', 'Bottom', 'elbows stopped above 90 degrees'], 'Body line': ['turn', 'Through the rep', (r) => (pushSag(pushWorst(r).near) ? 'hips sagged' : 'hips piked up')] },
     rules: (reps) => {
-      const line = (b: Side) => angle(b.S, b.H, b.A);
-      const worst = (r: Rep) => r.frames.reduce((w, f) => (line(f.body.near) < line(w.near) ? f.body : w), r.body);
+      const line = pushLine;
+      const worst = pushWorst;
       return [
         rule(reps, (r) => r.v > 100, 'Depth: your chest went low on every rep.', (n) => `Depth: ${n} stopped high. Lower until your elbows pass 90 degrees.`, 'Lower for a slow count of 3. If you cannot reach the bottom yet, put your hands on a bench and lower the bench over the weeks.'),
         rule(reps, (r) => line(worst(r).near) < 160, 'Body line: straight from shoulders to ankles.', (n, first) => {
-          const b = worst(first).near;
-          const lineY = b.S.y + ((b.A.y - b.S.y) * (b.H.x - b.S.x)) / (b.A.x - b.S.x || 1e-6);
-          return b.H.y > lineY
+          return pushSag(worst(first).near)
             ? `Body line: in ${n.toLowerCase()} your hips sagged. Squeeze your glutes and brace your stomach.`
             : `Body line: in ${n.toLowerCase()} your hips piked up. Lower them into one straight line.`;
         }, 'Hold a plank for 30 seconds with your glutes squeezed and your stomach braced. Do fewer reps and keep each one straight.'),
@@ -217,6 +240,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     rest: (v) => v < 100,
     work: (v) => v > 150,
     extreme: 'max',
+    notes: { Lockout: ['turn', 'Top', 'arms short of straight overhead'], Lean: ['turn', 'Top', 'leaned back'] },
     rules: (reps) => [
       rule(reps, (r) => r.v < 160 || r.body.near.W.y > r.body.nose.y, 'Lockout: arms straight, bar over your head.', (n) => `Lockout: ${n} stopped short. Press until your arms are straight above your head.`, 'Finish with your head through your arms and the weight over the middle of your feet. Drop the weight until every rep locks out.'),
       rule(reps, (r) => hip(r.body.near) < 160, 'Lean: your body stayed stacked under the bar.', (n) => `Lean: ${n} leaned back at the top. Squeeze your glutes and brace, so your lower back stays out of it.`, 'Keep your ribs down and your glutes tight. A seated press or a split stance makes leaning back harder.'),
@@ -232,6 +256,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     rest: (v) => v > 155,
     work: (v) => v < 120,
     extreme: 'min',
+    notes: { Depth: ['turn', 'Bottom', 'front knee stayed above 90 degrees'], Torso: ['turn', 'Bottom', 'leaned forward'] },
     rules: (reps) => [
       rule(reps, (r) => r.v > 100, 'Depth: your front knee reached about 90 degrees.', (n) => `Depth: ${n} stayed high. Drop the back knee until the front knee is near 90 degrees.`, 'Lower the back knee to just above the floor. Hold a wall or a chair for balance until it feels steady.'),
       rule(reps, (r) => lean(r.body.near) > 30, 'Torso: tall through every rep.', (n) => `Torso: ${n} leaned forward. Keep your chest up and your weight over the front foot.`, 'Take a longer step, keep your eyes forward and your hands on your hips.'),
@@ -247,6 +272,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     rest: (v) => v > 155,
     work: (v) => v < 135,
     extreme: 'min',
+    notes: { Depth: ['turn', 'Bottom', 'weight stopped above your knees'], Knees: ['turn', 'Bottom', 'knees bent into a squat'], Lockout: ['end', 'Top', 'hips short of straight'] },
     rules: (reps) => [
       rule(reps, (r) => r.v > 110, 'Depth: you hinged until your back was near flat.', (n) => `Depth: ${n} stopped short. Push your hips further back until the weight passes your knees.`, 'Stand a foot in front of a wall and push your hips back to touch it on each rep. Move a little further away over the weeks.'),
       rule(reps, (r) => knee(r.body.near) < 140, 'Knees: soft and still, so the hips did the work.', (n) => `Knees: ${n} bent into a squat at the bottom. Keep a soft knee and send the hips back instead.`, 'Fix the knee bend at the start and keep it the same all the way down. Think "hips back", not "chest down".'),
@@ -262,6 +288,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     rest: (v) => v < 145,
     work: (v) => v > 155,
     extreme: 'max',
+    notes: { Lockout: ['turn', 'Top', 'hips stopped below the line'], 'Lower back': ['turn', 'Top', 'lower back arched past the line'] },
     rules: (reps) => {
       // The highest hip of the rep, not the straightest angle: an arch also reads near straight.
       const peak = (r: Rep) => r.frames.reduce((h, f) => Math.min(h, hipDrop(f.body.near)), hipDrop(r.body.near));
@@ -280,9 +307,9 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     rest: (v) => v > 155,
     work: (v) => v < 130,
     extreme: 'min',
+    notes: { Hinge: ['turn', 'Bottom', 'squatted instead of hinging'], Hips: ['end', 'Top', 'hips short of straight'], Bell: ['end', 'Top', (r) => (bellHigh(r).near.W.y < bellHigh(r).nose.y ? 'bell went above your head' : 'bell stayed low')] },
     rules: (reps) => {
-      // The bell's highest point between reps: the wrist highest in the picture.
-      const high = (r: Rep) => r.afterFrames.reduce((w, b) => (b.near.W.y < w.near.W.y ? b : w), r.after.body);
+      const high = bellHigh;
       return [
         rule(reps, (r) => knee(r.body.near) < 135, 'Hinge: your hips went back, not down.', (n) => `Hinge: ${n} turned into a squat. Push your hips back and keep your shins near upright.`, 'Practise the hinge with no bell: hands on your hips, push them back to touch a wall behind you.'),
         rule(reps, (r) => r.after.v < 168, 'Hips: they snapped to straight at the top.', (n) => `Hips: ${n} did not finish. Snap your hips forward and squeeze your glutes at the top.`, 'Stand tall like a plank at the top of every swing. A lighter bell makes the snap easier to feel.'),
@@ -312,6 +339,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     rest: (v) => v < 100,
     work: (v) => v > 150,
     extreme: 'max',
+    notes: { Extension: ['turn', 'Full reach', 'arm short of full length'], 'Rear hand': ['turn', 'Full reach', 'rear hand dropped from your chin'] },
     rules: (reps) => {
       // The rear hand is often hidden behind the body in a side view; judge only the reps where the model sees it.
       const seen = reps.filter((r) => (r.body.far.W.visibility ?? 1) >= SURE && (r.body.far.S.visibility ?? 1) >= SURE);
@@ -334,6 +362,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     rest: (v) => v < 100,
     work: (v) => v > 150,
     extreme: 'max',
+    notes: { Extension: ['turn', 'Full reach', 'arm short of full length'], 'Lead hand': ['turn', 'Full reach', 'lead hand dropped from your chin'], Balance: ['turn', 'Full reach', 'head lunged past your feet'] },
     rules: (reps) => {
       const seen = reps.filter((r) => (r.body.far.W.visibility ?? 1) >= SURE && (r.body.far.S.visibility ?? 1) >= SURE);
       return [
@@ -359,6 +388,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     // The signal is the cosine of the upper arm's angle from hanging straight down.
     deg: (v) => (Math.acos(Math.max(-1, Math.min(1, v))) * 180) / Math.PI,
     extreme: 'min',
+    notes: { Elbow: ['turn', 'Impact', 'elbow stayed low'], Arm: ['turn', 'Impact', 'arm swung out too straight'], 'Rear hand': ['turn', 'Impact', 'rear hand dropped from your chin'] },
     rules: (reps) => {
       const seen = reps.filter((r) => (r.body.far.W.visibility ?? 1) >= SURE && (r.body.far.S.visibility ?? 1) >= SURE);
       return [
@@ -379,6 +409,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     rest: (v) => v > 150,
     work: (v) => v < 110,
     extreme: 'min',
+    notes: { Pull: ['turn', 'Top', 'elbow stopped below your back'], Back: ['first', 'Way up', 'back jerked up to move the weight'] },
     rules: (reps) => [
       rule(reps, (r) => r.body.near.E.y > r.body.near.S.y + 0.02, 'Pull: your elbow came up past your back.', (n) => `Pull: ${n} stopped short. Drive your elbow up past your back, towards your hip.`, 'Pause 1 second at the top with your shoulder blade squeezed back. Drop the weight until you can.'),
       rule(reps, (r) => Math.abs(lean(r.body.near) - lean(r.start.near)) > 15, 'Back: it stayed still while the arm worked.', (n) => `Back: ${n} jerked up to move the weight. Keep your back still and let the arm pull.`, 'Rest your free hand and knee on a bench to hold your back still. Use a lighter dumbbell.'),
@@ -394,6 +425,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     rest: (v) => v > 140,
     work: (v) => v < 90,
     extreme: 'min',
+    notes: { Range: ['turn', 'Top', 'stopped short of the top'], Elbow: ['turn', 'Top', 'elbow drifted forward'], Swing: ['first', 'Way up', 'body swung to lift the weight'], Bottom: ['end', 'Bottom', 'arm not straight before the next rep'] },
     rules: (reps) => {
       /** Degrees the upper arm leans away from hanging straight down. */
       const drift = (s: Side) => (Math.atan2(Math.abs(s.E.x - s.S.x), s.E.y - s.S.y) * 180) / Math.PI;
@@ -560,18 +592,60 @@ export function analyse(m: Movement, raw: Frame[], aspect = 1): Report {
   const frames = aspect === 1 ? raw : raw.map((f) => ({ ...f, pose: f.pose && f.pose.map((p) => ({ ...p, x: p.x * aspect })) }));
   if (m === 'plank' || m === 'stance-guard') return analyseHold(holds[m], frames, pickSide(holds[m], frames));
   const spec = specs[m];
-  const minPhase = PUNCHES.includes(m) ? 0.2 : 0.3;
-  const sideName = pickSide(spec, frames);
-  const seen: { t: number; body: Body; frame: Frame }[] = [];
+  const seen = bodies(spec, frames, pickSide(spec, frames));
+  if (!frames.length || seen.length < 0.6 * frames.length)
+    return { error: `We could not see your whole body in most of the video. Film from 2 to 3 metres away, side on to the camera, with your whole body in frame.` };
+  const reps = findReps(spec, seen, PUNCHES.includes(m) ? 0.2 : 0.3);
+  if (!reps.length) return { error: `No reps found. Start in the starting position, film at least one full rep, and stay side on to the camera with your whole body in frame.` };
+  const step = frameStep(raw);
+  const clear = (r: Rep) => {
+    const ts = seen.filter((s) => s.t >= r.from - 1e-6 && s.t <= r.to + 1e-6).map((s) => s.t);
+    if (ts.some((t, i) => i > 0 && t - ts[i - 1]! > MAX_GAP + 1e-6)) return false;
+    const enough = (a: number, b: number) => ts.filter((t) => t >= a - 1e-6 && t <= b + 1e-6).length >= 0.8 * ((b - a) / step + 1);
+    return enough(r.from, r.at.t) && enough(r.at.t, r.to);
+  };
+  const unclear = reps.filter((r) => !clear(r)).map((r) => r.n);
+  reps.splice(0, reps.length, ...reps.filter((r) => !unclear.includes(r.n)));
+  if (!reps.length) return { error: `We could not see your reps clearly. Film in good light, keep the phone still, and keep your whole body in frame.` };
+  const halves = (r: Rep): [number, number] => [Math.round((r.at.t - r.from) * 10) / 10, Math.round((r.to - r.at.t) * 10) / 10];
+  const findings = [...spec.rules(reps), ...tempo(spec, reps, halves), ...consistency(spec, reps)];
+  const perRep: RepResult[] = reps.map((r) => {
+    const faults = findings.filter((f) => f.reps?.includes(r.n)).map((f) => f.text.split(':')[0]!);
+    return { n: r.n, t: r.at.t, angle: Math.round(r.v), phases: halves(r), faults, notes: faults.map((label) => repNote(spec, reps, r, label, halves)) };
+  });
+  // The rep to copy: a clean one with the furthest range. Only worth naming when there is another rep to compare it with.
+  const better = (a: Rep, b: Rep) => (spec.extreme === 'min' ? a.v < b.v : a.v > b.v);
+  const clean = reps.filter((r) => !perRep.find((p) => p.n === r.n)!.faults.length);
+  if (reps.length > 1 && clean.length) perRep.find((p) => p.n === clean.reduce((a, r) => (better(r, a) ? r : a)).n)!.best = true;
+  return { reps: reps.length, joint: spec.joint, phaseNames: spec.phases, good: perRep.filter((r) => !r.faults.length).length, perRep, findings, unclear };
+}
+
+/** One fault in one rep, as the moment it showed and what went wrong there. Tempo and Consistency apply to every movement, so they are built here. */
+function repNote(spec: Spec, reps: Rep[], r: Rep, label: string, halves: (r: Rep) => [number, number]): RepNote {
+  const main = spec.notes[spec.faults[0]!]!;
+  if (label === 'Tempo') return { label, moment: `Way ${spec.phases[0].toLowerCase()}`, text: `took ${halves(r)[0].toFixed(1)} s, too fast`, t: whenT(r, 'first') };
+  if (label === 'Consistency') {
+    const best = reps.reduce((a, x) => ((spec.extreme === 'min' ? x.v < a.v : x.v > a.v) ? x : a));
+    return { label, moment: main[1], text: `${Math.round(Math.abs(best.v - r.v))} degrees short of your best rep, rep ${best.n}`, t: r.at.t };
+  }
+  const [when, moment, text] = spec.notes[label] ?? ['turn', main[1], label.toLowerCase()];
+  return { label, moment, text: typeof text === 'function' ? text(r) : text, t: whenT(r, when) };
+}
+
+/** The frames where the camera sees every joint the rules need, on the side being read. */
+function bodies(spec: Pick<Spec, 'need'>, frames: Frame[], sideName: 'left' | 'right'): { t: number; body: Body; frame: Frame }[] {
+  const out: { t: number; body: Body; frame: Frame }[] = [];
   for (const f of frames) {
     if (!f.pose) continue;
     const near = sideOf(f.pose, sideName);
     if (!spec.need.every((k) => (near[k].visibility ?? 1) >= SURE)) continue;
-    seen.push({ t: f.t, frame: f, body: { near, far: sideOf(f.pose, sideName === 'left' ? 'right' : 'left'), nose: f.pose[0]! } });
+    out.push({ t: f.t, frame: f, body: { near, far: sideOf(f.pose, sideName === 'left' ? 'right' : 'left'), nose: f.pose[0]! } });
   }
-  if (!frames.length || seen.length < 0.6 * frames.length)
-    return { error: `We could not see your whole body in most of the video. Film from 2 to 3 metres away, side on to the camera, with your whole body in frame.` };
+  return out;
+}
 
+/** The reps in the seen frames: each leaves the rest zone, reaches the work zone and comes back, with time in each half and enough swing. */
+function findReps(spec: Spec, seen: { t: number; body: Body; frame: Frame }[], minPhase: number): Rep[] {
   const reps: Rep[] = [];
   let phase: 'start' | 'rest' | 'work' = 'start';
   let current: Rep | null = null;
@@ -612,21 +686,40 @@ export function analyse(m: Movement, raw: Frame[], aspect = 1): Report {
       if (spec.extreme === 'min' ? v < current.v : v > current.v) Object.assign(current, { at: s.frame, body: s.body, v });
     }
   }
-  if (!reps.length) return { error: `No reps found. Start in the starting position, film at least one full rep, and stay side on to the camera with your whole body in frame.` };
-  const step = frameStep(raw);
-  const clear = (r: Rep) => {
-    const ts = seen.filter((s) => s.t >= r.from - 1e-6 && s.t <= r.to + 1e-6).map((s) => s.t);
-    if (ts.some((t, i) => i > 0 && t - ts[i - 1]! > MAX_GAP + 1e-6)) return false;
-    const enough = (a: number, b: number) => ts.filter((t) => t >= a - 1e-6 && t <= b + 1e-6).length >= 0.8 * ((b - a) / step + 1);
-    return enough(r.from, r.at.t) && enough(r.at.t, r.to);
-  };
-  const unclear = reps.filter((r) => !clear(r)).map((r) => r.n);
-  reps.splice(0, reps.length, ...reps.filter((r) => !unclear.includes(r.n)));
-  if (!reps.length) return { error: `We could not see your reps clearly. Film in good light, keep the phone still, and keep your whole body in frame.` };
-  const halves = (r: Rep): [number, number] => [Math.round((r.at.t - r.from) * 10) / 10, Math.round((r.to - r.at.t) * 10) / 10];
-  const findings = [...spec.rules(reps), ...tempo(spec, reps, halves), ...consistency(spec, reps)];
-  const perRep = reps.map((r) => ({ n: r.n, t: r.at.t, angle: Math.round(r.v), phases: halves(r), faults: findings.filter((f) => f.reps?.includes(r.n)).map((f) => f.text.split(':')[0]!) }));
-  return { reps: reps.length, joint: spec.joint, phaseNames: spec.phases, good: perRep.filter((r) => !r.faults.length).length, perRep, findings, unclear };
+  return reps;
+}
+
+/**
+ * The live counter, while the camera runs: reps finished so far, or for a hold the seconds held in position. It counts every rep it
+ * saw, clear or not; the full check after the set decides which ones it can judge. A rep counts once it is back at rest.
+ */
+export function liveCount(m: Movement, raw: Frame[], aspect = 1): number {
+  const frames = aspect === 1 ? raw : raw.map((f) => ({ ...f, pose: f.pose && f.pose.map((p) => ({ ...p, x: p.x * aspect })) }));
+  if (m === 'plank' || m === 'stance-guard') {
+    const spec = holds[m];
+    return Math.floor(bodies(spec, frames, pickSide(spec, frames)).filter((s) => spec.inPosition(s.body)).length * frameStep(raw));
+  }
+  const spec = specs[m];
+  return findReps(spec, bodies(spec, frames, pickSide(spec, frames)), PUNCHES.includes(m) ? 0.2 : 0.3).length;
+}
+
+/** Whether the camera sees, on either side, every joint the movement needs: the live "step back" hint. */
+export function inFrame(m: Movement, pose: Point[] | null): boolean {
+  if (!pose) return false;
+  const { need } = m === 'plank' || m === 'stance-guard' ? holds[m] : specs[m];
+  return (['left', 'right'] as const).some((side) => need.every((k) => (sideOf(pose, side)[k].visibility ?? 1) >= SURE));
+}
+
+/**
+ * A live set starts with walking back from the phone and ends with walking up to it. Keep only the frames from the first to the last
+ * one with the whole body in view, so the check after the set reads the set. A short gap inside stays, for the rules to judge.
+ */
+export function trimIdle(m: Movement, frames: Frame[]): Frame[] {
+  const first = frames.findIndex((f) => inFrame(m, f.pose));
+  if (first < 0) return [];
+  let last = frames.length - 1;
+  while (!inFrame(m, frames[last]!.pose)) last--;
+  return frames.slice(first, last + 1);
 }
 
 /** The usual time between frames: the median, so a few dropped frames do not stretch it. */

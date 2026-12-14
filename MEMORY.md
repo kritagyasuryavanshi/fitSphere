@@ -5,6 +5,7 @@ Read `docs/memory/INDEX.md` next, then open only the notes the task needs.
 How the graph works: `docs/memory/memory-system.md`. See the graph in the board's Memory tab: https://claude.ai/artifact/BPCG8ghatzZkV7v1haJ1z1
 
 ## Current state
+- **2026-12-14, live rep counter:** `/form-check` can count reps live with the camera, and each rep now names the moment that fell short and the rep to copy. PR open, not merged: the owner tries it on a phone first. `docs/memory/decision-live-rep-counter.md`, `docs/memory/session-30.md`.
 - **2026-12-15, strength tools:** percent loads and best lifts are live (#150), and production has migration `20270114000000`. No open PRs. Not checked: signed in on the live site, and a real iPhone. `docs/memory/decision-percent-loads.md`.
 - **2026-12-14, coach link and copy tools:** live (#149), and production has migration `20270113000000`. Not checked: a real sign-up through a coach link on the live site, and Google sign-in through one. `docs/memory/decision-coach-link-signup.md`.
 - **2026-12-14, owner dashboard:** live at `/admin` (#148), and production has its migration. The owner still has to open it signed in. Next idea, not approved: tools per coach type. `docs/memory/decision-owner-dashboard.md`.
@@ -61,4 +62,4 @@ How the graph works: `docs/memory/memory-system.md`. See the graph in the board'
 - **2026-11-22, WELCOME PC:** CI is green on PR #58 head c553725, e2e included. The Codex second review found one medium issue, which belongs to M4-18: a suspended coach keeps a cancelling engagement to the paid date but cannot coach. Codex works here on `gpt-6-luna`; this ChatGPT account refuses `gpt-6-astra`.
 - **Vercel production variables (2026-12-02):** the Supabase pair, `SUPABASE_SECRET_KEY`, `CRON_SECRET`, `SMTP_USER`, `SMTP_PASS`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_DSN`. See `docs/memory/env-production.md`. The LENOVO PC is linked (`vercel link`, repo root).
 - **WELCOME PC to-do:** run `gh auth login` again (the GitHub CLI token was revoked) and put the new `GEMINI_API_KEY` in `apps/web/.env.local`.
-- **Last session:** `docs/memory/session-29.md`.
+- **Last session:** `docs/memory/session-30.md`.

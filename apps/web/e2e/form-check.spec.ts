@@ -51,3 +51,16 @@ test('admins get a filming guide for every movement waiting for calibration; ath
   await guide.getByRole('link', { name: 'Open the Romanian deadlift check' }).click();
   await expect(admin).toHaveURL(/\/form-check\?m=romanian-deadlift$/);
 });
+
+test('live counting swaps the video picker for the camera counter', async ({ page }) => {
+  // CI has no camera or pose model, so this checks the page around the counter; the counting rules are unit tested.
+  await page.goto('/form-check?m=squat');
+  await page.getByText('Count live with the camera').click();
+  await expect(page.getByRole('radio', { name: 'Count live with the camera' })).toBeChecked();
+  await expect(page.getByRole('heading', { level: 2, name: 'Count live' })).toBeVisible();
+  await expect(page.getByText('Choose a video')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Start counting' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Say the count out loud' })).toBeChecked();
+  await page.getByText('Use a video').click();
+  await expect(page.getByText('Choose a video')).toBeVisible();
+});

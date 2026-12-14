@@ -1,9 +1,9 @@
 'use client';
 
 import { Tag } from '@fitsphere/ui';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/layout/icons';
-import { analyse, CHECKER_VERSION, faultsOf, playbackRate, type Finding, type Frame, type Movement, type MovementInfo, type Point, type Report, setupCheck } from '@/lib/form-check';
+import { analyse, CHECKER_VERSION, faultsOf, inFrame, liveCount, playbackRate, type Finding, type Frame, type Movement, type MovementInfo, type Point, type Report, setupCheck, trimIdle } from '@/lib/form-check';
 
 // shortcut: the WASM runtime and the model load from public CDNs (pinned versions); self-host them if a CDN is blocked.
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm';
@@ -14,6 +14,14 @@ const FPS = 10;
 const MAX_SECONDS = 60;
 // Shoulders, arms, torso and legs: the joints the rules read.
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]] as const;
+
+/** The pose model, on the GPU where the phone has a usable one, else the CPU (slower, but it works). */
+async function loadMarker() {
+  const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision');
+  const files = await FilesetResolver.forVisionTasks(WASM);
+  const make = (delegate: 'GPU' | 'CPU') => PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: 'VIDEO', numPoses: 1 });
+  return make('GPU').catch(() => make('CPU'));
+}
 
 /** read: how the frames were read, for the admin's timing note. */
 type State = { step: 'idle' } | { step: 'loading' } | { step: 'reading'; done: number } | { step: 'done'; report: Report; cut: boolean; frames: Frame[]; read: string } | { step: 'failed' };
@@ -142,6 +150,9 @@ export function Checker({ initial, list, admin = false }: { initial?: Movement; 
   const [fileName, setFileName] = useState('');
   const [ratio, setRatio] = useState(9 / 16);
   const [state, setState] = useState<State>({ step: 'idle' });
+  // video: check a filmed or chosen clip. live: count reps with the camera as they happen, then check the set.
+  const [mode, setMode] = useState<'video' | 'live'>('video');
+  const [liveBusy, setLiveBusy] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -168,11 +179,7 @@ export function Checker({ initial, list, admin = false }: { initial?: Movement; 
     setState({ step: 'loading' });
     let marker: import('@mediapipe/tasks-vision').PoseLandmarker | undefined;
     try {
-      const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision');
-      const files = await FilesetResolver.forVisionTasks(WASM);
-      const make = (delegate: 'GPU' | 'CPU') => PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: 'VIDEO', numPoses: 1 });
-      // Some phones and browsers have no usable GPU path; the CPU is slower but works.
-      marker = await make('GPU').catch(() => make('CPU'));
+      marker = await loadMarker();
       const pm = marker;
       v.pause();
       if (canvas.current) Object.assign(canvas.current, { width: v.videoWidth, height: v.videoHeight });
@@ -245,7 +252,7 @@ export function Checker({ initial, list, admin = false }: { initial?: Movement; 
     v.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
-  const busy = state.step === 'loading' || state.step === 'reading';
+  const busy = state.step === 'loading' || state.step === 'reading' || liveBusy;
   const percent = state.step === 'reading' ? state.done : state.step === 'loading' ? 0 : null;
   const info = list.find((m) => m.id === movement)!;
   const name = info.name;
@@ -278,14 +285,32 @@ export function Checker({ initial, list, admin = false }: { initial?: Movement; 
         </fieldset>
       </Step>
 
-      <Step n={2} title="Add your video">
+      <Step n={2} title={mode === 'live' ? 'Count live' : 'Add your video'}>
+        <fieldset className="m-0 flex flex-wrap gap-2 border-0 p-0" disabled={busy}>
+          <legend className="sr-only">How to check</legend>
+          {(
+            [
+              ['video', 'Use a video'],
+              ['live', 'Count live with the camera'],
+            ] as const
+          ).map(([id, label]) => (
+            <label
+              key={id}
+              className={`inline-flex min-h-11 cursor-pointer items-center rounded-pill px-5 text-[15px] font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-disabled:cursor-not-allowed ${id === mode ? 'bg-ink text-paper' : 'border border-line-strong hover:border-ink'}`}
+            >
+              <input type="radio" name="mode" value={id} checked={id === mode} onChange={() => setMode(id)} className="sr-only" />
+              {label}
+            </label>
+          ))}
+        </fieldset>
         <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="How to film">
-          {[info.camera === 'front' ? 'Facing the camera' : 'Side on to the camera', '2 to 3 metres away', 'Whole body in frame', info.hold ? 'Hold 10 to 30 seconds' : '2 to 5 reps'].map((tip) => (
+          {[info.camera === 'front' ? 'Facing the camera' : 'Side on to the camera', '2 to 3 metres away', 'Whole body in frame', info.hold ? 'Hold 10 to 30 seconds' : mode === 'live' ? 'Prop the phone up' : '2 to 5 reps'].map((tip) => (
             <li key={tip}>
               <Tag>{tip}</Tag>
             </li>
           ))}
         </ul>
+        {mode === 'live' ? null : (
         <label
           htmlFor="form-video"
           className={`group flex cursor-pointer items-center gap-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-disabled:cursor-not-allowed ${
@@ -308,9 +333,12 @@ export function Checker({ initial, list, admin = false }: { initial?: Movement; 
             </span>
           )}
         </label>
+        )}
       </Step>
 
-      {src ? (
+      {mode === 'live' ? <LiveCheck info={info} admin={admin} onBusy={setLiveBusy} /> : null}
+
+      {src && mode === 'video' ? (
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-12">
           <div className="flex flex-col gap-4 lg:sticky lg:top-24">
             {/* The box takes the video's own shape, so the skeleton on the canvas lines up with the body. */}
@@ -372,7 +400,33 @@ export function Checker({ initial, list, admin = false }: { initial?: Movement; 
   );
 }
 
-function Results({ report, name, cut, show, again }: { report: Exclude<Report, { error: string }>; name: string; cut: boolean; show: (t: number) => void; again: () => void }) {
+/** "Bottom" as "at the bottom", "Way down" as "on the way down", for the sentence that names the rep to improve. */
+const inWords = (moment: string) => {
+  const m = moment.toLowerCase();
+  if (m.startsWith('way ')) return `on the ${m}`;
+  if (m.startsWith('through')) return m;
+  return ['bottom', 'top', 'start'].includes(m) ? `at the ${m}` : `at ${m}`;
+};
+
+/** The rep to copy and the one that could have been better, in a sentence: the short answer before the rep grid. */
+function RepSummary({ report }: { report: Exclude<Report, { error: string }> }) {
+  const best = report.perRep.find((r) => r.best);
+  const weak = report.perRep.filter((r) => r.notes.length).reduce<(typeof report.perRep)[number] | undefined>((w, r) => (!w || r.notes.length > w.notes.length ? r : w), undefined);
+  if (!best && !weak) return null;
+  const note = weak?.notes[0];
+  return (
+    <p className="m-0 text-[17px] leading-[1.5]">
+      {best ? <>Rep {best.n} was your best, so copy it. </> : null}
+      {weak && note ? (
+        <>
+          Rep {weak.n} could have been better {inWords(note.moment)}: {note.text}.
+        </>
+      ) : null}
+    </p>
+  );
+}
+
+function Results({ report, name, cut, show, again, againLabel = 'Check another video' }: { report: Exclude<Report, { error: string }>; name: string; cut: boolean; show: (t: number) => void; again: () => void; againLabel?: string }) {
   // The rules list faults in order of importance, so the first is the one fix to work on now.
   const [top, ...more] = report.findings.filter((f) => !f.ok);
   const wins = report.findings.filter((f) => f.ok);
@@ -394,6 +448,7 @@ function Results({ report, name, cut, show, again }: { report: Exclude<Report, {
           </div>
         </div>
         {/* A hold has no reps: the seconds above and the findings below say it all. */}
+        {report.hold ? null : <RepSummary report={report} />}
         {report.hold ? null : <RepGrid report={report} show={show} />}
       </div>
 
@@ -443,7 +498,7 @@ function Results({ report, name, cut, show, again }: { report: Exclude<Report, {
 
       <div className="flex flex-wrap items-center gap-4 border-t border-line pt-6">
         <button type="button" onClick={again} className="inline-flex min-h-12 items-center rounded-pill bg-ink px-7 text-[16px] font-medium text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-          Check another video
+          {againLabel}
         </button>
         {cut ? <p className="m-0 text-[14px] text-muted">Only the first {MAX_SECONDS} seconds were checked.</p> : null}
       </div>
@@ -454,13 +509,13 @@ function Results({ report, name, cut, show, again }: { report: Exclude<Report, {
 function RepGrid({ report, show }: { report: Exclude<Report, { error: string }>; show: (t: number) => void }) {
   return (
     <>
-        <ol className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-2 p-0">
+        <ol className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2 p-0">
           {report.perRep.map((r) => (
             <li key={r.n}>
               <button
                 type="button"
                 onClick={() => show(r.t)}
-                aria-label={`Show me rep ${r.n}: ${r.faults.length ? `fix ${r.faults.join(' and ')}` : 'good'}`}
+                aria-label={`Show me rep ${r.n}: ${r.notes.length ? r.notes.map((x) => `${inWords(x.moment)}, ${x.text}`).join('; ') : r.best ? 'your best rep' : 'good'}`}
                 className={`flex w-full flex-col items-start gap-1 p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper ${
                   r.faults.length ? 'border border-paper/30 hover:border-paper' : 'bg-volt text-ink hover:bg-paper'
                 }`}
@@ -469,7 +524,16 @@ function RepGrid({ report, show }: { report: Exclude<Report, { error: string }>;
                   Rep {r.n}
                   <span className="tabular-nums">{clock(r.t)}</span>
                 </span>
-                <span className="text-[17px] font-semibold">{r.faults.length ? r.faults.join(', ') : 'Good'}</span>
+                <span className="text-[17px] font-semibold">{r.faults.length ? r.faults.join(', ') : r.best ? 'Best rep' : 'Good'}</span>
+                {r.notes.length ? (
+                  <span className="flex flex-col gap-0.5 text-[14px] leading-[1.35]">
+                    {r.notes.map((x) => (
+                      <span key={x.label}>
+                        <span className="font-semibold">{x.moment}:</span> {x.text}
+                      </span>
+                    ))}
+                  </span>
+                ) : null}
                 <span className="flex flex-col text-[13px] tabular-nums opacity-80">
                   <span>
                     {report.joint} {r.angle}°
@@ -486,7 +550,7 @@ function RepGrid({ report, show }: { report: Exclude<Report, { error: string }>;
             </li>
           ))}
         </ol>
-        <p className="m-0 text-[14px] text-faint">Tap a rep to see it on your video. The angle is your {report.joint.toLowerCase()} at the turning point; the seconds are how long each half of the rep took.</p>
+        <p className="m-0 text-[14px] text-faint">Tap a rep to see that moment. The angle is your {report.joint.toLowerCase()} at the turning point; the seconds are how long each half of the rep took.</p>
     </>
   );
 }
@@ -523,6 +587,267 @@ function FaultList({ faults, show }: { faults: Finding[]; show: (t: number) => v
         );
       })}
     </ul>
+  );
+}
+
+// Live counting: a set can run this long, after a countdown to walk back from the phone.
+const LIVE_SECONDS = 120;
+const COUNTDOWN = 5;
+
+type Live =
+  | { step: 'idle' }
+  | { step: 'starting' }
+  | { step: 'countdown'; left: number }
+  | { step: 'counting' }
+  | { step: 'done'; frames: Frame[]; aspect: number }
+  | { step: 'failed'; why: string };
+
+/** Say a word out loud, cutting off the last one so the count never lags behind the reps. */
+function say(text: string) {
+  if (typeof speechSynthesis === 'undefined') return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 1.1;
+  speechSynthesis.speak(u);
+}
+
+/**
+ * Count reps with the camera while the set happens, then check the set rep by rep. Nothing is recorded: only the pose points of
+ * this set stay in memory, so "Show me" draws the stick figure at that moment instead of playing a video.
+ */
+function LiveCheck({ info, admin, onBusy }: { info: MovementInfo; admin: boolean; onBusy: (busy: boolean) => void }) {
+  const [state, setState] = useState<Live>({ step: 'idle' });
+  const [count, setCount] = useState(0);
+  const [seen, setSeen] = useState(true);
+  const [voice, setVoice] = useState(true);
+  const [facing, setFacing] = useState<'user' | 'environment'>('user');
+  const [ratio, setRatio] = useState(9 / 16);
+  const video = useRef<HTMLVideoElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const stopper = useRef<(() => void) | null>(null);
+  const voiceOn = useRef(voice);
+  useEffect(() => {
+    voiceOn.current = voice;
+  }, [voice]);
+  // Leaving the page mid-set turns the camera off.
+  useEffect(() => () => stopper.current?.(), []);
+
+  const movement = info.id;
+  const report = useMemo(() => {
+    if (state.step !== 'done') return null;
+    const kept = trimIdle(movement, state.frames);
+    if (!kept.length) return { error: 'We could not see your whole body. Prop the phone 2 to 3 metres away, step back until your head and feet show, then start again.' } as Report;
+    const problem = setupCheck(movement, kept, state.aspect);
+    return problem ? ({ error: problem } as Report) : analyse(movement, kept, state.aspect);
+  }, [state, movement]);
+
+  async function start() {
+    // Speaking inside the tap lets an iPhone talk later in the set.
+    if (voice) say('Get ready');
+    if (!navigator.mediaDevices?.getUserMedia) return setState({ step: 'failed', why: 'This browser cannot open the camera here. Use a video instead.' });
+    setState({ step: 'starting' });
+    setCount(0);
+    onBusy(true);
+    let stream: MediaStream | undefined;
+    let marker: Awaited<ReturnType<typeof loadMarker>> | undefined;
+    let lock: WakeLockSentinel | undefined;
+    let stopped = false;
+    const v = video.current!;
+    const frames: Frame[] = [];
+    let aspect = 9 / 16;
+    const release = () => {
+      stopped = true;
+      stream?.getTracks().forEach((t) => t.stop());
+      v.srcObject = null;
+      lock?.release().catch(() => undefined);
+      marker?.close();
+      stopper.current = null;
+      onBusy(false);
+    };
+    const finish = () => {
+      if (stopped) return;
+      release();
+      setState({ step: 'done', frames, aspect });
+    };
+    // Leaving the page stops the camera with no result to show.
+    stopper.current = release;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 720 }, height: { ideal: 1280 } }, audio: false });
+    } catch (e) {
+      release();
+      const name = e instanceof DOMException ? e.name : '';
+      return setState({
+        step: 'failed',
+        why:
+          name === 'NotAllowedError'
+            ? 'Camera access is off. Allow the camera for this site in your browser settings, then tap Start again.'
+            : name === 'NotFoundError' || name === 'OverconstrainedError'
+              ? 'No camera was found. Try the other camera, or use a video instead.'
+              : 'The camera could not start. Close other apps that use it, then try again.',
+      });
+    }
+    try {
+      v.srcObject = stream;
+      await v.play();
+      aspect = v.videoWidth / v.videoHeight || aspect;
+      setRatio(aspect);
+      if (canvas.current) Object.assign(canvas.current, { width: v.videoWidth, height: v.videoHeight });
+      marker = await loadMarker();
+      if (stopped) return marker.close();
+      lock = await navigator.wakeLock?.request('screen').catch(() => undefined);
+    } catch (e) {
+      console.error('live count failed', e);
+      release();
+      return setState({ step: 'failed', why: 'The checker could not start. Check your connection, then try again. An older phone may not support it.' });
+    }
+    const pm = marker;
+    const recordFrom = clockNow() + COUNTDOWN * 1000;
+    let lastMs = -1;
+    let left = COUNTDOWN + 1;
+    let shown = 0;
+    let lastCount = 0;
+    let lastLive = 0;
+    let inView = true;
+    const hold = !!info.hold;
+    const loop = () => {
+      if (stopped) return;
+      const now = clockNow();
+      const ms = Math.max(Math.round(now), lastMs + 1);
+      lastMs = ms;
+      const pose = pm.detectForVideo(v, ms).landmarks[0] ?? null;
+      draw(canvas.current, pose);
+      const visible = inFrame(movement, pose);
+      if (visible !== inView) setSeen((inView = visible));
+      if (now < recordFrom) {
+        const l = Math.ceil((recordFrom - now) / 1000);
+        if (l !== left) setState({ step: 'countdown', left: (left = l) });
+      } else {
+        if (left > 0) {
+          left = 0;
+          setState({ step: 'counting' });
+          if (voiceOn.current) say('Go');
+        }
+        const t = (now - recordFrom) / 1000;
+        frames.push({ t, pose });
+        // The rules reread the whole set, so a few times a second is plenty.
+        if (now - lastLive > 250) {
+          lastLive = now;
+          const n = liveCount(movement, frames, aspect);
+          // Only up: the side being read can settle mid-set, and a count that drops back reads as a mistake.
+          if (n > lastCount) {
+            lastCount = n;
+            setCount(n);
+            // A hold says every 10 seconds; reps say each number.
+            if (voiceOn.current && (!hold || n >= shown + 10)) say(hold ? `${(shown = n - (n % 10))} seconds` : String(n));
+          }
+        }
+        if (t >= LIVE_SECONDS) return finish();
+      }
+      if ('requestVideoFrameCallback' in v) v.requestVideoFrameCallback(loop);
+      else requestAnimationFrame(loop);
+    };
+    setStop(() => finish);
+    loop();
+  }
+
+  const [stop, setStop] = useState<(() => void) | null>(null);
+  const running = state.step === 'starting' || state.step === 'countdown' || state.step === 'counting';
+
+  function show(t: number) {
+    if (state.step !== 'done') return;
+    const nearest = state.frames.reduce<Frame | null>((best, f) => (!best || Math.abs(f.t - t) < Math.abs(best.t - t) ? f : best), null);
+    draw(canvas.current, nearest?.pose ?? null);
+    canvas.current?.parentElement?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  const unit = info.hold ? 'seconds' : count === 1 ? 'rep' : 'reps';
+  const mirror = facing === 'user' ? '-scale-x-100' : '';
+
+  return (
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-12">
+      <div className="flex flex-col gap-4 lg:sticky lg:top-24">
+        <div className="relative mx-auto w-full overflow-hidden bg-ink" style={{ aspectRatio: ratio, maxWidth: `calc(70svh * ${ratio})` }}>
+          <video ref={video} muted playsInline autoPlay className={`block size-full object-cover ${mirror}`} aria-label="Your camera" />
+          <canvas ref={canvas} aria-hidden="true" className={`pointer-events-none absolute inset-0 size-full ${mirror}`} />
+          {state.step === 'countdown' ? (
+            <p aria-live="assertive" className="absolute inset-0 m-0 flex flex-col items-center justify-center gap-2 bg-ink/50 text-center text-paper">
+              <span className="font-display text-[120px] leading-none">{state.left}</span>
+              <span className="text-[18px] font-semibold">Step back into position</span>
+            </p>
+          ) : null}
+          {state.step === 'counting' ? (
+            <p className="absolute left-4 top-3 m-0 flex flex-col text-volt [text-shadow:0_2px_12px_rgb(0_0_0/0.6)]">
+              <span aria-live="polite" className="font-display text-[112px] leading-[0.85] tabular-nums">
+                {count}
+              </span>
+              <span className="text-[18px] font-semibold uppercase tracking-wide">{unit}</span>
+            </p>
+          ) : null}
+          {(state.step === 'countdown' || state.step === 'counting') && !seen ? (
+            <p role="status" className="absolute inset-x-3 bottom-3 m-0 rounded-pill bg-paper px-4 py-2 text-center text-[15px] font-semibold text-ink">
+              Step back: show your whole body
+            </p>
+          ) : null}
+          {state.step === 'idle' || state.step === 'failed' ? (
+            <p className="absolute inset-0 m-0 flex items-center justify-center p-8 text-center text-[16px] text-faint">Your camera shows here. Nothing is recorded.</p>
+          ) : null}
+        </div>
+        {running ? (
+          <button
+            type="button"
+            onClick={() => stop?.()}
+            disabled={state.step === 'starting'}
+            className="inline-flex min-h-14 w-full items-center justify-center rounded-pill bg-ink px-6 text-[18px] font-semibold text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-70"
+          >
+            {state.step === 'starting' ? 'Opening the camera…' : 'Stop and check my set'}
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={start}
+              className="inline-flex min-h-14 w-full items-center justify-center rounded-pill bg-volt px-6 text-[18px] font-semibold text-ink transition-transform hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:translate-y-px"
+            >
+              {state.step === 'done' ? 'Count another set' : 'Start counting'}
+            </button>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <label className="inline-flex min-h-11 items-center gap-2 text-[15px]">
+                <input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} />
+                Say the count out loud
+              </label>
+              <button
+                type="button"
+                onClick={() => setFacing(facing === 'user' ? 'environment' : 'user')}
+                className="inline-flex min-h-11 items-center text-[15px] font-medium underline underline-offset-4"
+              >
+                {facing === 'user' ? 'Use the back camera' : 'Use the front camera'}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+
+      <div aria-live="polite" className="flex flex-col gap-6">
+        {state.step === 'idle' || running ? (
+          <div className="flex flex-col gap-2 rounded-card bg-mist p-6">
+            <p className="m-0 text-[18px] font-semibold">{running ? 'Counting while you train' : 'Count as you go'}</p>
+            <p className="m-0 text-[16px] text-ink-soft">
+              Prop your phone up {info.camera === 'front' ? 'facing you' : 'side on to you'}, tap Start, and step back during the {COUNTDOWN}-second countdown. The checker counts each {info.hold ? 'second you hold the position' : 'rep as you finish it'}
+              {voice ? ' and says it out loud' : ''}. Tap Stop when you are done to see which {info.hold ? 'moments' : 'reps'} could be better. It stops by itself after {LIVE_SECONDS / 60} minutes.
+            </p>
+          </div>
+        ) : null}
+        {state.step === 'failed' ? <p className="m-0 bg-danger-soft p-6 text-[16px] text-danger">{state.why}</p> : null}
+        {report ? (
+          'error' in report ? (
+            <p className="m-0 rounded-card bg-mist p-6 text-[16px]">{report.error}</p>
+          ) : (
+            <Results report={report} name={info.name} cut={false} show={show} again={start} againLabel="Count another set" />
+          )
+        ) : null}
+        {admin && state.step === 'done' && state.frames.length ? <SaveClip info={info} frames={state.frames} aspect={state.aspect} read={`Live: ${state.frames.length} frames.`} /> : null}
+      </div>
+    </div>
   );
 }
 
