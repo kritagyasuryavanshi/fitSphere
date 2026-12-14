@@ -5,7 +5,7 @@ Read `docs/memory/INDEX.md` next, then open only the notes the task needs.
 How the graph works: `docs/memory/memory-system.md`. See the graph in the board's Memory tab: https://claude.ai/artifact/BPCG8ghatzZkV7v1haJ1z1
 
 ## Current state
-- **2026-12-14, coach link and copy tools:** built, PR open, not live. Push migration `20270113000000` before the merge, with the owner's yes. `docs/memory/decision-coach-link-signup.md`.
+- **2026-12-14, coach link and copy tools:** live (#149), and production has migration `20270113000000`. No open PRs. Not checked: a real sign-up through a coach link on the live site, and Google sign-in through one. `docs/memory/decision-coach-link-signup.md`.
 - **2026-12-14, owner dashboard:** live at `/admin` (#148), and production has its migration. The owner still has to open it signed in. Next idea, not approved: tools per coach type. `docs/memory/decision-owner-dashboard.md`.
 - **2026-12-14, home page for new visitors:** #144 (phone tab bar) is live. The new home page (finder by task, search, common questions), Akash's feedback fixes and the first SEO base are merged and live (#147, which replaced #145 and #146). No open PRs. `docs/memory/decision-home-finder.md`, `docs/memory/session-29.md`.
 - **2026-12-10, design makeover done:** every page redone in 5 batches, PRs #135 to #140, all merged and live on https://fit-sphere-xi.vercel.app. Colours and Anton kept. Better stand-in photos merged (#141). `docs/memory/decision-makeover.md`, `docs/memory/session-28.md`.

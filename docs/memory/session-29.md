@@ -29,4 +29,4 @@ Follows [[session-28]]. Touched: [[bug-phone-tab-bar]], [[feedback-akash-home]],
 Later the same day: coach platform research, see [[decision-coach-all-sports]], and the owner dashboard, see [[decision-owner-dashboard]].
 
 ## Coach link sign-up and copy tools
-Built and tested on `feat/coach-link-and-copy`. See [[decision-coach-link-signup]]. It waits for the owner's yes to push the migration and merge.
+Live (#149), migration first. See [[decision-coach-link-signup]].
