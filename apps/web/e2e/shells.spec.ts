@@ -8,6 +8,11 @@ test('a guest sees the public header; on a phone, the menu', async ({ page }, te
   const header = page.getByRole('navigation', { name: 'Main' });
   if (isPhone(testInfo.project.name)) {
     await expect(header.getByRole('link', { name: 'Join', exact: true })).toBeVisible();
+    // Visitors get their own tab bar: pages that work without an account, and Join.
+    const tabs = page.getByRole('navigation', { name: 'Browse' });
+    await expect(tabs.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+    for (const label of ['Learn', 'Exercises', 'Form check', 'Join']) await expect(tabs.getByRole('link', { name: label, exact: true })).toBeVisible();
+    await expect(tabs).toHaveCSS('position', 'fixed');
     await header.getByRole('link', { name: 'Menu' }).click();
     await expect(page).toHaveURL('/menu');
     const menu = page.getByRole('navigation', { name: 'Menu' });
@@ -19,6 +24,7 @@ test('a guest sees the public header; on a phone, the menu', async ({ page }, te
   } else {
     for (const label of ['Learn', 'Exercises', 'Form check', 'Coaches']) await expect(header.getByRole('link', { name: label, exact: true })).toBeVisible();
     await expect(header.getByRole('link', { name: 'Join free' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Browse' })).toHaveCount(0);
   }
 });
 
@@ -37,6 +43,8 @@ test('an athlete lands on Today with the athlete header, and bottom tabs on a ph
   if (isPhone(testInfo.project.name)) {
     await expect(tabs.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
     for (const label of ['Learn', 'Form check', 'Progress']) await expect(tabs.getByRole('link', { name: label })).toBeVisible();
+    // Fixed, not sticky: iOS Safari lags a sticky bar behind its toolbar and drops taps (bug-phone-tab-bar).
+    await expect(tabs).toHaveCSS('position', 'fixed');
   } else {
     const header = page.getByRole('navigation', { name: 'App' }).first();
     await expect(header.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');

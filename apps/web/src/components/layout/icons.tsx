@@ -19,6 +19,14 @@ const paths = {
     </>
   ),
   bars: <path d="M5 20V12M12 20V5M19 20v-9" />,
+  home: <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />,
+  dumbbell: <path d="M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12" />,
+  user: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+    </>
+  ),
   chat: <path d="M4 5h16v11H9l-5 4z" />,
   search: (
     <>
