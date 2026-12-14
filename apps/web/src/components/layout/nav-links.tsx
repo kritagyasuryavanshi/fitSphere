@@ -79,7 +79,7 @@ function Tabs({ items, label, pathname }: { items: NavItem[]; label: string; pat
             key={item.href}
             href={item.href}
             aria-current={isCurrent(pathname, item) ? 'page' : undefined}
-            className="flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 whitespace-nowrap text-[11px] min-[400px]:text-[12px] [-webkit-tap-highlight-color:transparent]"
+            className="flex min-h-14 min-w-0 flex-1 max-[359px]:flex-auto flex-col items-center justify-center gap-1 whitespace-nowrap text-[11px] min-[400px]:text-[12px] [-webkit-tap-highlight-color:transparent]"
           >
             <Tab item={item} current={isCurrent(pathname, item)} />
           </Link>
@@ -90,14 +90,15 @@ function Tabs({ items, label, pathname }: { items: NavItem[]; label: string; pat
 }
 
 /** A tab marks itself the moment it is tapped, so a slow page still shows the tap landed. Labels stay on one line,
- * so six tabs on a 390 px phone keep their icons and labels level ("Form check" wrapped before). */
+ * so six tabs on a 390 px phone keep their icons and labels level ("Form check" wrapped before). Under 360 px a tab is
+ * as wide as its label needs, or "Form check" runs into "Progress". */
 function Tab({ item, current }: { item: NavItem; current: boolean }) {
   const { pending } = useLinkStatus();
   const on = current || pending;
   return (
     <>
       {item.icon ? (
-        <span className={`flex h-8 w-14 items-center justify-center rounded-pill transition-colors duration-200 ${on ? 'bg-volt' : ''} ${pending ? 'animate-pulse' : ''}`}>
+        <span className={`flex h-8 w-14 max-[359px]:w-10 items-center justify-center rounded-pill transition-colors duration-200 ${on ? 'bg-volt' : ''} ${pending ? 'animate-pulse' : ''}`}>
           <Icon name={item.icon} />
         </span>
       ) : null}
