@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { AuthShell } from '../../auth-shell';
+import { pendingJoin } from '@/lib/pending-join';
 import { homeFor } from '@/lib/viewer';
 import { signUpUser } from '../guard';
 import { boxingExperience, gymGoals, gymPlaces, labelOf } from '../options';
@@ -29,6 +30,9 @@ async function Summary() {
   rows.push(['Injury notes for AI', current('ai_health_personalisation')]);
   if (sports.includes('gym')) rows.push(['Weight and height for AI', current('ai_body_metrics')]);
 
+  const code = await pendingJoin();
+  const home = homeFor(roles);
+
   return (
     <>
       <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[84px] md:leading-[0.9]">You’re in, {name}</h1>
@@ -45,12 +49,12 @@ async function Summary() {
       </Link>
       <h2 className="m-0 mt-4 text-[20px] font-medium">How do you want to start?</h2>
       <div className="grid gap-2 sm:grid-cols-2">
-        {/* shortcut: invite links arrive in M3; until then both cards go to the person's main screen. */}
+        {/* Without an open invite, Today has the box to paste a link into. */}
         {[
-          ['I have a coach’s invite link', 'Join their program'],
-          ['Start on my own', 'Lessons and drills, no coach yet'],
-        ].map(([title, hint]) => (
-          <Link key={title} href={homeFor(roles)} className="flex flex-col gap-1 border border-line-strong p-4 hover:border-ink rounded-card">
+          code ? ['Join your coach’s program', 'See the program, then join', `/join/${code}`] : ['I have a coach’s invite link', 'Join their program', home],
+          ['Start on my own', 'Lessons and drills, no coach yet', home],
+        ].map(([title, hint, href]) => (
+          <Link key={title} href={href!} className="flex flex-col gap-1 border border-line-strong p-4 hover:border-ink rounded-card">
             <span className="text-[16px] font-medium">{title}</span>
             <span className="text-[14px] text-muted">{hint}</span>
           </Link>

@@ -14,7 +14,7 @@ export default function NotInvitedPage() {
         The beta is open to invited people only. Your email address is not on the list yet. We did not save anything from that step.
       </p>
       <p className="m-0 max-w-[62ch] text-[16px] leading-[1.6] text-ink-soft">
-        If someone invited you, ask them to check the address they used. Your account holds only your email address. You can delete it now.
+        If your coach sent you a link, open it again and press Join program. If someone else invited you, ask them to check the address they used. Your account holds only your email address. You can delete it now.
       </p>
       <Link href="/account/delete" className={buttonClass()}>
         Delete my account

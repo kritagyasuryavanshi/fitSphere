@@ -3,6 +3,7 @@
 import { Button, Input, Tag } from '@fitsphere/ui';
 import { useActionState, useEffect, useRef, useState } from 'react';
 import {
+  copyWeek,
   defaultPrescription,
   describePrescription,
   type DraftItem,
@@ -83,6 +84,8 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
     };
   }, [dirty]);
   const [week, setWeek] = useState(1);
+  const [copied, setCopied] = useState('');
+  const copySelect = useRef<HTMLSelectElement>(null);
   const [target, setTarget] = useState<string | null>(initial[0]?.key ?? null);
   const [selected, setSelected] = useState<Selected>(null);
   const [query, setQuery] = useState('');
@@ -101,6 +104,14 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
     const key = newKey();
     setSessions((all) => [...all, { key, week, day, title: '', items: [] }]);
     setTarget(key);
+  };
+  // '' is "all later weeks". Copying replaces what those weeks hold, so ask first when they hold something.
+  const copyTo = (value: string) => {
+    const to = value ? [Number(value)] : Array.from({ length: weeks - week }, (_, i) => week + 1 + i);
+    const held = to.filter((w) => sessions.some((s) => s.week === w));
+    if (held.length && !window.confirm(`Replace the sessions in week ${held.join(', ')}?`)) return;
+    setSessions((all) => copyWeek(all, week, to, newKey));
+    setCopied(`Week ${week} copied to week ${to.join(', ')}.`);
   };
   const removeSession = (key: string) => {
     setSessions((all) => all.filter((s) => s.key !== key));
@@ -289,6 +300,29 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
         <button type="button" onClick={addSession} className="min-h-11 self-start text-[15px] font-medium underline underline-offset-4">
           Add session to week {week}
         </button>
+        {weeks > 1 && inWeek.length ? (
+          <div className="flex flex-wrap items-end gap-3 border-t border-line pt-5">
+            <label className="flex flex-col gap-2 text-[15px] font-medium">
+              Copy week {week} to
+              <select key={week} ref={copySelect} className="min-h-12 border border-line-strong bg-paper px-3 text-[16px] font-normal rounded-xl">
+                {week < weeks ? <option value="">All later weeks</option> : null}
+                {Array.from({ length: weeks }, (_, i) => i + 1)
+                  .filter((n) => n !== week)
+                  .map((n) => (
+                    <option key={n} value={n}>
+                      Week {n}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <Button type="button" variant="light" onClick={() => copyTo(copySelect.current!.value)}>
+              Copy week
+            </Button>
+          </div>
+        ) : null}
+        <p role="status" className="m-0 text-[15px] font-medium text-success empty:hidden">
+          {copied}
+        </p>
       </div>
 
       <aside className="flex flex-col gap-6 self-start md:sticky md:top-24">

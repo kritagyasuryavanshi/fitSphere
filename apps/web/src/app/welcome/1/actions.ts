@@ -2,6 +2,7 @@
 
 import { indiaToday, isAdult, parseDob } from '@fitsphere/core';
 import { redirect } from 'next/navigation';
+import { pendingJoin } from '@/lib/pending-join';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type AboutYouValues = { name: string; day: string; month: string; year: string; sports: string[] };
@@ -24,10 +25,13 @@ export async function saveAboutYou(_prev: AboutYouState, formData: FormData): Pr
   if (sports.length === 0) errors.sports = 'Pick at least one sport';
   if (errors.name || errors.dob || errors.sports) return { values, errors };
 
-  const { error } = await (await supabaseServer()).rpc('complete_about_you', { first_name: name, birth_date: dob!, sports });
+  // A coach's invite link opens the beta gate too, if the database finds it valid.
+  const invite_code = (await pendingJoin()) ?? undefined;
+  const { error } = await (await supabaseServer()).rpc('complete_about_you', { first_name: name, birth_date: dob!, sports, invite_code });
   if (error?.message === 'under_18') redirect('/welcome/under-18');
   // Invite only during the beta (M6-15); the database decides.
   if (error?.message === 'not_invited') redirect('/welcome/not-invited');
+  if (error?.message === 'link_daily_limit') return { values, errors: { form: 'This invite link has reached its limit for today. Try again tomorrow, or ask your coach.' } };
   if (error?.message === 'dob_locked') return { values, errors: { dob: 'Your date of birth is already saved. It cannot be changed.' } };
   if (error?.message === 'sign in first') redirect('/sign-in');
   if (error) return { values, errors: { form: 'We could not save this. Try again.' } };

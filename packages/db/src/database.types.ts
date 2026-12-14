@@ -1702,10 +1702,13 @@ isOneToOne: false
             }[]
                            },
 "complete_about_you":
-{ Args: { "birth_date": string,"first_name": string,"sports": (string)[] }; Returns: undefined
+{ Args: { "birth_date": string,"first_name": string,"invite_code"?: string,"sports": (string)[] }; Returns: undefined
                            },
 "conversation_open":
 { Args: { "cv": Omit<Database["public"]['Tables']["conversations"]['Row'], Database["public"]['Tables']["conversations"]['ComputedFields']> }; Returns: boolean
+                           },
+"copy_program":
+{ Args: { "program": string }; Returns: string
                            },
 "create_program":
 { Args: { "category": string,"title": string }; Returns: string

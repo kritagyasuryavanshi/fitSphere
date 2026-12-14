@@ -5,12 +5,13 @@ import { Suspense } from 'react';
 import { sessionsKey } from '@/lib/program-draft';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/viewer';
+import { copyProgram } from './actions';
 
 export const metadata: Metadata = { title: 'Programs · FitSphere Coach' };
 
 async function Programs({ searchParams }: PageProps<'/coach/programs'>) {
   const viewer = await requireRole('coach');
-  const { published } = await searchParams;
+  const { published, copy } = await searchParams;
   const supabase = await supabaseServer();
   const { data, error } = await supabase
     .from('programs')
@@ -45,6 +46,11 @@ async function Programs({ searchParams }: PageProps<'/coach/programs'>) {
           Published version {published}. Athletes already in the program see it from tomorrow.
         </p>
       ) : null}
+      {copy === 'failed' ? (
+        <p role="alert" className="m-0 bg-danger-soft p-4 text-[15px] font-medium text-danger">
+          We could not copy that program. Try again.
+        </p>
+      ) : null}
       {!rows.length ? (
         <div className="flex flex-col items-start gap-3 bg-mist p-8 rounded-card">
           <p className="m-0 text-[18px] font-medium">No programs yet</p>
@@ -72,6 +78,12 @@ async function Programs({ searchParams }: PageProps<'/coach/programs'>) {
                     Invite<span className="sr-only">: {p.title}</span>
                   </Link>
                 ) : null}
+                <form action={copyProgram}>
+                  <input type="hidden" name="program" value={p.id} />
+                  <button type="submit" className="inline-flex min-h-11 cursor-pointer items-center text-[15px] font-medium underline underline-offset-4">
+                    Copy<span className="sr-only">: {p.title}</span>
+                  </button>
+                </form>
               </div>
             </li>
           ))}

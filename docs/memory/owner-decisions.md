@@ -6,7 +6,7 @@ updated: 2026-11-22
 ---
 
 - Rest between sets: the prescription has no rest for sets, so the logger uses 90 s with an "Add 30 s" button. Say if coaches should set rest per exercise in the builder ([[programs]], [[session-12]]).
-- Follow-up, invites: after signing in, a guest lands on their home screen, not back on the invite. A safe return-to path through the magic link and Google callbacks is needed ([[programs]]).
+- Follow-up, invites: done. A guest comes back to the invite after signing in ([[decision-coach-link-signup]], [[programs]]).
 - Follow-up, builder: two tabs saving the same draft overwrite each other (last save wins). A version check needs a new `save_program_draft` signature ([[programs]]).
 - Decide with M3-11: may a coach see an athlete's body metrics? Today only profile, sport answers and training basics are shared with the coach ([[programs]]).
 - Sharing the date of birth with an enrolled athlete's coach follows the design ("onboarding data while enrolled"). Say if a coach should see age only.

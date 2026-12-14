@@ -45,7 +45,7 @@ async function Invite({ params, searchParams }: PageProps<'/coach/programs/[id]/
         </p>
       ) : null}
       <CopyLink url={`${origin}/join/${code.data}`} title={program.title} />
-      <p className="m-0 text-[15px] text-muted">Athletes must sign in and finish sign-up before they join. You see each person who joins.</p>
+      <p className="m-0 text-[15px] text-muted">Someone new to FitSphere can sign up with this link and needs no other invite. They must be 18 or over. You see each person who joins.</p>
 
       <section aria-labelledby="joined" className="flex flex-col gap-3">
         <h2 id="joined" className="m-0 text-[20px] font-medium">
