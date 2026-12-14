@@ -20,6 +20,8 @@ const SHORTCUTS: [string, string, string][] = [
   ['/account/notifications', 'Notifications', 'What FitSphere told you lately'],
 ];
 
+const OWNER: typeof SHORTCUTS = [['/admin', 'Owner dashboard', 'Sign-ups, coaches and what waits for you']];
+
 function Switch({ purpose, label, hint, on }: { purpose: string; label: string; hint: string; on: boolean }) {
   // A plain form, so the change is saved on the server at once; the newest consent row is the answer.
   return (
@@ -87,7 +89,7 @@ async function Account() {
       </section>
 
       <nav aria-label="Your things" className="grid gap-3 sm:grid-cols-2">
-        {SHORTCUTS.map(([href, title, hint]) => (
+        {[...(viewer.roles.includes('admin') ? OWNER : []), ...SHORTCUTS].map(([href, title, hint]) => (
           <Link key={href} href={href} className="group flex min-h-[88px] items-center justify-between gap-4 border border-line p-5 lift hover:border-ink hover:text-ink rounded-card">
             <span className="flex flex-col gap-1">
               <span className="text-[17px] font-semibold">{title}</span>

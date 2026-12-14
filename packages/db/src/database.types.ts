@@ -1498,6 +1498,11 @@ isOneToOne: false
               "completed": number,"scheduled": number
             }[]
                            },
+"admin_coaches":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "athletes": number,"id": string,"last_trained": string,"name": string,"sessions_week": number,"sports": (string)[],"suspended": boolean,"trained_week": number
+            }[]
+                           },
 "admin_hide_review":
 { Args: { "review": string }; Returns: undefined
                            },
@@ -1523,6 +1528,11 @@ isOneToOne: false
 "admin_money_issues":
 { Args: Record<PropertyKey, never>; Returns: {
               "ref": string,"rule": string
+            }[]
+                           },
+"admin_overview":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "applications": number,"coached": number,"coaches": number,"credentials": number,"invites_waiting": number,"lessons": number,"money_issues": number,"payouts_due": number,"people": number,"people_week": number,"reports": number,"sessions_week": number,"trained_week": number
             }[]
                            },
 "admin_payouts_due":

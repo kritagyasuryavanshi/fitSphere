@@ -4,6 +4,8 @@ test.describe('search', () => {
   test('jab finds the jab lesson first, its drills, and filters by type', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('link', { name: 'Search lessons and drills' }).first().click();
+    // The home page has its own search box, so wait for the search page before typing.
+    await expect(page).toHaveURL(/\/search/);
     await page.getByRole('searchbox', { name: /Search lessons/ }).fill('jab');
     await page.getByRole('button', { name: 'Search' }).click();
     await expect(page).toHaveURL(/\/search\?q=jab/);

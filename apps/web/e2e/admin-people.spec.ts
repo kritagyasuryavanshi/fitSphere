@@ -11,6 +11,8 @@ async function rolesOf(id: string) {
 test('an admin finds a person, makes them a coach, and the change is audited', async ({ page }) => {
   const target = await createUser(['athlete'], { name: 'Meera' });
   await signInAs(page, ['admin'], { name: 'Asha' });
+  await expect(page).toHaveURL('/admin');
+  await page.getByRole('navigation', { name: 'Owner' }).first().getByRole('link', { name: 'People' }).click();
   await expect(page).toHaveURL('/admin/people');
 
   await page.getByLabel('Search people').fill(target.email);
@@ -38,6 +40,7 @@ test('saving from the full list, which holds the own row of the admin, shows no 
   const tag = Date.now().toString(36);
   const target = await createUser(['athlete'], { name: `Ritu ${tag}` });
   await signInAs(page, ['admin'], { name: `Asha ${tag}` });
+  await page.goto('/admin/people');
   await expect(page.getByRole('group', { name: `Roles for Asha ${tag}` })).toBeVisible();
   await page.getByRole('group', { name: `Roles for Ritu ${tag}` }).getByLabel('Reviewer').check();
   await page.getByRole('button', { name: 'Save role changes' }).click();
