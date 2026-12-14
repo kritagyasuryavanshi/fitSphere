@@ -14,6 +14,8 @@ Causes found in the code (not reproduced on a real iPhone; no WebKit was availab
 - `a:hover` greyed links on phones too, so a tapped tab stayed grey ("sticky hover").
 - No route has a loading state, so a tap on a slow page showed nothing until the server answered.
 
+Also: with six tabs on a 390 px phone, "Form check" wrapped onto two lines and pushed its tab out of line; labels now stay on one line (11 px below 400 px).
+
 Fix: the bar is `fixed` with a spacer in flow (as the header, see [[design-system]]), pads by `env(safe-area-inset-*)`, uses `touch-action: manipulation`, and each tab lights up on tap through `useLinkStatus`. `a:hover` applies only where a real pointer hovers. `wrap` keeps clear of the notch in landscape.
 
 Also on 2026-12-14: the owner saw no bottom tabs in Safari, only the menu icon. The tabs show only to a signed-in athlete, and Safari keeps its own sign-in, separate from Chrome.
