@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { BestLifts } from '@/components/best-lifts';
 import { isUuid } from '@/lib/programs';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/viewer';
@@ -122,6 +123,8 @@ async function Athlete({ params }: PageProps<'/coach/athletes/[enrollment]'>) {
 
       <div className="flex flex-wrap items-start gap-8">
         <div className="flex min-w-0 flex-[2_1_520px] flex-col gap-8">
+          <BestLifts athlete={e.athlete_id} coach />
+
           <section aria-labelledby="logs" className="flex flex-col gap-3">
             <h2 id="logs" className="m-0 text-[20px] font-semibold">
               Session logs

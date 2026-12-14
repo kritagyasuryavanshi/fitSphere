@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { nextTarget } from './progression';
+import { nextTarget, percentLoad } from './progression';
+
+describe('percentLoad', () => {
+  it('turns a percent of the best lift into a load the plates can make, rounded down so it is never heavier than planned', () => {
+    expect(percentLoad(80, 140)).toBe(110);
+    expect(percentLoad(85, 150)).toBe(127.5);
+    expect(percentLoad(100, 104.9)).toBe(102.5);
+    expect(percentLoad(85, 132.5)).toBe(112.5);
+    expect(percentLoad(100, 101)).toBe(100);
+  });
+  it('never rounds a light lift down to an empty bar of 0 kg', () => {
+    expect(percentLoad(30, 3)).toBe(2.5);
+  });
+});
 
 describe('nextTarget', () => {
   it('adds 2.5 kg when every set hit the top of the rep range', () => {

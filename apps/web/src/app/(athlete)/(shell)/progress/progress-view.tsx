@@ -2,6 +2,7 @@ import { adherence, calendarWeek, indiaToday } from '@fitsphere/core';
 import { buttonClass } from '@fitsphere/ui';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { BestLifts } from '@/components/best-lifts';
 import { records, SPORT_GROUPS as SPORTS } from '@/lib/progress';
 import { progressView } from '@/lib/sports';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -233,6 +234,8 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
           </section>
         ) : null}
       </div>
+
+      <BestLifts athlete={userId} />
 
       <section aria-labelledby="records" className="flex flex-col gap-3">
         <h2 id="records" className="m-0 font-display text-[28px] font-normal uppercase leading-none">

@@ -30,3 +30,8 @@ Later the same day: coach platform research, see [[decision-coach-all-sports]], 
 
 ## Coach link sign-up and copy tools
 Live (#149), migration first. See [[decision-coach-link-signup]].
+
+## Strength coach tools, first step (2026-12-15)
+The owner approved them. See [[decision-percent-loads]].
+
+Seen on the way, not fixed: the server logs `Date.now()` while prerendering for `/join/[code]`. It is in CI since before #149, and the page works.

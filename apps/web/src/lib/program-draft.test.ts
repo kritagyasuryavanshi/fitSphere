@@ -14,6 +14,7 @@ describe('describePrescription', () => {
   it('shows sets, reps and an optional load', () => {
     expect(describePrescription('sets', { sets: 3, reps: 15, load_kg: 16 })).toBe('3 × 15 · 16 kg');
     expect(describePrescription('sets', { sets: 3, reps: 10, load_kg: null })).toBe('3 × 10');
+    expect(describePrescription('sets', { sets: 5, reps: 3, load_pct: 85 })).toBe('5 × 3 · 85% of best lift');
   });
 });
 
@@ -34,6 +35,12 @@ describe('prescriptionError', () => {
   });
   it('accepts two-decimal loads that floating point cannot hold exactly', () => {
     for (const load_kg of [2.3, 1.1, 4.35, 1.15, 0.29, 0]) expect(prescriptionError({ type: 'sets', sets: 3, reps: 5, load_kg })).toBeNull();
+  });
+  it('takes a percent of the best lift instead of kg, from 30 to 100', () => {
+    const sets = { type: 'sets' as const, sets: 5, reps: 3 };
+    expect(prescriptionError({ ...sets, load_pct: 85, load_kg: null })).toBeNull();
+    for (const load_pct of [29, 101, 82.5, Number.NaN]) expect(prescriptionError({ ...sets, load_pct })).toBe('Percent of best lift must be 30 to 100.');
+    expect(prescriptionError({ ...sets, load_pct: 85, load_kg: 100 })).toBe('Give the load in kg or as a percent, not both.');
   });
   it('names the first number out of range', () => {
     expect(prescriptionError({ type: 'rounds', rounds: 0, work_s: 120, rest_s: 60 })).toBe('Rounds must be 1 to 30.');
@@ -72,6 +79,10 @@ const sessions: DraftSession[] = [
 ];
 
 describe('toPayload', () => {
+  it('sends a percent load, and leaves the empty kg out', () => {
+    const item = { key: 'i', item: 'x', title: 'Squat', cue: '', type: 'sets' as const, sets: 5, reps: 3, load_kg: null, load_pct: 85 };
+    expect(toPayload([{ key: 's', week: 1, day: 1, title: '', items: [item] }])[0]!.items[0]).toEqual({ item: 'x', type: 'sets', sets: 5, reps: 3, load_pct: 85, cue: '' });
+  });
   it('orders sessions by week and day and sends only the numbers each type needs', () => {
     expect(toPayload(sessions)).toEqual([
       { week: 1, day: 1, title: 'Jab & footwork', items: [{ item: 'jab', type: 'rounds', rounds: 3, work_s: 120, rest_s: 45, cue: '' }] },
