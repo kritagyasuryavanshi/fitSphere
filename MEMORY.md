@@ -5,7 +5,7 @@ Read `docs/memory/INDEX.md` next, then open only the notes the task needs.
 How the graph works: `docs/memory/memory-system.md`. See the graph in the board's Memory tab: https://claude.ai/artifact/BPCG8ghatzZkV7v1haJ1z1
 
 ## Current state
-- **2026-12-14, owner dashboard:** built at `/admin`, in a PR. It waits for the owner's yes: push migration `20270112000000_admin_overview.sql` to production first, then merge. `docs/memory/decision-owner-dashboard.md`.
+- **2026-12-14, owner dashboard:** live at `/admin` (#148), and production has its migration. No open PRs. The owner still has to open it signed in. Next idea, not approved: tools per coach type. `docs/memory/decision-owner-dashboard.md`.
 - **2026-12-14, home page for new visitors:** #144 (phone tab bar) is live. The new home page (finder by task, search, common questions), Akash's feedback fixes and the first SEO base are merged and live (#147, which replaced #145 and #146). No open PRs. `docs/memory/decision-home-finder.md`, `docs/memory/session-29.md`.
 - **2026-12-10, design makeover done:** every page redone in 5 batches, PRs #135 to #140, all merged and live on https://fit-sphere-xi.vercel.app. Colours and Anton kept. Better stand-in photos merged (#141). `docs/memory/decision-makeover.md`, `docs/memory/session-28.md`.
 - **2026-12-11, form check Phase 1 merged:** #142 (trust) and #143 (normal speed on phones that keep up). Owner phone test: 39.4 s clip, 932 frames, 10/10 clean, 79.3 s at half speed. Next: the owner reruns it (expect about 40 s "at normal speed"), (fixtures may be public: decided 2026-12-11), then films 10 clips per movement with "Save test clip" (Phase 2). Roadmap: five phases, reviewed with Codex. `docs/memory/decision-form-check-roadmap.md`.
