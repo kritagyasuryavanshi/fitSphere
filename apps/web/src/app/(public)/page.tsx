@@ -13,6 +13,7 @@ import { humanise, itemNoun, libraryItems, type LibraryItem } from '@/lib/conten
 import { sportPitch } from '@/lib/sports';
 import { db } from '@/lib/db';
 import { onePerGroup } from '@/lib/variety';
+import { prerequisiteLinks, skillOrder } from './learn/[category]/skill-path';
 
 // C-Landing (M6-01). Every lesson, coach and count comes from the database: nothing is invented. A section with
 // nothing to show is left out. Ask AI and hiring are closed in the beta (M6-10), so the page does not offer them.
@@ -71,12 +72,13 @@ function LessonRow({ items }: { items: { category: string; item: LibraryItem }[]
 async function Sections() {
   // Live data: read at request time, never at build time.
   await connection();
-  const [boxing, sc, gym, coaches, categories] = await Promise.all([
+  const [boxing, sc, gym, coaches, categories, links] = await Promise.all([
     libraryItems('boxing'),
     libraryItems('sc'),
     libraryItems('gym'),
     db().rpc('find_coaches', {}),
     db().from('categories').select('id, name, tagline, is_live').order('sort'),
+    prerequisiteLinks(),
   ]);
   if (coaches.error) throw coaches.error;
   if (categories.error) throw categories.error;
@@ -86,7 +88,10 @@ async function Sections() {
   const loaded: Record<string, number> = { boxing: boxing.length, sc: sc.length, gym: gym.length };
   // A sport added later gets its real count too.
   const counts = Object.fromEntries(await Promise.all(live.map(async (c) => [c.id, loaded[c.id] ?? (await libraryItems(c.id)).length] as const)));
-  const starters = [...boxing.slice(0, 2).map((item) => ({ category: 'boxing', item })), ...onePerGroup(gym, 2).map((item) => ({ category: 'gym', item }))];
+  // The first steps of the skill path, not the first titles in A to Z order (which were the cool-down and the warm-up).
+  const path = skillOrder(boxing, links);
+  const firstBoxing = [...path.flatMap((slug) => boxing.filter((i) => i.slug === slug)), ...boxing.filter((i) => !path.includes(i.slug))];
+  const starters = [...firstBoxing.slice(0, 2).map((item) => ({ category: 'boxing', item })), ...onePerGroup(gym, 2).map((item) => ({ category: 'gym', item }))];
   const planned = categories.data.filter((c) => !c.is_live).map((c) => c.name);
   return (
     <>

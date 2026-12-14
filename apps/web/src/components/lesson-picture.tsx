@@ -4,24 +4,27 @@ import { humanise, type LibraryItem } from '../lib/content';
 
 // A library tile's picture, best first: the lesson's own YouTube frame, then the muscles it works,
 // then a sport photo. Decorative: the tile names the lesson in text beside it.
-const photos: Record<string, string[]> = {
-  // gloves-black is left out: it is too dark to read as a small tile.
-  boxing: ['/images/heavybag.jpg', '/images/gloves-red.jpg', '/images/coach-ring.jpg'],
+// Each framing keeps a person in view: the glove photos are too dark and empty to read as a small tile.
+const photos: Record<string, { src: string; framing: string }[]> = {
+  boxing: [
+    { src: '/images/heavybag.jpg', framing: '' },
+    { src: '/images/coach-pads.webp', framing: '' },
+    { src: '/images/coach-ring.jpg', framing: 'origin-[82%_80%] scale-[1.5]' },
+    { src: '/images/heavybag.jpg', framing: 'origin-[60%_15%] scale-[1.5]' },
+    { src: '/images/coach-pads.webp', framing: 'origin-[62%_35%] scale-[1.7]' },
+    { src: '/images/coach-ring.jpg', framing: 'origin-[84%_75%] scale-[2.4]' },
+  ],
 };
-const fallback = ['/images/squat-bw.jpg'];
 
 /** Picks the same photo for a slug every time, so tiles do not reshuffle between visits. */
 export function photoFor(category: string, slug: string) {
-  const list = photos[category] ?? fallback;
-  return list[hash(slug) % list.length]!;
+  const list = photos[category];
+  return list?.[hash(slug) % list.length];
 }
 
 function hash(slug: string) {
   return [...slug].reduce((sum, c) => sum + c.charCodeAt(0), 0);
 }
-
-// Each tile frames its photo differently, so repeats of one photo do not look like copies.
-const crops = ['object-[20%_30%]', 'object-[80%_40%]', 'object-[50%_80%]', 'object-[35%_60%]', 'object-[65%_20%]'];
 
 export function LessonPicture({ category, item, sizes }: { category: string; item: Pick<LibraryItem, 'slug' | 'videoId' | 'worked' | 'discipline'>; sizes: string }) {
   const frame = 'relative block aspect-[4/3] w-full overflow-hidden rounded-card';
@@ -41,7 +44,8 @@ export function LessonPicture({ category, item, sizes }: { category: string; ite
       </span>
     );
   // A sport with no photos of its own names the lesson's focus, so one stock photo does not repeat down the grid.
-  if (!photos[category])
+  const photo = photoFor(category, item.slug);
+  if (!photo)
     return (
       <span className={`${frame} flex items-end bg-ink p-4`}>
         <span className="font-display text-[clamp(28px,4vw,44px)] uppercase leading-[0.9] text-paper">{humanise(item.discipline)}</span>
@@ -50,9 +54,8 @@ export function LessonPicture({ category, item, sizes }: { category: string; ite
   return (
     <span className={`${frame} bg-ink`}>
       <span className={`absolute inset-0 ${zoom}`}>
-        <Image src={photoFor(category, item.slug)} alt="" fill sizes={sizes} className={`scale-[1.6] object-cover grayscale ${crops[hash(item.slug) % crops.length]}`} />
+        <Image src={photo.src} alt="" fill sizes={sizes} className={`object-cover ${photo.framing}`} />
       </span>
-      <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-ink/70 to-transparent" />
     </span>
   );
 }

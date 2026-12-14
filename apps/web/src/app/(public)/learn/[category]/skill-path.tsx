@@ -69,13 +69,19 @@ export function prerequisiteLinks() {
     .then(({ data }) => data ?? []);
 }
 
+/** The slugs of the skills on the path, first step first. Empty when fewer than two skills are linked. */
+export function skillOrder(items: LibraryItem[], links: Awaited<ReturnType<typeof prerequisiteLinks>>): string[] {
+  const skills = new Set(items.filter((i) => i.kind === 'skill').map((i) => i.slug));
+  const pairs = links.flatMap((l) => (l.from && l.to && skills.has(l.from.slug) && skills.has(l.to.slug) ? [[l.from.slug, l.to.slug] as [string, string]] : []));
+  const onPath = [...skills].filter((s) => pairs.some(([a, b]) => a === s || b === s));
+  return onPath.length < 2 ? [] : pathOrder(onPath, pairs);
+}
+
 /** The skill path: skills joined by prerequisite links, in order, with the viewer's status on each. */
 export async function SkillPath({ category, categoryName, items, links }: { category: string; categoryName: string; items: LibraryItem[]; links: Awaited<ReturnType<typeof prerequisiteLinks>> }) {
-  const skills = new Map(items.filter((i) => i.kind === 'skill').map((i) => [i.slug, i]));
-  const pairs = links.flatMap((l) => (l.from && l.to && skills.has(l.from.slug) && skills.has(l.to.slug) ? [[l.from.slug, l.to.slug] as [string, string]] : []));
-  const onPath = [...skills.keys()].filter((s) => pairs.some(([a, b]) => a === s || b === s));
-  if (onPath.length < 2) return null;
-  const props: PathProps = { category, categoryName, order: pathOrder(onPath, pairs), titles: Object.fromEntries([...skills].map(([slug, i]) => [slug, i.title])) };
+  const order = skillOrder(items, links);
+  if (!order.length) return null;
+  const props: PathProps = { category, categoryName, order, titles: Object.fromEntries(items.map((i) => [i.slug, i.title])) };
   return (
     <Suspense fallback={<PathView {...props} completed={new Set()} saved={new Set()} signedIn={false} />}>
       <PathWithStatus {...props} />

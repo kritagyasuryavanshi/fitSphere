@@ -83,7 +83,7 @@ export default function ProgramsPage() {
           </ol>
           <p className="m-0 text-[14px] text-muted">The Today screen is an example with sample data.</p>
         </div>
-        <PhoneShot src="/images/app/today.jpg" alt="The Today screen: this week’s sessions from two programs and the gym workout for today" className="-mb-1 w-[240px] self-end justify-self-center rounded-b-none border-b-0 md:w-[280px]" />
+        <PhoneShot src="/images/app/today.jpg" alt="The Today screen: this week’s sessions from two programs and the gym workout for today" cut className="-mb-1 w-[240px] self-end justify-self-center md:w-[280px]" />
       </section>
       <section aria-label="For coaches" className="flex flex-wrap items-center justify-between gap-6 bg-volt p-6 md:p-10">
         <h2 className={h3}>Coach athletes already? Build your program here.</h2>
