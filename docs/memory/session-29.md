@@ -35,3 +35,6 @@ Live (#149), migration first. See [[decision-coach-link-signup]].
 The owner approved them. See [[decision-percent-loads]].
 
 Seen on the way, not fixed: the server logs `Date.now()` while prerendering for `/join/[code]`. It is in CI since before #149, and the page works.
+
+## Add greyed out in the builder (2026-12-15)
+The owner could not add a drill on an iPhone. A week without a session disabled every Add, and the reason was off screen. Changing weeks did the same. Now Add uses the week's session, or starts one on day 1, and says so in a pop-up. Test: `apps/web/e2e/add-drill.spec.ts`. See [[programs]].

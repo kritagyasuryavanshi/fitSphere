@@ -86,6 +86,12 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
   }, [dirty]);
   const [week, setWeek] = useState(1);
   const [copied, setCopied] = useState('');
+  const [added, setAdded] = useState('');
+  useEffect(() => {
+    if (!added) return;
+    const t = setTimeout(() => setAdded(''), 4000);
+    return () => clearTimeout(t);
+  }, [added]);
   const copySelect = useRef<HTMLSelectElement>(null);
   const [target, setTarget] = useState<string | null>(initial[0]?.key ?? null);
   const [selected, setSelected] = useState<Selected>(null);
@@ -119,14 +125,19 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
     if (target === key) setTarget(null);
     if (selected?.session === key) setSelected(null);
   };
+  // Drills go to the session the coach picked, else the week's first one; a week without one gets a session on day 1.
+  const targetSession = inWeek.find((s) => s.key === target) ?? inWeek[0];
   const addItem = (c: LibraryItem) => {
-    if (!target) return;
     const key = newKey();
-    updateSession(target, (s) => ({ ...s, items: [...s.items, { key, item: c.id, title: c.title, cue: '', ...defaultPrescription(c.categoryId) }] }));
-    setSelected({ session: target, item: key });
+    const item: DraftItem = { key, item: c.id, title: c.title, cue: '', ...defaultPrescription(c.categoryId) };
+    const session = targetSession?.key ?? newKey();
+    if (targetSession) updateSession(session, (s) => ({ ...s, items: [...s.items, item] }));
+    else setSessions((all) => [...all, { key: session, week, day: 1, title: '', items: [item] }]);
+    setTarget(session);
+    setSelected({ session, item: key });
+    setAdded(`${c.title} added to ${targetSession ? sessionName(targetSession) : 'Day 1'}, week ${week}.`);
   };
 
-  const targetSession = sessions.find((s) => s.key === target && s.week === week);
   const chosen = selected ? sessions.find((s) => s.key === selected.session)?.items.find((i) => i.key === selected.item) : undefined;
   const errors = sessions.flatMap((s) => s.items.map((i) => prescriptionError(i))).filter(Boolean);
   const unavailable = sessions.some((s) => s.items.some((i) => i.unavailable));
@@ -207,7 +218,7 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
 
         {!inWeek.length ? <p className="m-0 rounded-panel bg-mist p-6 text-[16px] text-ink-soft">No sessions in week {week} yet.</p> : null}
         {inWeek.map((s, n) => (
-          <section key={s.key} aria-label={`Session ${n + 1}`} className={`flex flex-col gap-4 rounded-panel border p-5 transition-colors duration-200 md:p-6 ${target === s.key ? 'border-ink' : 'border-line hover:border-line-strong'}`}>
+          <section key={s.key} aria-label={`Session ${n + 1}`} className={`flex flex-col gap-4 rounded-panel border p-5 transition-colors duration-200 md:p-6 ${targetSession?.key === s.key ? 'border-ink' : 'border-line hover:border-line-strong'}`}>
             <div className="grid gap-3 sm:grid-cols-[160px_minmax(0,1fr)]">
               <label className="flex flex-col gap-2 text-[15px] font-medium">
                 Day of the week
@@ -391,7 +402,7 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
           <h2 id="library" className="m-0 text-[20px] font-medium">
             Drill library
           </h2>
-          <p className="m-0 text-[14px] text-muted">{targetSession ? `Adding to ${sessionName(targetSession)}` : 'Add a session to this week, then add drills to it.'}</p>
+          <p className="m-0 text-[14px] text-muted">{targetSession ? `Adding to ${sessionName(targetSession)}` : `Your first drill starts a session on day 1 of week ${week}.`}</p>
           <Input ref={search} label="Search drills" type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
           <div role="group" aria-label="Sport" className="flex flex-wrap gap-2">
             {[['all', 'All'], ...sports].map(([id, name]) => (
@@ -406,6 +417,10 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
               </button>
             ))}
           </div>
+          {/* Fixed above the phone's tabs: the session itself is usually off screen. */}
+          <p role="status" className="pointer-events-none fixed inset-x-4 bottom-28 z-40 m-0 mx-auto max-w-[420px] rounded-panel bg-ink px-5 py-3 text-center text-[15px] font-medium text-paper empty:hidden md:bottom-8">
+            {added}
+          </p>
           <ul aria-label="Library results" className="relative m-0 flex max-h-[420px] list-none flex-col overflow-y-auto p-0">
             {found.slice(0, SHOWN).map((c) => (
               <li key={c.id} className="flex items-center gap-2 border-b border-line py-2">
@@ -415,7 +430,7 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
                     {c.categoryName} · {c.discipline}
                   </span>
                 </div>
-                <button type="button" disabled={!targetSession} onClick={() => addItem(c)} className="min-h-11 px-3 text-[14px] font-medium underline disabled:no-underline disabled:opacity-40">
+                <button type="button" onClick={() => addItem(c)} className="min-h-11 px-3 text-[14px] font-medium underline">
                   Add<span className="sr-only"> {c.title}</span>
                 </button>
               </li>
