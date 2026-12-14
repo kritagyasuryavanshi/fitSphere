@@ -104,3 +104,13 @@ export function toPayload(sessions: DraftSession[]) {
       }),
     }));
 }
+
+/** The sessions with week `from` copied over each week in `to`. What those weeks held is replaced. */
+export function copyWeek(sessions: DraftSession[], from: number, to: number[], newKey: () => string): DraftSession[] {
+  const weeks = to.filter((w) => w !== from);
+  const source = sessions.filter((s) => s.week === from);
+  return [
+    ...sessions.filter((s) => !weeks.includes(s.week)),
+    ...weeks.flatMap((week) => source.map((s) => ({ ...s, key: newKey(), week, items: s.items.map((i) => ({ ...i, key: newKey() })) }))),
+  ];
+}

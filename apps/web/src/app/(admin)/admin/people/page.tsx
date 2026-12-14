@@ -35,7 +35,7 @@ async function People({ searchParams }: { searchParams: PageProps<'/admin/people
         <h2 id="invite" className="m-0 text-[22px] font-medium">
           Invite to the beta
         </h2>
-        <p className="m-0 text-[15px] text-ink-soft">Only invited addresses can finish sign-up while the beta is invite only. Send them the site link yourself.</p>
+        <p className="m-0 text-[15px] text-ink-soft">While the beta is invite only, people finish sign-up with an invite from you or with a coach&rsquo;s program link. Send the people you invite the site link yourself.</p>
         <form action={inviteToBeta} className="flex max-w-[520px] flex-wrap items-end gap-2">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <label htmlFor="invite-email" className="text-[14px] font-medium">

@@ -1,4 +1,4 @@
-import { buttonClass } from '@fitsphere/ui';
+import { Button, buttonClass } from '@fitsphere/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import { INVITE_CODE } from '@/lib/invite-code';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getViewer } from '@/lib/viewer';
+import { signInToJoin } from './actions';
 import { JoinForm } from './join-form';
 
 export const metadata: Metadata = { title: 'Program invite · FitSphere', robots: { index: false } };
@@ -96,10 +97,13 @@ async function Invite({ params }: PageProps<'/join/[code]'>) {
         <JoinForm code={code} />
       ) : (
         <div className="flex flex-col items-start gap-3">
-          <p className="m-0 text-[16px] font-medium">Sign in or join FitSphere first, then open this link again to join.</p>
-          <Link href="/sign-in" className={buttonClass({ variant: 'volt' })}>
-            Sign in or join free
-          </Link>
+          <p className="m-0 text-[16px] font-medium">Sign in or join FitSphere first. Then we bring you back here to join.</p>
+          <form action={signInToJoin}>
+            <input type="hidden" name="code" value={code} />
+            <Button type="submit" variant="volt">
+              Sign in or join free
+            </Button>
+          </form>
         </div>
       )}
     </section>

@@ -42,6 +42,20 @@ export async function createProgram(_prev: ProgramState, formData: FormData): Pr
   redirect(`/coach/programs/${data}`);
 }
 
+/** Copies one of the coach's programs into a new draft, and opens it. */
+export async function copyProgram(formData: FormData): Promise<void> {
+  await requireRole('coach');
+  const program = String(formData.get('program') ?? '');
+  if (!isUuid(program)) redirect('/coach/programs');
+  const { data, error } = await (await supabaseServer()).rpc('copy_program', { program });
+  if (error) {
+    console.error('copy_program failed', error.code, error.message);
+    redirect('/coach/programs?copy=failed');
+  }
+  revalidatePath('/coach/programs');
+  redirect(`/coach/programs/${data}`);
+}
+
 /** Save draft or Publish changes. The builder sends its whole state; the database checks every number again. */
 export async function saveProgram(_prev: ProgramState, formData: FormData): Promise<ProgramState> {
   await requireRole('coach');

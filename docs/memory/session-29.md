@@ -27,3 +27,8 @@ Follows [[session-28]]. Touched: [[bug-phone-tab-bar]], [[feedback-akash-home]],
 - Form check Phase 2: the owner films 10 clips per movement.
 
 Later the same day: coach platform research, see [[decision-coach-all-sports]], and the owner dashboard, see [[decision-owner-dashboard]].
+
+## In progress: coach link sign-up and copy tools
+Branch `feat/coach-link-and-copy`, no PR yet, nothing live. Migration `20270113000000_coach_link_and_copy.sql` must reach production before the code ([[decision-owner-dashboard]] has the same order).
+- Built: a coach's invite link opens the beta gate (a `join_code` cookie carries it through sign-up), copy a program, copy a week in the builder.
+- Left: browser tests for the sign-up journey and both copy tools, one run with `signups_open = false` (local seed has it open, so browser tests skip the gate), `npm run verify`, a Codex review, a decision note, the PR, then the owner's yes.

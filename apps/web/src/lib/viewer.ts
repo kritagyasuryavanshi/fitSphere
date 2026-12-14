@@ -2,6 +2,7 @@ import type { Database } from '@fitsphere/db';
 import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { cache } from 'react';
+import { pendingJoin } from './pending-join';
 import { supabaseServer } from './supabase/server';
 
 export type Role = Database['public']['Enums']['app_role'];
@@ -84,10 +85,13 @@ export function homeFor(roles: Role[]): string {
 }
 
 /**
- * Where a person lands after signing in. Takes the client that just signed in,
+ * Where a person lands after signing in: the next sign-up step, the invite they were joining through, or their main
+ * screen. Takes the client that just signed in,
  * because the new session cookie is not readable in the same request.
  */
 export async function homeAfterSignIn(supabase: Client, userId: string): Promise<string> {
   const account = await readAccount(supabase, userId);
-  return account.nextStep ?? homeFor(account.roles);
+  if (account.nextStep) return account.nextStep;
+  const code = await pendingJoin();
+  return code ? `/join/${code}` : homeFor(account.roles);
 }
