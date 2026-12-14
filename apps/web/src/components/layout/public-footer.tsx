@@ -13,7 +13,7 @@ export function PublicFooter() {
       <div className="wrap flex flex-col justify-between gap-10 pt-16 md:pt-20 lg:min-h-screen">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4">
           <div className="col-span-2 flex flex-col gap-5 md:col-span-1">
-            <p className="m-0 max-w-[30ch] text-[18px] leading-[1.45] text-mist">Boxing, strength and conditioning, and gym training, with plans from real coaches.</p>
+            <p className="m-0 max-w-[30ch] text-[18px] leading-[1.45] text-mist">Boxing, strength and conditioning, and gym training, step by step.</p>
             <Link href="/start" className="flex min-h-11 items-center self-start text-[16px] font-semibold text-volt">
               <span className="draw pb-0.5">Start training free →</span>
             </Link>

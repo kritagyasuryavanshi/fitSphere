@@ -18,6 +18,14 @@ test.describe('search', () => {
     await expect(results.filter({ visible: true }).filter({ hasText: 'Skill lesson' })).toHaveCount(0);
   });
 
+  test('the home page search also finds the exercise list', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('searchbox', { name: 'Search lessons and exercises' }).fill('barbell squat');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(page).toHaveURL(/\/search\?q=barbell\+squat/);
+    await expect(page.getByRole('region', { name: 'In the exercise list' }).getByRole('link', { name: /Barbell Squat/ }).first()).toHaveAttribute('href', /^\/exercises\//);
+  });
+
   test('no match says so', async ({ page }) => {
     await page.goto('/search?q=zzzqqq');
     await expect(page.getByRole('status')).toHaveText('0 results for “zzzqqq”');

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Anton, Inter } from "next/font/google";
+import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const anton = Anton({
@@ -14,6 +15,11 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  // Each page names its own address without the query, so filtered copies count as one page.
+  alternates: { canonical: "./" },
+  openGraph: { siteName: "FitSphere", type: "website", locale: "en_IN" },
+  twitter: { card: "summary_large_image" },
   title: "FitSphere",
   description: "Coach-led training for boxing, strength and conditioning, and the gym.",
   appleWebApp: { capable: true, title: "FitSphere", statusBarStyle: "default" },

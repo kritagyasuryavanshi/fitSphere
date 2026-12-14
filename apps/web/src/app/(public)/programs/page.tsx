@@ -7,7 +7,7 @@ import { PhoneShot } from '@/components/phone-shot';
 import { h2, h3 } from '@/components/type';
 import { db } from '@/lib/db';
 
-export const metadata: Metadata = { title: 'Programs · FitSphere', description: 'Weekly plans built by coaches. You join with your coach’s invite link.' };
+export const metadata: Metadata = { title: 'Training programs from coaches · FitSphere', description: 'Weekly plans built by coaches. You join with your coach’s invite link.' };
 
 // P-Programs (M6-01). Programs are private and joined by invite (M4-05b), so this lists only the programs live
 // coaches chose to show on their profile, each linking to its coach. There is no public page per program.

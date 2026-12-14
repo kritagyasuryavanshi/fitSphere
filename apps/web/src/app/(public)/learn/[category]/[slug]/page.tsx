@@ -7,13 +7,21 @@ import { CardSections } from '@/components/card-sections';
 import { MuscleMap } from '@/components/muscle-map';
 import { humanise, lessonBySlug, levelLabel } from '@/lib/content';
 import { movementFor, movements } from '@/lib/form-check';
+import { JsonLd } from '@/components/json-ld';
+import { breadcrumbs, snippet } from '@/lib/site';
 import { Progress } from './progress';
 import { PositionList, Video } from './video';
 
 export async function generateMetadata({ params }: PageProps<'/learn/[category]/[slug]'>): Promise<Metadata> {
   const { category, slug } = await params;
   const item = await lessonBySlug(category, slug);
-  return { title: item ? `${item.title} · FitSphere` : 'Not found · FitSphere' };
+  if (!item) return { title: 'Not found · FitSphere' };
+  return {
+    title: item.kind === 'guide' ? `${item.title} · FitSphere` : `${item.title}: steps and common mistakes · ${item.categoryName} · FitSphere`,
+    description: snippet(item.summary),
+    // A sample is a placeholder until a coach replaces it, so search engines skip it.
+    ...(item.isSample ? { robots: { index: false } } : {}),
+  };
 }
 
 const goals: Record<string, string> = { build_muscle: 'Build muscle', get_stronger: 'Get stronger', lose_fat: 'Lose fat', get_fitter: 'Get fitter' };
@@ -62,6 +70,7 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
 
   return (
     <main className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-8 md:px-10">
+      <JsonLd data={breadcrumbs([guide ? ['Nutrition and diet', '/nutrition'] : [item.categoryName, `/learn/${category}`], [item.title, `/learn/${category}/${slug}`]])} />
       <nav aria-label="Breadcrumb" className="text-[14px] font-medium text-muted">
         {/* Guides belong to Nutrition and diet, though they are stored under S&C. */}
         {guide ? (

@@ -49,5 +49,5 @@ test('the plan preview tells a visitor how to get an invite, and the landing pag
   await page.goto('/start/boxing-basics');
   await expect(page.getByText(/No invite yet\? Ask the friend or coach/)).toBeVisible();
   await page.goto('/');
-  await expect(page.getByRole('link', { name: 'Check your jab now. The video stays on your phone.' })).toHaveAttribute('href', '/form-check');
+  await expect(page.getByRole('link', { name: /^Check your form/ })).toHaveAttribute('href', '/form-check');
 });

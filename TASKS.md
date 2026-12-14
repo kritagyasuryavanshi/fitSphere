@@ -12,7 +12,8 @@ Build tasks live on the board: `docs/plans/board.json` (rendered at https://clau
 - [ ] Owner, before public launch: switch the AI to a paid Gemini or Claude key.
 - [ ] Owner: try the new form check design on your phone.
 - [ ] Owner: invite the first 3 to 5 testers on `/admin/people` and send them the site link.
-- [ ] Owner: buy a domain, then Resend replaces Gmail so emails reach the inbox.
+- [ ] Owner: buy a domain, then Resend replaces Gmail so emails reach the inbox. Do it before any SEO push: set `NEXT_PUBLIC_SITE_URL`, then add the site to Google Search Console.
+- [ ] Owner: decide when sign-up opens beyond invites. Until then a visitor from Google cannot start a plan.
 - [ ] Owner: Razorpay test keys (O-04). Parked 2026-12-02: signup asks for business documents. Do it after the CA registers the company (M6-14).
 - [ ] Owner: on the WELCOME PC, run `gh auth login` again and put the new `GEMINI_API_KEY` in `apps/web/.env.local`.
 - [ ] Owner: decide on branch protection for `main`. It needs GitHub Pro (paid) or a public repo. Until then, merge only on a green CI run.

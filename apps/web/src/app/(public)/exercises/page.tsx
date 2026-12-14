@@ -7,7 +7,7 @@ import { FilterForm } from '@/app/(public)/learn/[category]/filter-form';
 import { humanise } from '@/lib/content';
 import { type Exercise, type ExerciseFilter, exercises, filterChoices, filterExercises, lessonFor } from '@/lib/exercises';
 
-export const metadata: Metadata = { title: 'Exercise reference · FitSphere', description: 'Steps, photos and worked muscles for hundreds of exercises.' };
+export const metadata: Metadata = { title: 'Exercise list with steps and muscles worked · FitSphere', description: 'Steps, photos and worked muscles for hundreds of exercises.' };
 
 const PER_PAGE = 48;
 const keys = ['muscle', 'equipment', 'level'] as const;
