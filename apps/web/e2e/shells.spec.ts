@@ -93,11 +93,11 @@ test('an unfinished sign-up goes back to its next step', async ({ page, browser 
   await expect(second).toHaveURL('/welcome/2');
 });
 
-test('an admin-only user lands on People and is offered no coach pages', async ({ page }, testInfo) => {
+test('an admin-only user lands on the owner dashboard and is offered no coach pages', async ({ page }, testInfo) => {
   test.skip(isPhone(testInfo.project.name), 'The admin links live in the desktop header.');
   await signInAs(page, ['admin']);
-  await expect(page).toHaveURL('/admin/people');
-  const header = page.getByRole('navigation', { name: 'Coach' }).first();
+  await expect(page).toHaveURL('/admin');
+  const header = page.getByRole('navigation', { name: 'Owner' }).first();
   await expect(header.getByRole('link', { name: 'People' })).toBeVisible();
   await expect(header.getByRole('link', { name: 'Athletes' })).toHaveCount(0);
   await expect(header.getByRole('link', { name: 'Athlete site' })).toBeVisible();
@@ -131,7 +131,7 @@ test('an admin sees People and the athlete site link; others cannot open People'
   test.skip(isPhone(testInfo.project.name), 'The admin links live in the desktop header.');
   await signInAs(page, ['athlete', 'coach', 'reviewer', 'admin']);
   await page.goto('/admin/people');
-  const header = page.getByRole('navigation', { name: 'Coach' }).first();
+  const header = page.getByRole('navigation', { name: 'Owner' }).first();
   await expect(header.getByRole('link', { name: 'People' })).toHaveAttribute('aria-current', 'page');
   await expect(header.getByRole('link', { name: /Review queue/ })).toBeVisible();
   // This admin also trains, so the header offers "Train"; an admin who does not train gets "Athlete site".

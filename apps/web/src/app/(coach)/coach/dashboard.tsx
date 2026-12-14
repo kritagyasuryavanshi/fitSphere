@@ -1,6 +1,7 @@
 import { addDays, adherence, calendarWeek, indiaToday, programDay, sessionsOn, versionOn } from '@fitsphere/core';
 import { buttonClass } from '@fitsphere/ui';
 import Link from 'next/link';
+import { Stat } from '@/components/stat';
 import { coachFlags, type CoachFlag } from '@/lib/coach-flags';
 import type { supabaseServer } from '@/lib/supabase/server';
 
@@ -17,15 +18,6 @@ function flagText(f: CoachFlag, lastLog: string | undefined) {
   if (f.type === 'pain') return ['Reported pain', 'Reported pain in the last 7 days.'];
   if (f.type === 'missed') return ['Missed sessions', `${f.count} sessions missed in a row. ${lastLog ? `Last finished ${fmt(lastLog)}.` : 'None finished in the last 8 weeks.'}`];
   return ['High effort', 'Effort 9 or higher in the last two sessions (14 days).'];
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-1 rounded-card bg-ink-soft p-4 md:p-5">
-      <dt className="text-[14px] text-faint">{label}</dt>
-      <dd className="m-0 font-display text-[40px] leading-none text-volt md:text-[52px]">{value}</dd>
-    </div>
-  );
 }
 
 export async function Dashboard({ supabase, name, programIds }: { supabase: Db; name: string; programIds: string[] }) {

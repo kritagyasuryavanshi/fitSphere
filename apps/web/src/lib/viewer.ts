@@ -78,7 +78,7 @@ export async function requireSignedIn(): Promise<Viewer> {
 export function homeFor(roles: Role[]): string {
   if (roles.includes('coach')) return '/coach';
   if (roles.includes('athlete')) return '/today';
-  if (roles.includes('admin')) return '/admin/people';
+  if (roles.includes('admin')) return '/admin';
   if (roles.includes('reviewer')) return '/review';
   return '/';
 }

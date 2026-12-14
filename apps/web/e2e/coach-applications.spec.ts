@@ -27,6 +27,7 @@ test('an applicant applies, the admin makes them a coach, and they get coach too
 
   const adminPage = await (await browser.newContext()).newPage();
   await signInAs(adminPage, ['admin']);
+  await adminPage.goto('/admin/people');
   const card = adminPage.getByRole('article', { name: `Application from ${name}` });
   await expect(card).toContainText('6 years coaching, self-reported');
   // The account email shows, so a copied name cannot fool the admin.
@@ -58,6 +59,7 @@ test('a declined applicant gets the decline email and no coach role', async ({ p
 
   const adminPage = await (await browser.newContext()).newPage();
   await signInAs(adminPage, ['admin']);
+  await adminPage.goto('/admin/people');
   await adminPage.getByRole('article', { name: `Application from ${name}` }).getByRole('button', { name: 'Decline' }).click();
   await expect(adminPage.getByRole('article', { name: `Application from ${name}` })).toHaveCount(0);
 

@@ -35,10 +35,19 @@ function coachLinks(viewer: Viewer, desktop: boolean): NavItem[] {
     : [];
   // shortcut: the queue count arrives with the review queue (M2); the link shows only for reviewers.
   if (viewer.roles.includes('reviewer')) links.push({ href: '/review', label: desktop ? 'Review queue' : 'Review', icon: 'bars' });
-  if (desktop && viewer.roles.includes('admin')) links.push({ href: '/admin/people', label: 'People' });
-  if (desktop && viewer.roles.includes('admin')) links.push({ href: '/admin/credentials', label: 'Credential checks' });
-  if (desktop && viewer.roles.includes('admin')) links.push({ href: '/admin/payouts', label: 'Payouts' });
-  if (desktop && viewer.roles.includes('admin')) links.push({ href: '/admin/reports', label: 'Reports' });
+  return links;
+}
+
+// The owner's pages, with the same links on a phone. They are apart from the coach links: together they were ten.
+function adminLinks(viewer: Viewer, desktop: boolean): NavItem[] {
+  const links: NavItem[] = [
+    { href: '/admin', label: 'Overview', icon: 'home', exact: true },
+    { href: '/admin/people', label: 'People', icon: 'user' },
+    { href: '/admin/credentials', label: desktop ? 'Credential checks' : 'Checks', icon: 'search' },
+    { href: '/admin/reports', label: 'Reports', icon: 'chat' },
+    { href: '/admin/payouts', label: 'Payouts', icon: 'bars' },
+  ];
+  if (viewer.roles.includes('reviewer')) links.push({ href: '/review', label: desktop ? 'Review queue' : 'Review', icon: 'play' });
   return links;
 }
 
@@ -83,7 +92,7 @@ function SearchLink() {
 function Avatar({ viewer, label }: { viewer: Viewer; label: string }) {
   const initial = (viewer.name || viewer.email).trim().charAt(0).toUpperCase() || '?';
   return (
-    <Link href="/account" aria-label={label} className="flex size-11 items-center justify-center rounded-full bg-ink text-[15px] font-semibold text-paper hover:text-paper">
+    <Link href="/account" aria-label={label} className="flex size-11 flex-none items-center justify-center rounded-full bg-ink text-[15px] font-semibold text-paper hover:text-paper">
       {initial}
     </Link>
   );
@@ -216,16 +225,27 @@ export function AthleteShell({ children }: { children: ReactNode }) {
   );
 }
 
-async function CoachNav({ part }: { part: 'links' | 'right' | 'tabs' }) {
+async function CoachNav({ part, owner }: { part: 'links' | 'right' | 'tabs'; owner: boolean }) {
   const viewer = await getViewer();
   // Someone without the role sees no coach links while the page guard redirects them.
   if (!viewer || !viewer.roles.some((r) => r === 'coach' || r === 'admin')) return null;
-  if (part === 'links') return <HeaderLinks items={coachLinks(viewer, true)} />;
-  if (part === 'tabs') return <BottomTabs items={coachLinks(viewer, false)} label="Coach" />;
   const admin = viewer.roles.includes('admin');
+  if (owner && !admin) return null;
+  const items = (desktop: boolean) => (owner ? adminLinks(viewer, desktop) : coachLinks(viewer, desktop));
+  if (part === 'links') return <HeaderLinks items={items(true)} />;
+  if (part === 'tabs') return <BottomTabs items={items(false)} label={owner ? 'Owner' : 'Coach'} />;
   // A coach who also trains gets "Train" on every screen size; other admins get the athlete site on desktop.
   return (
     <>
+      {admin && !owner ? (
+        <Link href="/admin" className="px-1 text-[14px] font-medium underline underline-offset-4">
+          Owner
+        </Link>
+      ) : owner && viewer.roles.includes('coach') ? (
+        <Link href="/coach" className="px-1 text-[14px] font-medium underline underline-offset-4">
+          Coach
+        </Link>
+      ) : null}
       {viewer.roles.includes('athlete') ? (
         <Link href="/today" className="px-1 text-[14px] font-medium underline underline-offset-4">
           Train
@@ -240,27 +260,27 @@ async function CoachNav({ part }: { part: 'links' | 'right' | 'tabs' }) {
   );
 }
 
-/** Coaches and admins: Athletes, Programs, My lessons, the review queue for reviewers, People for admins. */
-export function CoachShell({ children }: { children: ReactNode }) {
+/** Coaches: Athletes, Programs, My lessons, and the review queue for reviewers. `owner`: the admin pages, with their own links. */
+export function CoachShell({ children, owner = false }: { children: ReactNode; owner?: boolean }) {
   return (
     <>
       <Frame
-        label="Coach"
-        logo={<Logo badge="Coach" />}
+        label={owner ? 'Owner' : 'Coach'}
+        logo={<Logo badge={owner ? 'Owner' : 'Coach'} />}
         links={
           <Suspense fallback={null}>
-            <CoachNav part="links" />
+            <CoachNav part="links" owner={owner} />
           </Suspense>
         }
         right={
           <Suspense fallback={avatarSlot}>
-            <CoachNav part="right" />
+            <CoachNav part="right" owner={owner} />
           </Suspense>
         }
       />
       <div className="flex-1">{children}</div>
       <Suspense fallback={null}>
-        <CoachNav part="tabs" />
+        <CoachNav part="tabs" owner={owner} />
       </Suspense>
     </>
   );

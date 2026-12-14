@@ -26,4 +26,4 @@ Follows [[session-28]]. Touched: [[bug-phone-tab-bar]], [[feedback-akash-home]],
 ## Next
 - Form check Phase 2: the owner films 10 clips per movement.
 
-Later the same day: coach platform research, see [[decision-coach-all-sports]].
+Later the same day: coach platform research, see [[decision-coach-all-sports]], and the owner dashboard, see [[decision-owner-dashboard]].
