@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { disciplineOptions } from '@/lib/disciplines';
 import { supabaseServer } from '@/lib/supabase/server';
-import { uploadsOn } from '@/lib/video-storage';
 import { requireRole } from '@/lib/viewer';
 import { CoachVideoForm } from './form';
 
@@ -16,7 +15,7 @@ async function Form() {
     disciplineOptions(supabase),
     supabase.from('content_items').select('discipline_id').eq('author_id', viewer.userId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ]);
-  return <CoachVideoForm uploads={uploadsOn()} disciplines={disciplines} lastUsed={last.data?.discipline_id ?? ''} />;
+  return <CoachVideoForm disciplines={disciplines} lastUsed={last.data?.discipline_id ?? ''} />;
 }
 
 export default function CoachVideoPage() {
@@ -26,7 +25,7 @@ export default function CoachVideoPage() {
         My lessons
       </Link>
       <h1 className="m-0 font-display text-[40px] font-normal uppercase leading-[0.95] md:text-[56px]">Video for my athletes</h1>
-      <p className="m-0 max-w-[620px] text-[16px] text-ink-soft">Only athletes in your programs can watch it. Save it, then add it to a program from the drill library.</p>
+      <p className="m-0 max-w-[620px] text-[16px] text-ink-soft">On FitSphere, only athletes in your programs see it. Save it, then add it to a program from the drill library.</p>
       <Suspense fallback={null}>
         <Form />
       </Suspense>

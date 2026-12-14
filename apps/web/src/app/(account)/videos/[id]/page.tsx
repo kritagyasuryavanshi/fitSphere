@@ -5,7 +5,6 @@ import { Suspense } from 'react';
 import { Video } from '@/app/(public)/learn/[category]/[slug]/video';
 import { ReportForm } from '@/components/report-form';
 import { ReportNotice } from '@/components/report-notice';
-import { UploadedVideo } from '@/components/uploaded-video';
 import { isUuid } from '@/lib/programs';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireSignedIn } from '@/lib/viewer';
@@ -18,13 +17,11 @@ async function CoachVideo({ params }: PageProps<'/videos/[id]'>) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const supabase = await supabaseServer();
-  const [item, file, mine] = await Promise.all([
-    supabase.from('content_items').select('title, author_id, video_id, upload_id, disciplines(name, categories(name))').eq('id', id).eq('athletes_only', true).maybeSingle(),
-    supabase.rpc('video_file', { item: id }),
+  const [item, mine] = await Promise.all([
+    supabase.from('content_items').select('title, author_id, video_id, disciplines(name, categories(name))').eq('id', id).eq('athletes_only', true).maybeSingle(),
     supabase.rpc('in_my_program', { item: id }),
   ]);
   if (item.error) throw item.error;
-  if (file.error) throw file.error;
   if (mine.error) throw mine.error;
   const v = item.data;
   if (!v) notFound();
@@ -35,9 +32,7 @@ async function CoachVideo({ params }: PageProps<'/videos/[id]'>) {
 
   return (
     <>
-      {file.data ? (
-        <UploadedVideo item={id} title={v.title} />
-      ) : open && v.video_id && !v.upload_id ? (
+      {open && v.video_id ? (
         <Video id={v.video_id} title={v.title} start={null} end={null} positions={[]} />
       ) : (
         <p className="m-0 flex aspect-video w-full items-center justify-center rounded-card bg-mist p-6 text-center text-[16px] text-muted">This video is not available any more.</p>

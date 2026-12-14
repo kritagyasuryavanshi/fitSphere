@@ -20,8 +20,6 @@
     "@mediapipe/tasks-vision": "1.3.0",
     "@sentry/nextjs": "11.11.0",
     "@supabase/ssr": "^0.12.7",
-    "aws4fetch": "1.0.20",
-    "mediabunny": "1.66.7",
     "next": "16.4.5",
     "nodemailer": "10.5.0",
     "react": "19.3.0",

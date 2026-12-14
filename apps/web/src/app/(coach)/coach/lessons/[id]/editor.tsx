@@ -4,7 +4,6 @@ import { Button, Input } from '@fitsphere/ui';
 import { useActionState, useState } from 'react';
 import { clipError, type Fault, formatClock, parseClock, type Position } from '@/lib/lesson-demo';
 import { readiness, youtubeId } from '@/lib/lesson-draft';
-import { VideoField } from '@/components/video-field';
 import { useHydrated } from '@/lib/use-hydrated';
 import { FieldError, TextArea } from '../../../../welcome/fields';
 import { saveLesson } from '../actions';
@@ -21,7 +20,6 @@ export type Draft = {
   equipment: string[];
   supports: string[];
   videoId: string | null;
-  uploadId: string | null;
   videoStart: number | null;
   videoEnd: number | null;
   positions: Position[];
@@ -36,13 +34,11 @@ type Option = { id: string; label: string; categoryId?: string };
 
 const label = (s: string) => s.replace(/_/g, ' ');
 
-export function LessonEditor({ draft, disciplines, muscles, lessons, uploads }: { draft: Draft; disciplines: Discipline[]; muscles: Option[]; lessons: Option[]; uploads: boolean }) {
+export function LessonEditor({ draft, disciplines, muscles, lessons }: { draft: Draft; disciplines: Discipline[]; muscles: Option[]; lessons: Option[] }) {
   const [state, action, pending] = useActionState(saveLesson, {});
   const hydrated = useHydrated();
   const [disciplineId, setDisciplineId] = useState(draft.disciplineId || disciplines[0]?.id || '');
   const [video, setVideo] = useState(draft.videoId ? `https://youtu.be/${draft.videoId}` : '');
-  const [upload, setUpload] = useState(draft.uploadId);
-  const [busy, setBusy] = useState(false);
   const [steps, setSteps] = useState(draft.steps.length >= 3 ? draft.steps : [...draft.steps, '', '', ''].slice(0, 3));
   const [mistakes, setMistakes] = useState(draft.mistakes);
   const [safety, setSafety] = useState(draft.safety);
@@ -55,9 +51,9 @@ export function LessonEditor({ draft, disciplines, muscles, lessons, uploads }: 
   const clipProblem = clipError(parseClock(clipStart), parseClock(clipEnd));
 
   const discipline = disciplines.find((d) => d.id === disciplineId);
-  const videoId = !upload && video.trim() ? youtubeId(video) : null;
+  const videoId = video.trim() ? youtubeId(video) : null;
   const check = readiness({
-    hasVideo: !!(upload || videoId),
+    videoId,
     steps,
     mistakes,
     safety,
@@ -117,16 +113,16 @@ export function LessonEditor({ draft, disciplines, muscles, lessons, uploads }: 
           <Input label="Minutes" name="duration" type="number" min={1} max={240} defaultValue={draft.durationMin ?? ''} />
         </div>
 
-        <VideoField
-          uploads={uploads}
-          upload={upload}
-          onUpload={setUpload}
-          link={video}
-          onLink={setVideo}
-          saved={draft.id && draft.uploadId ? `/api/videos/${draft.id}` : undefined}
-          error={fieldError('video')}
-          onBusy={setBusy}
-        />
+        <div className="flex flex-col gap-1">
+          <Input label="YouTube video link" name="video" value={video} onChange={(e) => setVideo(e.target.value)} placeholder="https://youtu.be/…" error={fieldError('video')} />
+          {video.trim() && !fieldError('video') ? (
+            videoId ? (
+              <span className="text-[14px] font-medium text-success">Video found</span>
+            ) : (
+              <FieldError id="video-hint">This is not a YouTube link. Paste the link from the Share button.</FieldError>
+            )
+          ) : null}
+        </div>
 
         {videoId ? (
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
@@ -291,10 +287,10 @@ export function LessonEditor({ draft, disciplines, muscles, lessons, uploads }: 
             {state.error}
           </p>
         ) : null}
-        <Button type="submit" name="intent" value="submit" disabled={!hydrated || pending || busy || !check.ready}>
+        <Button type="submit" name="intent" value="submit" disabled={!hydrated || pending || !check.ready}>
           Submit for review
         </Button>
-        <Button type="submit" name="intent" value="save" variant="light" disabled={!hydrated || pending || busy}>
+        <Button type="submit" name="intent" value="save" variant="light" disabled={!hydrated || pending}>
           Save draft
         </Button>
         <p className="m-0 text-[14px] text-muted">Another reviewer checks it. You cannot approve your own lesson.</p>

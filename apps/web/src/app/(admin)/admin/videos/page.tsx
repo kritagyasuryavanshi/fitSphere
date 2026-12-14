@@ -1,5 +1,6 @@
 import { Button } from '@fitsphere/ui';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/viewer';
@@ -13,32 +14,29 @@ async function Videos({ searchParams }: PageProps<'/admin/videos'>) {
   await requireRole('admin');
   const { removed, error: failed } = await searchParams;
   const supabase = await supabaseServer();
-  const [videos, used] = await Promise.all([supabase.rpc('admin_videos'), supabase.rpc('admin_video_bytes')]);
+  const videos = await supabase.rpc('admin_videos');
   if (videos.error) throw videos.error;
-  if (used.error) throw used.error;
   return (
     <>
       {removed ? (
         <p role="status" className="m-0 text-[15px] font-medium text-success">
-          Video removed. Nobody can open it now.
+          Video removed. It no longer shows on FitSphere.
         </p>
       ) : failed ? (
         <p role="alert" className="m-0 text-[15px] font-medium text-danger">
           That did not save. Try again.
         </p>
       ) : null}
-      <p className="m-0 text-[16px] font-medium">{(used.data / 1e9).toFixed(2)} GB of 9 GB used. New uploads stop at 9 GB, before the free storage ends.</p>
       {videos.data.length ? (
         <ul aria-label="Coach videos" className="m-0 flex list-none flex-col gap-3 p-0">
           {videos.data.map((v) => (
             <li key={v.id} className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line-strong p-4">
               <div className="flex min-w-0 flex-col gap-0.5">
-                {/* A plain link: a public lesson's address goes on to the file itself. */}
-                <a href={v.athletes_only ? `/videos/${v.id}` : `/api/videos/${v.id}`} className="text-[16px] font-medium underline underline-offset-4">
+                <Link href={`/videos/${v.id}`} className="text-[16px] font-medium underline underline-offset-4">
                   {v.title}
-                </a>
+                </Link>
                 <span className="text-[14px] text-muted">
-                  {v.coach} · {day.format(new Date(v.created_at))} · {v.athletes_only ? 'Own athletes only, not reviewed' : 'Lesson for everyone'} · {v.uploaded ? `${(v.bytes / 1e6).toFixed(1)} MB` : 'YouTube'}
+                  {v.coach} · {day.format(new Date(v.created_at))}
                 </span>
               </div>
               <details className="text-[15px]">
@@ -67,7 +65,7 @@ export default function AdminVideosPage(props: PageProps<'/admin/videos'>) {
   return (
     <main className="wrap flex flex-col gap-6 pb-24 pt-6 md:pt-8 [&>*]:max-w-[1080px]">
       <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Coach videos</h1>
-      <p className="m-0 text-[16px] text-ink-soft">Every video a coach uploaded or shares with their own athletes, newest first.</p>
+      <p className="m-0 text-[16px] text-ink-soft">Videos coaches share with their own athletes, newest first. FitSphere does not review these.</p>
       <Suspense fallback={null}>
         <Videos {...props} />
       </Suspense>

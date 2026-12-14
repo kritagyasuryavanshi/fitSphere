@@ -3,7 +3,6 @@
 Build tasks live on the board: `docs/plans/board.json` (rendered at https://claude.ai/artifact/BPCG8ghatzZkV7v1haJ1z1). This file keeps owner-level items only.
 
 ## Now
-- [ ] Owner: turn on Cloudflare R2 for coach videos and put its keys in Vercel. Steps: `docs/memory/decision-coach-videos.md`. Until then coaches see only the YouTube link.
 - [ ] Owner: ask the lawyer about coach videos that go out without a review.
 - [ ] Owner: finish `docs/memory/overnight.md` (migrations and merges are done): Gemini env vars; the real eval; confirm 14416, the cap of 200 and the privacy text; the invite form.
 - [ ] Owner: push the `suryavanshi-claude` rulebook commit that brings Codex back (the push from LENOVO gets 403).

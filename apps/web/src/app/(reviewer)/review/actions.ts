@@ -26,8 +26,8 @@ export async function reviewItem(_prev: ReviewState, formData: FormData): Promis
   const supabase = await supabaseServer();
   if (approve) {
     // The checks depend on the lesson, so read it here rather than trust the form: no video, no video checks.
-    const { data } = await supabase.from('content_items').select('video_id, upload_id').eq('id', item).maybeSingle();
-    const needed = checksFor(!!(data?.video_id || data?.upload_id));
+    const { data } = await supabase.from('content_items').select('video_id').eq('id', item).maybeSingle();
+    const needed = checksFor(!!data?.video_id);
     const ticked = new Set(formData.getAll('check').map(String));
     if (!needed.every((c) => ticked.has(c))) return { error: 'Tick every check to publish.', field: 'checks' };
   }

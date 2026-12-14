@@ -1,5 +1,4 @@
 import { createDbClient } from '@fitsphere/db';
-import { deleteVideo, uploadsOn } from './video-storage';
 
 // M6-12: the daily jobs record how they ended, and the health check reads it for the failure alert.
 type Job = 'send-emails' | 'check-videos';
@@ -44,18 +43,4 @@ export async function pruneStories() {
     if (removed.error) throw removed.error;
   }
   return keys.length;
-}
-
-/** Deletes uploaded videos no lesson uses: the file first, so a failure leaves the row for the next day. */
-export async function pruneVideos() {
-  const db = service();
-  if (!db || !uploadsOn()) return null;
-  const { data, error } = await db.rpc('videos_to_delete');
-  if (error) throw error;
-  for (const id of data) {
-    await deleteVideo(id);
-    const removed = await db.from('uploaded_videos').delete().eq('id', id);
-    if (removed.error) throw removed.error;
-  }
-  return data.length;
 }

@@ -1,27 +1,10 @@
--- Coach videos (owner decision, 2026-12-15). A coach uploads a clip from the phone to Cloudflare R2, or links YouTube.
--- A lesson for everyone keeps its review. A video "for my athletes only" skips it: it stays a draft forever, so every public
--- page, search and the AI guide ignore it, and one policy opens it to athletes whose program uses it.
-
--- One row per file; the file is <id>.mp4 in the bucket. The sum of bytes is the space used. Nobody reads this directly.
-create table public.uploaded_videos (
-  id uuid primary key default gen_random_uuid(),
-  -- Null once the coach deletes their account: nobody can watch it, and the daily job deletes the file.
-  coach_id uuid references public.profiles (id) on delete set null,
-  bytes int not null check (bytes between 1 and 20000000),
-  seconds smallint not null check (seconds between 1 and 61),
-  created_at timestamptz not null default now()
-);
-create index uploaded_videos_coach_idx on public.uploaded_videos (coach_id);
-alter table public.uploaded_videos enable row level security;
-revoke all on public.uploaded_videos from anon, authenticated;
-grant all on public.uploaded_videos to service_role;
-create trigger write_cap before insert on public.uploaded_videos for each row execute function public.cap_writes('coach_id', '20', '1 day');
+-- Coach videos (owner decision, 2026-12-15). A lesson for everyone keeps its review. A YouTube video "for my athletes only"
+-- skips it: it stays a draft forever, so every public page, search and the AI guide ignore it, and one policy opens it to
+-- athletes whose program uses it.
 
 alter table public.content_items
   add column athletes_only boolean not null default false,
-  add column upload_id uuid references public.uploaded_videos (id) on delete set null,
   add constraint content_items_athletes_only_draft check (not athletes_only or status = 'draft');
-create index content_items_upload_idx on public.content_items (upload_id) where upload_id is not null;
 
 -- The item is in a published version of a program the caller is in now.
 create function public.in_my_program(item uuid)
@@ -39,6 +22,7 @@ as $$
     where i.item_id = item and v.published_at is not null and e.athlete_id = auth.uid() and e.status = 'active');
 $$;
 -- The caller logged it: their history keeps its name after they leave. The page still closes the video.
+-- shortcut: the API still returns them the YouTube id they already watched; move the name into the log if videos ever live outside YouTube.
 create function public.in_my_logs(item uuid)
 returns boolean
 language sql
@@ -66,33 +50,8 @@ begin
 end;
 $$;
 
--- Books the space before the file goes up. The server then signs an upload of exactly this many bytes.
-create function public.start_video_upload(bytes int, seconds int)
-returns uuid
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  uid uuid := public.require_video_coach();
-  new_id uuid;
-begin
-  if bytes is null or bytes not between 1 and 20000000 or seconds is null or seconds not between 1 and 61 then
-    raise exception 'bad_video' using errcode = '22023';
-  end if;
-  -- One at a time, so two coaches cannot both take the last of the space.
-  perform pg_advisory_xact_lock(hashtext('video_storage'));
-  -- R2 stores 10 GB for free; stop at 9.
-  if (select coalesce(sum(u.bytes), 0) from public.uploaded_videos u) + start_video_upload.bytes > 9000000000 then
-    raise exception 'storage_full' using errcode = '22023';
-  end if;
-  insert into public.uploaded_videos (coach_id, bytes, seconds) values (uid, start_video_upload.bytes, start_video_upload.seconds) returning id into new_id;
-  return new_id;
-end;
-$$;
-
--- A video for the coach's own athletes: a title, a sport, and an upload or a YouTube id.
-create function public.save_coach_video(discipline uuid, title text, upload uuid, youtube text)
+-- A video for the coach's own athletes: a title, a sport and a YouTube id.
+create function public.save_coach_video(discipline uuid, title text, youtube text)
 returns uuid
 language plpgsql
 security definer
@@ -110,63 +69,17 @@ begin
   if sport is null then
     raise exception 'bad_discipline' using errcode = '22023';
   end if;
-  if (upload is null) = (youtube is null) then
+  if youtube is null then
     raise exception 'video_required' using errcode = '22023';
   end if;
-  if upload is not null and not exists (select 1 from public.uploaded_videos u where u.id = upload and u.coach_id = uid) then
-    raise exception 'bad_upload' using errcode = '22023';
-  end if;
-  insert into public.content_items (id, discipline_id, author_id, kind, slug, title, athletes_only, upload_id, video_id)
-  values (new_id, discipline, uid, case when sport = 'boxing' then 'drill' else 'exercise' end::public.content_kind, 'video-' || new_id, clean, true, upload, youtube);
+  insert into public.content_items (id, discipline_id, author_id, kind, slug, title, athletes_only, video_id)
+  values (new_id, discipline, uid, case when sport = 'boxing' then 'drill' else 'exercise' end::public.content_kind, 'video-' || new_id, clean, true, youtube);
   return new_id;
 end;
 $$;
 
--- The upload of a lesson for everyone. The editor calls it after save_content_draft; null means no upload.
-create function public.set_lesson_upload(item uuid, upload uuid)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  uid uuid := public.require_video_coach();
-  i public.content_items;
-begin
-  select * into i from public.content_items where id = item for update;
-  if not found or i.author_id is distinct from uid then
-    raise exception 'not_author' using errcode = '42501';
-  end if;
-  if i.athletes_only or i.status not in ('draft', 'needs_changes') then
-    raise exception 'not_editable' using errcode = '22023';
-  end if;
-  if upload is not null and not exists (select 1 from public.uploaded_videos u where u.id = upload and u.coach_id = uid) then
-    raise exception 'bad_upload' using errcode = '22023';
-  end if;
-  update public.content_items set upload_id = upload where id = item;
-end;
-$$;
-
--- The file the caller may watch now, or null. The server signs a short-lived link to it.
-create function public.video_file(item uuid)
-returns uuid
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select u.id from public.content_items c join public.uploaded_videos u on u.id = c.upload_id
-  where c.id = item and u.coach_id is not null and (
-    c.status = 'published'
-    or c.author_id = auth.uid()
-    or public.is_admin()
-    or (c.status in ('in_review', 'needs_changes') and public.has_role('reviewer'))
-    or (c.athletes_only and public.in_my_program(c.id)
-      and not exists (select 1 from public.coach_profiles p where p.coach_id = c.author_id and p.status = 'suspended')));
-$$;
-
--- The coach removes a video for their athletes; an admin removes any. A row a program uses stays, without its video,
--- so the plan and old logs keep the name. The daily job deletes the file.
+-- The coach removes a video for their athletes; an admin removes any of them. A row a program uses stays, without its video,
+-- so the plan and old logs keep the name.
 create function public.remove_video(item uuid)
 returns void
 language plpgsql
@@ -178,13 +91,11 @@ declare
   by_admin boolean := public.is_admin();
 begin
   select * into i from public.content_items where id = item for update;
-  if not found or not (by_admin or (i.athletes_only and i.author_id = auth.uid() and public.has_role('coach'))) then
+  if not found or not i.athletes_only or not (by_admin or (i.author_id = auth.uid() and public.has_role('coach'))) then
     raise exception 'not_allowed' using errcode = '42501';
   end if;
-  -- The same file on another lesson goes too.
-  update public.content_items set upload_id = null, video_id = null, video_start = null, video_end = null
-  where id = item or (by_admin and upload_id = i.upload_id);
-  if i.athletes_only and not exists (select 1 from public.session_items s where s.item_id = item)
+  update public.content_items set video_id = null where id = item;
+  if not exists (select 1 from public.session_items s where s.item_id = item)
     and not exists (select 1 from public.item_logs l where l.item_id = item) then
     delete from public.content_items where id = item;
   end if;
@@ -196,9 +107,9 @@ begin
 end;
 $$;
 
--- Admins: every video a coach uploaded or shares with their athletes, newest first.
+-- Admins: every video a coach shares with their own athletes, newest first.
 create function public.admin_videos()
-returns table (id uuid, title text, coach text, athletes_only boolean, uploaded boolean, youtube text, bytes int, created_at timestamptz)
+returns table (id uuid, title text, coach text, created_at timestamptz)
 language plpgsql
 stable
 security definer
@@ -209,55 +120,21 @@ begin
     raise exception 'admins only' using errcode = '42501';
   end if;
   return query
-  select c.id, c.title, coalesce(nullif(p.display_name, ''), 'A coach'), c.athletes_only, c.upload_id is not null, c.video_id, u.bytes, c.created_at
+  select c.id, c.title, coalesce(nullif(p.display_name, ''), 'A coach'), c.created_at
   from public.content_items c
-  left join public.uploaded_videos u on u.id = c.upload_id
   left join public.profiles p on p.id = c.author_id
-  where c.upload_id is not null or (c.athletes_only and c.video_id is not null)
+  where c.athletes_only and c.video_id is not null
   order by c.created_at desc
   -- shortcut: the newest 200; add paging when coaches pass that.
   limit 200;
 end;
 $$;
-create function public.admin_video_bytes()
-returns bigint
-language plpgsql
-stable
-security definer
-set search_path = ''
-as $$
-begin
-  if not public.is_admin() then
-    raise exception 'admins only' using errcode = '42501';
-  end if;
-  return (select coalesce(sum(u.bytes), 0)::bigint from public.uploaded_videos u);
-end;
-$$;
+revoke all on function public.in_my_program(uuid), public.in_my_logs(uuid), public.require_video_coach(), public.save_coach_video(uuid, text, text),
+  public.remove_video(uuid), public.admin_videos() from public, anon, authenticated;
+grant execute on function public.in_my_program(uuid), public.in_my_logs(uuid), public.save_coach_video(uuid, text, text),
+  public.remove_video(uuid), public.admin_videos() to authenticated;
 
--- The daily job: files of deleted accounts, and files no lesson has used for a day.
-create function public.videos_to_delete()
-returns setof uuid
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select u.id from public.uploaded_videos u
-  where u.coach_id is null
-    or (u.created_at < now() - interval '1 day' and not exists (select 1 from public.content_items c where c.upload_id = u.id))
-  order by u.created_at
-  limit 200;
-$$;
-
-revoke all on function public.in_my_program(uuid), public.in_my_logs(uuid), public.require_video_coach(), public.start_video_upload(int, int), public.save_coach_video(uuid, text, uuid, text),
-  public.set_lesson_upload(uuid, uuid), public.video_file(uuid), public.remove_video(uuid), public.admin_videos(), public.admin_video_bytes(), public.videos_to_delete()
-  from public, anon, authenticated;
-grant execute on function public.in_my_program(uuid), public.in_my_logs(uuid), public.start_video_upload(int, int), public.save_coach_video(uuid, text, uuid, text),
-  public.set_lesson_upload(uuid, uuid), public.remove_video(uuid), public.admin_videos(), public.admin_video_bytes() to authenticated;
-grant execute on function public.video_file(uuid) to anon, authenticated;
-grant execute on function public.videos_to_delete() to service_role;
-
--- submit_content as in 20261113000000_content.sql: an upload counts as the video, and a video for my athletes never goes to review.
+-- submit_content as in 20261113000000_content.sql: a video for my athletes never goes to review.
 create or replace function public.submit_content(item uuid)
 returns void
 language plpgsql
@@ -277,7 +154,7 @@ begin
     raise exception 'not_editable' using errcode = '22023';
   end if;
   select c2.* into c from public.categories c2 join public.disciplines d on d.category_id = c2.id where d.id = i.discipline_id;
-  if (i.video_id is null and i.upload_id is null) or btrim(i.mistakes) = '' or btrim(i.safety) = ''
+  if i.video_id is null or btrim(i.mistakes) = '' or btrim(i.safety) = ''
     or (select count(*) from public.content_steps where item_id = item) < 3
     or (c.uses_supports and cardinality(i.supports) = 0)
     or (c.uses_muscles and not exists (select 1 from public.content_muscles where item_id = item)) then
@@ -326,7 +203,7 @@ begin
     values (draft, (s->>'week')::int, (s->>'day')::int, sn, left(btrim(coalesce(s->>'title', '')), 80))
     returning id into session;
     for i, n in select value, ordinality from jsonb_array_elements(coalesce(s->'items', '[]')) with ordinality loop
-      if coalesce(i->>'item', '') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' or not exists (select 1 from public.content_items where id = (i->>'item')::uuid and (status = 'published' or (athletes_only and author_id = auth.uid() and (upload_id is not null or video_id is not null)))) then
+      if coalesce(i->>'item', '') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' or not exists (select 1 from public.content_items where id = (i->>'item')::uuid and (status = 'published' or (athletes_only and author_id = auth.uid() and video_id is not null))) then
         raise exception 'item_not_published' using errcode = '22023';
       end if;
       if (i->>'type') not in ('rounds', 'time', 'sets')
@@ -530,7 +407,7 @@ begin
         'revisions', (select jsonb_agg(jsonb_build_object('rev', r.rev, 'body', r.body, 'photo_keys', r.photo_keys, 'at', r.created_at) order by r.rev)
           from public.story_revisions r where r.story_id = s.id)) order by s.created_at)
       from public.stories s where s.athlete_id = uid or s.coach_id = uid), '[]'),
-    'videos_for_my_athletes', coalesce((select jsonb_agg(jsonb_build_object('title', c.title, 'youtube', c.video_id, 'uploaded', c.upload_id is not null, 'at', c.created_at) order by c.created_at)
+    'videos_for_my_athletes', coalesce((select jsonb_agg(jsonb_build_object('title', c.title, 'youtube', c.video_id, 'at', c.created_at) order by c.created_at)
       from public.content_items c where c.author_id = uid and c.athletes_only), '[]'),
     'account_created_at', (select created_at from auth.users where id = uid),
     'last_sign_in_at', (select last_sign_in_at from auth.users where id = uid),

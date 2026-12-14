@@ -6,7 +6,6 @@ import { Suspense } from 'react';
 import { disciplineOptions } from '@/lib/disciplines';
 import { supabaseServer } from '@/lib/supabase/server';
 import { toFaults, toPositions } from '@/lib/lesson-demo';
-import { uploadsOn } from '@/lib/video-storage';
 import { requireRole } from '@/lib/viewer';
 import { type Draft, LessonEditor } from './editor';
 
@@ -23,7 +22,6 @@ const empty: Draft = {
   equipment: [],
   supports: [],
   videoId: null,
-  uploadId: null,
   videoStart: null,
   videoEnd: null,
   positions: [],
@@ -54,7 +52,7 @@ async function Editor({ params, searchParams }: PageProps<'/coach/lessons/[id]'>
     const { data } = await supabase
       .from('content_items')
       .select(
-        'id, discipline_id, kind, title, summary, level, duration_min, equipment, supports, video_id, upload_id, video_start, video_end, positions, faults, mistakes, safety, status, review_note, content_steps(position, body), content_muscles(muscle_id, is_primary), content_links!content_links_from_id_fkey(to_id, kind, sort)',
+        'id, discipline_id, kind, title, summary, level, duration_min, equipment, supports, video_id, video_start, video_end, positions, faults, mistakes, safety, status, review_note, content_steps(position, body), content_muscles(muscle_id, is_primary), content_links!content_links_from_id_fkey(to_id, kind, sort)',
       )
       .eq('id', id)
       .eq('author_id', viewer.userId)
@@ -74,7 +72,6 @@ async function Editor({ params, searchParams }: PageProps<'/coach/lessons/[id]'>
       equipment: data.equipment,
       supports: data.supports,
       videoId: data.video_id,
-      uploadId: data.upload_id,
       videoStart: data.video_start,
       videoEnd: data.video_end,
       positions: toPositions(data.positions),
@@ -107,7 +104,6 @@ async function Editor({ params, searchParams }: PageProps<'/coach/lessons/[id]'>
         <LessonEditor
           draft={draft}
           disciplines={disciplines}
-          uploads={uploadsOn()}
           muscles={(muscles.data ?? []).map((m) => ({ id: m.id, label: m.name }))}
           lessons={(lessons.data ?? []).map((l) => ({ id: l.id, label: l.title, categoryId: l.disciplines.category_id }))}
         />

@@ -18,14 +18,14 @@ describe('youtubeId', () => {
 });
 
 describe('readiness', () => {
-  const ready = { hasVideo: true, steps: ['a', 'b', 'c'], mistakes: 'x', safety: 'y', needsSupports: false, supports: [], needsMuscles: false, muscles: [] };
+  const ready = { videoId: 'dQw4w9WgXcQ', steps: ['a', 'b', 'c'], mistakes: 'x', safety: 'y', needsSupports: false, supports: [], needsMuscles: false, muscles: [] };
 
   it('is ready with a video, 3 steps, mistakes and safety', () => {
     expect(readiness(ready).ready).toBe(true);
   });
 
   it('stays not ready until every check passes', () => {
-    expect(readiness({ ...ready, hasVideo: false }).ready).toBe(false);
+    expect(readiness({ ...ready, videoId: null }).ready).toBe(false);
     expect(readiness({ ...ready, steps: ['a', ' ', 'c'] }).ready).toBe(false);
     expect(readiness({ ...ready, mistakes: '  ' }).ready).toBe(false);
     expect(readiness({ ...ready, safety: '' }).ready).toBe(false);
@@ -35,7 +35,7 @@ describe('readiness', () => {
 
   it('lists each check with its state', () => {
     expect(readiness({ ...ready, safety: '' }).checks.map((c) => [c.label, c.done])).toEqual([
-      ['Video added', true],
+      ['Public video linked', true],
       ['At least 3 steps', true],
       ['Common mistakes', true],
       ['Safety guidance', false],

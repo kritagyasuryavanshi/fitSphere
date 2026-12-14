@@ -23,13 +23,13 @@ async function Lessons({ searchParams }: PageProps<'/coach/lessons'>) {
   const supabase = await supabaseServer();
   const { data: all, error } = await supabase
     .from('content_items')
-    .select('id, slug, title, kind, status, review_note, video_broken, updated_at, athletes_only, video_id, upload_id, disciplines(name, category_id, categories(name))')
+    .select('id, slug, title, kind, status, review_note, video_broken, updated_at, athletes_only, video_id, disciplines(name, category_id, categories(name))')
     .eq('author_id', viewer.userId)
     .order('updated_at', { ascending: false });
   if (error) throw error;
   const data = all.filter((i) => !i.athletes_only);
   // A removed video that a program still names stays as a row without a video; it is not listed.
-  const videos = all.filter((i) => i.athletes_only && (i.upload_id || i.video_id));
+  const videos = all.filter((i) => i.athletes_only && i.video_id);
   const filter = typeof status === 'string' && status in statuses ? status : null;
   const shown = filter ? data.filter((i) => i.status === filter) : data;
   const href = (i: (typeof data)[number]) => (i.status === 'published' ? `/learn/${i.disciplines.category_id}/${i.slug}` : `/coach/lessons/${i.id}`);
@@ -44,7 +44,7 @@ async function Lessons({ searchParams }: PageProps<'/coach/lessons'>) {
       ) : null}
       {added || removed ? (
         <p role="status" className="m-0 rounded-card bg-success-soft p-4 text-[15px] font-medium text-success">
-          {added ? 'Saved. Open a program and add it from the drill library.' : 'Video removed. Your athletes cannot watch it now.'}
+          {added ? 'Saved. Open a program and add it from the drill library.' : 'Video removed. It no longer shows on FitSphere.'}
         </p>
       ) : failed ? (
         <p role="alert" className="m-0 text-[15px] font-medium text-danger">
@@ -55,7 +55,7 @@ async function Lessons({ searchParams }: PageProps<'/coach/lessons'>) {
         <h2 id="mine" className="m-0 text-[20px] font-medium">
           For my athletes
         </h2>
-        <p className="m-0 text-[15px] text-ink-soft">A video and a title. No review: use it in your programs at once. Only your athletes can watch it.</p>
+        <p className="m-0 text-[15px] text-ink-soft">A YouTube link and a title. No review: use it in your programs at once. On FitSphere, only your athletes see it.</p>
         {videos.length ? (
           <ul aria-label="Videos for my athletes" className="m-0 flex w-full list-none flex-col p-0">
             {videos.map((v) => (
@@ -75,7 +75,7 @@ async function Lessons({ searchParams }: PageProps<'/coach/lessons'>) {
                   </summary>
                   <form action={removeOwnVideo} className="flex flex-col items-start gap-2 pb-2">
                     <input type="hidden" name="item" value={v.id} />
-                    <p className="m-0">Programs keep the name, but the video is gone for good.</p>
+                    <p className="m-0">Programs keep the name, without the video. It stays on your YouTube.</p>
                     <Button type="submit" size="small" variant="danger">
                       Remove this video
                     </Button>

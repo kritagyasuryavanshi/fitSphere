@@ -13,8 +13,8 @@ import { Builder, type LibraryItem } from './builder';
 export const metadata: Metadata = { title: 'Program builder · FitSphere Coach' };
 
 /** A drill a program may hold: published, or the coach's own video that is still there. */
-const usable = (c: { status: string; athletes_only: boolean; video_id: string | null; upload_id: string | null } | null) =>
-  !!c && (c.status === 'published' || (c.athletes_only && !!(c.upload_id || c.video_id)));
+const usable = (c: { status: string; athletes_only: boolean; video_id: string | null } | null) =>
+  !!c && (c.status === 'published' || (c.athletes_only && !!c.video_id));
 
 async function Load({ params, searchParams }: PageProps<'/coach/programs/[id]'>) {
   const viewer = await requireRole('coach');
@@ -26,12 +26,12 @@ async function Load({ params, searchParams }: PageProps<'/coach/programs/[id]'>)
     supabase
       .from('programs')
       .select(
-        'id, title, summary, weeks, updated_at, show_on_profile, program_versions(id, version, published_at, program_sessions(id, week, day, position, title, session_items(id, position, item_id, type, prescription, cue, content_items(title, status, athletes_only, video_id, upload_id))))',
+        'id, title, summary, weeks, updated_at, show_on_profile, program_versions(id, version, published_at, program_sessions(id, week, day, position, title, session_items(id, position, item_id, type, prescription, cue, content_items(title, status, athletes_only, video_id))))',
       )
       .eq('id', id)
       .eq('coach_id', viewer.userId)
       .maybeSingle(),
-    supabase.from('content_items').select('id, title, athletes_only, video_id, upload_id, disciplines!inner(name, category_id, categories!inner(name, sort))')
+    supabase.from('content_items').select('id, title, athletes_only, video_id, disciplines!inner(name, category_id, categories!inner(name, sort))')
       // Published drills, and the coach's own videos for their athletes.
       .or(`status.eq.published,and(athletes_only.eq.true,author_id.eq.${viewer.userId})`)
       .order('title')
@@ -66,7 +66,7 @@ async function Load({ params, searchParams }: PageProps<'/coach/programs/[id]'>)
         })),
     }));
   const items: LibraryItem[] = library.data
-    .filter((c) => !c.athletes_only || c.upload_id || c.video_id)
+    .filter((c) => !c.athletes_only || c.video_id)
     .sort((a, b) => a.disciplines.categories.sort - b.disciplines.categories.sort || Number(b.athletes_only) - Number(a.athletes_only) || a.title.localeCompare(b.title))
     .map((c) => ({ id: c.id, title: c.title, categoryId: c.disciplines.category_id, categoryName: c.disciplines.categories.name, discipline: c.disciplines.name, mine: c.athletes_only }));
 

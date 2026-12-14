@@ -409,14 +409,14 @@ isOneToOne: false
                   ]
                 },"content_items": {
                   Row: {
-                    "athletes_only": boolean,"author_id": string | null,"created_at": string,"discipline_id": string,"dose": NonNullable<Json>,"drill_type": string | null,"duration_min": number | null,"environments": (string)[],"equipment": (string)[],"faults": NonNullable<Json>,"id": string,"is_sample": boolean,"kind": Database["public"]['Enums']["content_kind"],"level": Database["public"]['Enums']["content_level"],"mistakes": string,"positions": NonNullable<Json>,"published_at": string | null,"review_note": string | null,"reviewed_by": string | null,"safety": string,"search": unknown,"slug": string,"status": Database["public"]['Enums']["content_status"],"summary": string,"supports": (string)[],"title": string,"updated_at": string,"upload_id": string | null,"video_broken": boolean,"video_checked_at": string | null,"video_end": number | null,"video_id": string | null,"video_start": number | null
+                    "athletes_only": boolean,"author_id": string | null,"created_at": string,"discipline_id": string,"dose": NonNullable<Json>,"drill_type": string | null,"duration_min": number | null,"environments": (string)[],"equipment": (string)[],"faults": NonNullable<Json>,"id": string,"is_sample": boolean,"kind": Database["public"]['Enums']["content_kind"],"level": Database["public"]['Enums']["content_level"],"mistakes": string,"positions": NonNullable<Json>,"published_at": string | null,"review_note": string | null,"reviewed_by": string | null,"safety": string,"search": unknown,"slug": string,"status": Database["public"]['Enums']["content_status"],"summary": string,"supports": (string)[],"title": string,"updated_at": string,"video_broken": boolean,"video_checked_at": string | null,"video_end": number | null,"video_id": string | null,"video_start": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "athletes_only"?: boolean,"author_id"?: string | null,"created_at"?: string,"discipline_id": string,"dose"?: NonNullable<Json>,"drill_type"?: string | null,"duration_min"?: number | null,"environments"?: (string)[],"equipment"?: (string)[],"faults"?: NonNullable<Json>,"id"?: string,"is_sample"?: boolean,"kind": Database["public"]['Enums']["content_kind"],"level"?: Database["public"]['Enums']["content_level"],"mistakes"?: string,"positions"?: NonNullable<Json>,"published_at"?: string | null,"review_note"?: string | null,"reviewed_by"?: string | null,"safety"?: string,"search"?: never,"slug": string,"status"?: Database["public"]['Enums']["content_status"],"summary"?: string,"supports"?: (string)[],"title": string,"updated_at"?: string,"upload_id"?: string | null,"video_broken"?: boolean,"video_checked_at"?: string | null,"video_end"?: number | null,"video_id"?: string | null,"video_start"?: number | null
+                    "athletes_only"?: boolean,"author_id"?: string | null,"created_at"?: string,"discipline_id": string,"dose"?: NonNullable<Json>,"drill_type"?: string | null,"duration_min"?: number | null,"environments"?: (string)[],"equipment"?: (string)[],"faults"?: NonNullable<Json>,"id"?: string,"is_sample"?: boolean,"kind": Database["public"]['Enums']["content_kind"],"level"?: Database["public"]['Enums']["content_level"],"mistakes"?: string,"positions"?: NonNullable<Json>,"published_at"?: string | null,"review_note"?: string | null,"reviewed_by"?: string | null,"safety"?: string,"search"?: never,"slug": string,"status"?: Database["public"]['Enums']["content_status"],"summary"?: string,"supports"?: (string)[],"title": string,"updated_at"?: string,"video_broken"?: boolean,"video_checked_at"?: string | null,"video_end"?: number | null,"video_id"?: string | null,"video_start"?: number | null
                   }
                   Update: {
-                    "athletes_only"?: boolean,"author_id"?: string | null,"created_at"?: string,"discipline_id"?: string,"dose"?: NonNullable<Json>,"drill_type"?: string | null,"duration_min"?: number | null,"environments"?: (string)[],"equipment"?: (string)[],"faults"?: NonNullable<Json>,"id"?: string,"is_sample"?: boolean,"kind"?: Database["public"]['Enums']["content_kind"],"level"?: Database["public"]['Enums']["content_level"],"mistakes"?: string,"positions"?: NonNullable<Json>,"published_at"?: string | null,"review_note"?: string | null,"reviewed_by"?: string | null,"safety"?: string,"search"?: never,"slug"?: string,"status"?: Database["public"]['Enums']["content_status"],"summary"?: string,"supports"?: (string)[],"title"?: string,"updated_at"?: string,"upload_id"?: string | null,"video_broken"?: boolean,"video_checked_at"?: string | null,"video_end"?: number | null,"video_id"?: string | null,"video_start"?: number | null
+                    "athletes_only"?: boolean,"author_id"?: string | null,"created_at"?: string,"discipline_id"?: string,"dose"?: NonNullable<Json>,"drill_type"?: string | null,"duration_min"?: number | null,"environments"?: (string)[],"equipment"?: (string)[],"faults"?: NonNullable<Json>,"id"?: string,"is_sample"?: boolean,"kind"?: Database["public"]['Enums']["content_kind"],"level"?: Database["public"]['Enums']["content_level"],"mistakes"?: string,"positions"?: NonNullable<Json>,"published_at"?: string | null,"review_note"?: string | null,"reviewed_by"?: string | null,"safety"?: string,"search"?: never,"slug"?: string,"status"?: Database["public"]['Enums']["content_status"],"summary"?: string,"supports"?: (string)[],"title"?: string,"updated_at"?: string,"video_broken"?: boolean,"video_checked_at"?: string | null,"video_end"?: number | null,"video_id"?: string | null,"video_start"?: number | null
                   }
                   Relationships: [
                     {
@@ -436,12 +436,6 @@ isOneToOne: false
       columns: ["reviewed_by"]
 isOneToOne: false
       referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "content_items_upload_id_fkey"
-      columns: ["upload_id"]
-isOneToOne: false
-      referencedRelation: "uploaded_videos"
       referencedColumns: ["id"]
     }
                   ]
@@ -1467,26 +1461,6 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"uploaded_videos": {
-                  Row: {
-                    "bytes": number,"coach_id": string | null,"created_at": string,"id": string,"seconds": number
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "bytes": number,"coach_id"?: string | null,"created_at"?: string,"id"?: string,"seconds": number
-                  }
-                  Update: {
-                    "bytes"?: number,"coach_id"?: string | null,"created_at"?: string,"id"?: string,"seconds"?: number
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "uploaded_videos_coach_id_fkey"
-      columns: ["coach_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    }
-                  ]
                 },"user_roles": {
                   Row: {
                     "created_at": string,"granted_by": string | null,"role": Database["public"]['Enums']["app_role"],"user_id": string
@@ -1624,12 +1598,9 @@ isOneToOne: false
 "admin_unsuspend_coach":
 { Args: { "coach": string }; Returns: undefined
                            },
-"admin_video_bytes":
-{ Args: Record<PropertyKey, never>; Returns: number
-                           },
 "admin_videos":
 { Args: Record<PropertyKey, never>; Returns: {
-              "athletes_only": boolean,"bytes": number,"coach": string,"created_at": string,"id": string,"title": string,"uploaded": boolean,"youtube": string
+              "coach": string,"created_at": string,"id": string,"title": string
             }[]
                            },
 "admin_weekly_training":
@@ -2090,7 +2061,7 @@ isOneToOne: false
 { Args: { "city": string,"client_limit": number,"formats": (string)[],"headline": string,"languages": (string)[],"philosophy": string,"specialties": (string)[],"years": number }; Returns: undefined
                            },
 "save_coach_video":
-{ Args: { "discipline": string,"title": string,"upload": string,"youtube": string }; Returns: string
+{ Args: { "discipline": string,"title": string,"youtube": string }; Returns: string
                            },
 "save_content_demo":
 { Args: { "faults": Json,"item": string,"positions": Json,"video_end": number,"video_start": number }; Returns: undefined
@@ -2150,9 +2121,6 @@ isOneToOne: false
 "set_email_pref":
 { Args: { "enabled": boolean,"kind": string }; Returns: undefined
                            },
-"set_lesson_upload":
-{ Args: { "item": string,"upload": string }; Returns: undefined
-                           },
 "set_my_consent":
 { Args: { "granted": boolean,"purpose": Database["public"]['Enums']["consent_purpose"] }; Returns: undefined
                            },
@@ -2188,9 +2156,6 @@ isOneToOne: false
                            },
 "start_starter":
 { Args: { "program": string }; Returns: string
-                           },
-"start_video_upload":
-{ Args: { "bytes": number,"seconds": number }; Returns: string
                            },
 "starter_plans":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -2228,12 +2193,6 @@ isOneToOne: false
                            },
 "version_in_effect":
 { Args: { "on_date": string,"program": string }; Returns: string
-                           },
-"video_file":
-{ Args: { "item": string }; Returns: string
-                           },
-"videos_to_delete":
-{ Args: Record<PropertyKey, never>; Returns: string[]
                            },
 "why_not_delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: string

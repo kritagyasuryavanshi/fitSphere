@@ -40,4 +40,4 @@ Seen on the way, not fixed: the server logs `Date.now()` while prerendering for 
 The owner could not add a drill on an iPhone. A week without a session disabled every Add, and the reason was off screen. Changing weeks did the same. Now Add uses the week's session, or starts one on day 1, and says so in a pop-up. Live (#151). Test: `apps/web/e2e/add-drill.spec.ts`. See [[programs]].
 
 ## Coach videos (2026-12-15)
-The owner said adding a lesson was too complicated and approved free uploads. Built on `feat/coach-videos`. See [[decision-coach-videos]].
+The owner said adding a lesson was too complicated and approved free uploads. They were built, then taken out the same day: the owner has no card for storage and chose YouTube only. #153 keeps the short video form and videos for own athletes. See [[decision-coach-videos]].

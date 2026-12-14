@@ -5,7 +5,6 @@ import { Suspense } from 'react';
 import { CardSections } from '@/components/card-sections';
 import { authorNames, type DoseRow, levelLabel } from '@/lib/content';
 import { toFaults, toPositions } from '@/lib/lesson-demo';
-import { UploadedVideo } from '@/components/uploaded-video';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/viewer';
 import { PositionList, Video } from '../../../(public)/learn/[category]/[slug]/video';
@@ -22,7 +21,7 @@ async function Review({ params }: PageProps<'/review/[id]'>) {
   const supabase = await supabaseServer();
   const { data: item } = await supabase
     .from('content_items')
-    .select('id, title, summary, level, status, video_id, upload_id, video_start, video_end, positions, faults, mistakes, safety, dose, supports, author_id, disciplines!inner(name, category_id, categories(name)), content_steps(position, body), content_muscles(is_primary, muscles(name)), content_notes(kind, position, title, body), content_faults(position, name, looks_like, cue, fix, check_id)')
+    .select('id, title, summary, level, status, video_id, video_start, video_end, positions, faults, mistakes, safety, dose, supports, author_id, disciplines!inner(name, category_id, categories(name)), content_steps(position, body), content_muscles(is_primary, muscles(name)), content_notes(kind, position, title, body), content_faults(position, name, looks_like, cue, fix, check_id)')
     .eq('id', id)
     .neq('status', 'draft')
     .maybeSingle();
@@ -39,7 +38,7 @@ async function Review({ params }: PageProps<'/review/[id]'>) {
   return (
     <div className="grid gap-10 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <article className="flex flex-col gap-6">
-        {item.upload_id ? <UploadedVideo item={item.id} title={item.title} positions={positions} /> : item.video_id ? <Video id={item.video_id} title={item.title} start={item.video_start} end={item.video_end} positions={positions} /> : <div className="flex aspect-video items-center justify-center bg-mist text-muted">No video linked</div>}
+        {item.video_id ? <Video id={item.video_id} title={item.title} start={item.video_start} end={item.video_end} positions={positions} /> : <div className="flex aspect-video items-center justify-center bg-mist text-muted">No video linked</div>}
         <p className="m-0 text-[14px] font-medium text-muted">
           {item.disciplines.categories.name} · {item.disciplines.name} · {levelLabel(category, item.level)} · by {own ? 'you' : author}
         </p>
@@ -53,7 +52,7 @@ async function Review({ params }: PageProps<'/review/[id]'>) {
             ))}
           </ol>
         </section>
-        {!item.video_id && !item.upload_id && positions.length ? <PositionList positions={positions} /> : null}
+        {!item.video_id && positions.length ? <PositionList positions={positions} /> : null}
         <CardSections notes={item.content_notes} faults={item.content_faults} />
         {faults.length && !item.content_faults.length ? (
           <section className="flex flex-col gap-2">
@@ -103,7 +102,7 @@ async function Review({ params }: PageProps<'/review/[id]'>) {
             You wrote this. Another reviewer approves it.
           </p>
         ) : (
-          <ReviewForm itemId={item.id} authorName={author} checks={checksFor(!!(item.video_id || item.upload_id))} />
+          <ReviewForm itemId={item.id} authorName={author} checks={checksFor(!!item.video_id)} />
         )}
       </aside>
     </div>

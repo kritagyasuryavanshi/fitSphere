@@ -5,7 +5,7 @@ import { isUuid } from '@/lib/programs';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/viewer';
 
-/** Takes a coach's video down at once; the daily job deletes the file. The database logs it and closes its reports. */
+/** Takes a coach's video down at once. The database logs it and closes its reports. */
 export async function removeCoachVideo(formData: FormData): Promise<void> {
   await requireRole('admin');
   const item = String(formData.get('item') ?? '');
