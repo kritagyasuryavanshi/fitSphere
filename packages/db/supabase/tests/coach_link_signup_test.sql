@@ -96,7 +96,8 @@ reset role;
 select is((select count(*)::int from public.invites where program_id = current_setting('t.copy')::uuid), 0, 'the copy has no invite link yet');
 update public.programs set title = repeat('x', 120) where id = '1f100000-0000-0000-0000-000000000001';
 set local role authenticated;
-select is((select char_length(title) from public.programs where id = public.copy_program('1f100000-0000-0000-0000-000000000001')), 120, 'a long name is cut to fit');
+select set_config('t.long', public.copy_program('1f100000-0000-0000-0000-000000000001')::text, true);
+select is((select char_length(title) from public.programs where id = current_setting('t.long')::uuid), 120, 'a long name is cut to fit');
 
 select * from finish();
 rollback;
