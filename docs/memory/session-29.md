@@ -11,7 +11,7 @@ Follows [[session-28]]. Touched: [[bug-phone-tab-bar]], [[feedback-akash-home]],
 
 ## Done
 - Phone tab bar (#144) merged and live. WebKit check on this PC: every tab opens its page.
-- One PR holds the rest: tab labels at 320 px, the phone mockups and lesson tiles, the new home page, site search and the SEO base.
+- #147, merged and live, holds the rest (it replaced #145 and #146): tab labels at 320 px, the phone mockups and lesson tiles, the new home page, site search and the SEO base.
 - Installed for this PC: the `find-skills` skill and the Context7 MCP server.
 
 ## Bugs and errors
