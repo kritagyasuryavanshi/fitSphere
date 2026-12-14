@@ -58,8 +58,11 @@
     font-family: var(--font-body);
   }
 
-  a:hover {
-    color: var(--color-muted);
+  /* Only where a real pointer hovers: on a phone a tapped link would keep the grey until the next tap. */
+  @media (hover: hover) {
+    a:hover {
+      color: var(--color-muted);
+    }
   }
 
   /* Under reduced motion everything rests where it ends. */
@@ -87,14 +90,16 @@
 }
 
 /* The one container: 1280px of content, margins of 16px on a phone, 40px on a tablet, 80px at 1440. */
+/* The safe-area terms are 0 except on a notched phone held sideways, where they keep text clear of the notch. */
 @utility wrap {
+  --safe-x: calc(env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px));
   margin-inline: auto;
-  width: min(100% - 32px, 1280px);
+  width: min(100% - 32px - var(--safe-x), 1280px);
   @media (width >= 48rem) {
-    width: min(100% - 80px, 1280px);
+    width: min(100% - 80px - var(--safe-x), 1280px);
   }
   @media (width >= 80rem) {
-    width: min(100% - 160px, 1280px);
+    width: min(100% - 160px - var(--safe-x), 1280px);
   }
 }
 

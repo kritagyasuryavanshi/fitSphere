@@ -19,7 +19,9 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "FitSphere", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: "#111111" };
+// viewportFit cover: on iPhones the page runs to the screen edge, and env(safe-area-inset-*) tells the tab bar
+// how far to stay clear of the home bar.
+export const viewport: Viewport = { themeColor: "#111111", viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

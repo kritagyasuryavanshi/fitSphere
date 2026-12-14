@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense } from 'react';
 import { Icon, type IconName } from './icons';
@@ -64,26 +64,43 @@ function CurrentTabs({ items, label }: { items: NavItem[]; label: string }) {
 }
 
 function Tabs({ items, label, pathname }: { items: NavItem[]; label: string; pathname: string }) {
+  // Fixed, not sticky: iOS Safari moves a sticky bar late when its toolbar shrinks or grows, and taps then miss it.
+  // The spacer in flow keeps the page's last lines clear of the bar. Both clear the iPhone home bar (safe area),
+  // where a tap opens Safari's toolbar instead of the link.
   return (
-    <nav aria-label={label} className="sticky bottom-0 z-30 flex border-t border-line bg-paper px-2 pb-5 pt-1.5 md:hidden">
-      {items.filter((item) => !item.desktop).map((item) => {
-        const current = isCurrent(pathname, item);
-        return (
+    <>
+      <div aria-hidden="true" className="h-[calc(63px+max(20px,env(safe-area-inset-bottom)))] flex-none md:hidden" />
+      <nav
+        aria-label={label}
+        className="fixed inset-x-0 bottom-0 z-30 flex touch-manipulation border-t border-line bg-paper pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pb-[max(20px,env(safe-area-inset-bottom))] pt-1.5 md:hidden"
+      >
+        {items.filter((item) => !item.desktop).map((item) => (
           <Link
             key={item.href}
             href={item.href}
-            aria-current={current ? 'page' : undefined}
-            className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[12px] ${current ? 'font-semibold text-ink' : 'font-medium text-muted'}`}
+            aria-current={isCurrent(pathname, item) ? 'page' : undefined}
+            className="flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[12px] [-webkit-tap-highlight-color:transparent]"
           >
-            {item.icon ? (
-              <span className={`flex h-8 w-14 items-center justify-center rounded-pill transition-colors duration-200 ${current ? 'bg-volt' : ''}`}>
-                <Icon name={item.icon} />
-              </span>
-            ) : null}
-            {item.label}
+            <Tab item={item} current={isCurrent(pathname, item)} />
           </Link>
-        );
-      })}
-    </nav>
+        ))}
+      </nav>
+    </>
+  );
+}
+
+/** A tab marks itself the moment it is tapped, so a slow page still shows the tap landed. */
+function Tab({ item, current }: { item: NavItem; current: boolean }) {
+  const { pending } = useLinkStatus();
+  const on = current || pending;
+  return (
+    <>
+      {item.icon ? (
+        <span className={`flex h-8 w-14 items-center justify-center rounded-pill transition-colors duration-200 ${on ? 'bg-volt' : ''} ${pending ? 'animate-pulse' : ''}`}>
+          <Icon name={item.icon} />
+        </span>
+      ) : null}
+      <span className={on ? 'font-semibold text-ink' : 'font-medium text-muted'}>{item.label}</span>
+    </>
   );
 }
