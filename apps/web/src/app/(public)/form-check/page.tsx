@@ -5,7 +5,7 @@ import { movementsFor } from '@/lib/form-check';
 import { getViewer } from '@/lib/viewer';
 import { Checker } from './checker';
 
-export const metadata: Metadata = { title: 'Form check · FitSphere', description: 'Film a set and get instant feedback on your form. Your video stays on your phone.' };
+export const metadata: Metadata = { title: 'Free form check for squats, push-ups and punches · FitSphere', description: 'Film a set and get instant feedback on your form. Your video stays on your phone.' };
 
 async function WithMovement({ searchParams }: PageProps<'/form-check'>) {
   const [{ m }, viewer] = await Promise.all([searchParams, getViewer()]);

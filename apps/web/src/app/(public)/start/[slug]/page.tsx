@@ -6,10 +6,16 @@ import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { h3 } from '@/components/type';
 import { db } from '@/lib/db';
+import { snippet } from '@/lib/site';
 import { getViewer } from '@/lib/viewer';
 import { StartForm } from '../start-form';
 
-export const metadata: Metadata = { title: 'Free plan · FitSphere' };
+export async function generateMetadata({ params }: PageProps<'/start/[slug]'>): Promise<Metadata> {
+  const { slug } = await params;
+  const { data } = await db().rpc('starter_plans');
+  const plan = data?.find((p) => p.slug === slug);
+  return plan ? { title: `${plan.title}: free ${plan.weeks}-week beginner plan · FitSphere`, description: snippet(plan.summary) } : { title: 'Free plan · FitSphere' };
+}
 
 async function Action({ program }: { program: string }) {
   const viewer = await getViewer();

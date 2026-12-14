@@ -3,8 +3,10 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { authorNames, humanise, levelLabel } from '@/lib/content';
 import { db } from '@/lib/db';
+import { exercises, filterExercises } from '@/lib/exercises';
 
-export const metadata: Metadata = { title: 'Search · FitSphere' };
+// noindex: Google asks sites to keep their own search results out of its index.
+export const metadata: Metadata = { title: 'Search · FitSphere', robots: { index: false } };
 
 const types = [
   { id: 'all', label: 'All' },
@@ -28,6 +30,7 @@ async function Results({ searchParams }: PageProps<'/search'>) {
   if (error) throw error;
   const names = await authorNames(data.map((r) => r.author_id));
   const shown = type === 'all' ? data : data.filter((r) => r.kind === type);
+  const reference = filterExercises(exercises(), { q });
   const href = (t: string) => `/search?${new URLSearchParams(t === 'all' ? { q } : { q, type: t })}`;
 
   return (
@@ -61,7 +64,7 @@ async function Results({ searchParams }: PageProps<'/search'>) {
                 <span className="text-[13px] font-semibold text-muted">
                   {what}
                   {r.supports[0] ? ` · Builds ${humanise(r.supports[0]).toLowerCase()}` : ''} ·{' '}
-                  <span className={r.is_sample ? 'text-warning' : ''}>{r.is_sample ? 'Sample' : 'Coach-verified'}</span>
+                  <span className={r.is_sample ? 'text-warning' : ''}>{r.is_sample ? 'Sample' : r.author_id ? 'Coach-verified' : 'Reviewed by FitSphere'}</span>
                 </span>
                 <span className="text-[18px] font-medium">{r.title}</span>
                 <span className="text-[15px] text-muted">{meta}</span>
@@ -70,7 +73,29 @@ async function Results({ searchParams }: PageProps<'/search'>) {
           );
         })}
       </ul>
-      {!shown.length ? <p className="m-0 mt-4 text-[16px] text-muted">Try a shorter word, or browse the library.</p> : null}
+      {!shown.length && !reference.length ? <p className="m-0 mt-4 text-[16px] text-muted">Try a shorter word, or browse the library.</p> : null}
+      {reference.length ? (
+        <section aria-labelledby="reference" className="mt-10">
+          <h2 id="reference" className="m-0 text-[20px] font-medium">
+            In the exercise list
+          </h2>
+          <ul className="m-0 mt-2 flex list-none flex-col p-0">
+            {reference.slice(0, 8).map((e) => (
+              <li key={e.slug} className="border-b border-line">
+                <Link href={`/exercises/${e.slug}`} className="flex min-h-14 flex-col justify-center gap-1 py-3">
+                  <span className="text-[18px] font-medium">{e.name}</span>
+                  <span className="text-[15px] text-muted">{[humanise(e.level), humanise(e.equipment)].join(' · ')}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {reference.length > 8 ? (
+            <Link href={`/exercises?${new URLSearchParams({ q })}`} className="mt-4 inline-flex min-h-11 items-center text-[16px] font-semibold underline underline-offset-4">
+              See all {reference.length} exercises
+            </Link>
+          ) : null}
+        </section>
+      ) : null}
     </>
   );
 }

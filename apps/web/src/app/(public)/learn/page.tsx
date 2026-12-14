@@ -17,7 +17,7 @@ import { itemNoun, levelLabel, libraryItems, type LibraryItem } from '@/lib/cont
 import { db } from '@/lib/db';
 import { exercises } from '@/lib/exercises';
 
-export const metadata: Metadata = { title: 'Learn · FitSphere', description: 'Every lesson in boxing, strength and conditioning, and the gym, on one page.' };
+export const metadata: Metadata = { title: 'Boxing, strength and gym lessons · FitSphere', description: 'Every lesson in boxing, strength and conditioning, and the gym, on one page.' };
 
 // The Learn hub is the catalogue: every lesson of every live sport, grouped by topic. The home page sells the paths;
 // this page lists what is in them, so someone can find a lesson in one scan. Lesson emails fall back here.

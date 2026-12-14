@@ -7,7 +7,7 @@ import { PhoneShot } from '@/components/phone-shot';
 import { h2, h3 } from '@/components/type';
 import { db } from '@/lib/db';
 
-export const metadata: Metadata = { title: 'Programs · FitSphere', description: 'Weekly plans built by coaches. You join with your coach’s invite link.' };
+export const metadata: Metadata = { title: 'Training programs from coaches · FitSphere', description: 'Weekly plans built by coaches. You join with your coach’s invite link.' };
 
 // P-Programs (M6-01). Programs are private and joined by invite (M4-05b), so this lists only the programs live
 // coaches chose to show on their profile, each linking to its coach. There is no public page per program.
@@ -83,7 +83,7 @@ export default function ProgramsPage() {
           </ol>
           <p className="m-0 text-[14px] text-muted">The Today screen is an example with sample data.</p>
         </div>
-        <PhoneShot src="/images/app/today.jpg" alt="The Today screen: this week’s sessions from two programs and the gym workout for today" className="-mb-1 w-[240px] self-end justify-self-center rounded-b-none border-b-0 md:w-[280px]" />
+        <PhoneShot src="/images/app/today.jpg" alt="The Today screen: this week’s sessions from two programs and the gym workout for today" cut className="-mb-1 w-[240px] self-end justify-self-center md:w-[280px]" />
       </section>
       <section aria-label="For coaches" className="flex flex-wrap items-center justify-between gap-6 bg-volt p-6 md:p-10">
         <h2 className={h3}>Coach athletes already? Build your program here.</h2>

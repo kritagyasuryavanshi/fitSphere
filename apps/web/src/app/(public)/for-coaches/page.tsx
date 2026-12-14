@@ -10,7 +10,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { getViewer } from '@/lib/viewer';
 import { ApplyForm } from './apply-form';
 
-export const metadata: Metadata = { title: 'Coach with FitSphere' };
+export const metadata: Metadata = { title: 'App for boxing and gym coaches · FitSphere', description: 'Build a program, share one invite link, and see who trained. Tools for boxing, strength and gym coaches.' };
 
 // Real coach screens from e2e/app-shots.spec.ts, labelled as examples.
 const tools = [

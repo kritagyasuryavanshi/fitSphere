@@ -5,6 +5,7 @@ Read `docs/memory/INDEX.md` next, then open only the notes the task needs.
 How the graph works: `docs/memory/memory-system.md`. See the graph in the board's Memory tab: https://claude.ai/artifact/BPCG8ghatzZkV7v1haJ1z1
 
 ## Current state
+- **2026-12-14, home page for new visitors:** #144 (phone tab bar) is live. The new home page (finder by task, search, common questions), Akash's feedback fixes and the first SEO base are in one PR. `docs/memory/decision-home-finder.md`, `docs/memory/session-29.md`.
 - **2026-12-10, design makeover done:** every page redone in 5 batches, PRs #135 to #140, all merged and live on https://fit-sphere-xi.vercel.app. Colours and Anton kept. Better stand-in photos merged (#141). `docs/memory/decision-makeover.md`, `docs/memory/session-28.md`.
 - **2026-12-11, form check Phase 1 merged:** #142 (trust) and #143 (normal speed on phones that keep up). Owner phone test: 39.4 s clip, 932 frames, 10/10 clean, 79.3 s at half speed. Next: the owner reruns it (expect about 40 s "at normal speed"), (fixtures may be public: decided 2026-12-11), then films 10 clips per movement with "Save test clip" (Phase 2). Roadmap: five phases, reviewed with Codex. `docs/memory/decision-form-check-roadmap.md`.
 - **2026-12-09, form check:** 9 new movements are live for admins only (PRs #127, #128): Romanian deadlift, glute bridge, kettlebell swing, cross, lead hook, dumbbell row, bicep curl, plank, stance and guard. The owner films clips on `/form-check/calibrate`; each switches on at 5 of 6 right. `docs/memory/decision-form-check-more.md`.
@@ -57,4 +58,4 @@ How the graph works: `docs/memory/memory-system.md`. See the graph in the board'
 - **2026-11-22, WELCOME PC:** CI is green on PR #58 head c553725, e2e included. The Codex second review found one medium issue, which belongs to M4-18: a suspended coach keeps a cancelling engagement to the paid date but cannot coach. Codex works here on `gpt-6-luna`; this ChatGPT account refuses `gpt-6-astra`.
 - **Vercel production variables (2026-12-02):** the Supabase pair, `SUPABASE_SECRET_KEY`, `CRON_SECRET`, `SMTP_USER`, `SMTP_PASS`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_DSN`. See `docs/memory/env-production.md`. The LENOVO PC is linked (`vercel link`, repo root).
 - **WELCOME PC to-do:** run `gh auth login` again (the GitHub CLI token was revoked) and put the new `GEMINI_API_KEY` in `apps/web/.env.local`.
-- **Last session:** `docs/memory/session-27.md`.
+- **Last session:** `docs/memory/session-29.md`.

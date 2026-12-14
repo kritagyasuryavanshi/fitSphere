@@ -45,6 +45,11 @@ test('an athlete lands on Today with the athlete header, and bottom tabs on a ph
     for (const label of ['Learn', 'Form check', 'Progress']) await expect(tabs.getByRole('link', { name: label })).toBeVisible();
     // Fixed, not sticky: iOS Safari lags a sticky bar behind its toolbar and drops taps (bug-phone-tab-bar).
     await expect(tabs).toHaveCSS('position', 'fixed');
+    // The narrowest phones: six labels side by side, none running into the next.
+    await page.setViewportSize({ width: 320, height: 640 });
+    const labels = await tabs.getByRole('link').evaluateAll((links) => links.map((link) => link.lastElementChild!.getBoundingClientRect()).map(({ left, right }) => ({ left, right })));
+    expect(labels).toHaveLength(6);
+    for (const [i, label] of labels.slice(1).entries()) expect(label.left).toBeGreaterThan(labels[i]!.right);
   } else {
     const header = page.getByRole('navigation', { name: 'App' }).first();
     await expect(header.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');

@@ -9,6 +9,8 @@ import { h3 } from '@/components/type';
 import { humanise } from '@/lib/content';
 import { exercises, findExercise, lessonFor } from '@/lib/exercises';
 import { movementFor, movements } from '@/lib/form-check';
+import { JsonLd } from '@/components/json-ld';
+import { breadcrumbs, snippet } from '@/lib/site';
 
 export function generateStaticParams() {
   return exercises().map((e) => ({ slug: e.slug }));
@@ -16,7 +18,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<'/exercises/[slug]'>): Promise<Metadata> {
   const e = findExercise((await params).slug);
-  return e ? { title: `${e.name} · FitSphere`, description: e.steps[0] } : { title: 'Not found · FitSphere' };
+  return e ? { title: `${e.name}: how to do it and muscles worked · FitSphere`, description: snippet(e.steps.join(' ')) } : { title: 'Not found · FitSphere' };
 }
 
 async function Exercise({ params }: PageProps<'/exercises/[slug]'>) {
@@ -28,6 +30,7 @@ async function Exercise({ params }: PageProps<'/exercises/[slug]'>) {
 
   return (
     <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-4 pb-20 pt-8 md:px-10">
+      <JsonLd data={breadcrumbs([['Exercises', '/exercises'], [e.name, `/exercises/${e.slug}`]])} />
       <Link href="/exercises" className="self-start text-[14px] font-medium underline underline-offset-4">
         All exercises
       </Link>

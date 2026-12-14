@@ -20,7 +20,9 @@ async function liveCategory(id: string) {
 
 export async function generateMetadata({ params }: PageProps<'/learn/[category]'>): Promise<Metadata> {
   const found = await liveCategory((await params).category);
-  return { title: found ? `${found.current.name} library · FitSphere` : 'Not found · FitSphere' };
+  if (!found) return { title: 'Not found · FitSphere' };
+  const name = found.current.name;
+  return { title: `${name} lessons for beginners · FitSphere`, description: `Free ${name} lessons: how to do each move, common mistakes and safety notes. Filter by level and equipment.` };
 }
 
 type Option = { value: string; label: string; count: number };

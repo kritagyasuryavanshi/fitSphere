@@ -10,7 +10,7 @@ import { db } from '@/lib/db';
 import { NutritionDisclaimer } from './disclaimer';
 
 export const metadata: Metadata = {
-  title: 'Nutrition and diet · FitSphere',
+  title: 'Nutrition for boxing and gym training · FitSphere',
   description: 'Simple guides to eating and drinking for training, with protein and water calculators. No meal plans, no counting.',
 };
 

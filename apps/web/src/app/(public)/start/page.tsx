@@ -5,7 +5,7 @@ import { Suspense } from 'react';
 import { db } from '@/lib/db';
 
 export const metadata: Metadata = {
-  title: 'Start training · FitSphere',
+  title: 'Free beginner workout plans: boxing, strength, gym · FitSphere',
   description: 'Free beginner plans from FitSphere. No coach needed: pick your sport and start with week 1.',
 };
 

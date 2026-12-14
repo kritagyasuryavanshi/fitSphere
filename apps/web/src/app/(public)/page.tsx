@@ -1,23 +1,36 @@
 import { buttonClass } from '@fitsphere/ui';
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { connection } from 'next/server';
-import { Suspense, type CSSProperties } from 'react';
+import { Suspense } from 'react';
 import { LessonPicture } from '@/components/lesson-picture';
 import { MuscleKey } from '@/components/muscle-map';
 import { PhoneShot } from '@/components/phone-shot';
 import { CoachCard } from '@/components/coach-card';
-import { MomentLoader } from '@/components/moment-loader';
+import { HomeFaq } from '@/components/home-faq';
+import { HomeFinder } from '@/components/home-finder';
+import { JsonLd } from '@/components/json-ld';
 import { eyebrow, h2, lead } from '@/components/type';
 import { humanise, itemNoun, libraryItems, type LibraryItem } from '@/lib/content';
+import { siteUrl } from '@/lib/site';
 import { sportPitch } from '@/lib/sports';
 import { db } from '@/lib/db';
 import { onePerGroup } from '@/lib/variety';
+import { prerequisiteLinks, skillOrder } from './learn/[category]/skill-path';
 
 // C-Landing (M6-01). Every lesson, coach and count comes from the database: nothing is invented. A section with
 // nothing to show is left out. Ask AI and hiring are closed in the beta (M6-10), so the page does not offer them.
 // Multi-sport (decision-multi-sport): no sport is the front door. The hero shows what is live today, and a sport that
 // is not live (cricket) is named only as planned.
+
+export const metadata: Metadata = {
+  title: 'Learn boxing and gym training: free beginner plans · FitSphere',
+  description: 'New to training? Start a free beginner plan, learn each move step by step, look up exercises and check your form on your phone. Boxing, strength and gym.',
+};
+
+// Tells Google the site's name, so results do not show the vercel.app address as the name.
+const siteData = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'FitSphere', url: `${siteUrl}/` };
 
 // The account delete action lands here with ?deleted=1, so the person sees that it worked.
 async function DeletedNotice({ searchParams }: { searchParams: PageProps<'/'>['searchParams'] }) {
@@ -45,7 +58,7 @@ const screens = [
 ];
 
 // One photograph per sport card. The gym frame is a licensed stand-in (credit in the footer).
-const sportPhoto: Record<string, string> = { boxing: '/images/gloves-red.jpg', sc: '/images/squat-bw.jpg', gym: '/images/gym-curls.webp' };
+const sportPhoto: Record<string, string> = { boxing: '/images/coach-pads.webp', sc: '/images/squat-bw.jpg', gym: '/images/gym-curls.webp' };
 
 /** Four starter lessons in one row: two columns on a phone, four from a laptop up. */
 function LessonRow({ items }: { items: { category: string; item: LibraryItem }[] }) {
@@ -71,12 +84,13 @@ function LessonRow({ items }: { items: { category: string; item: LibraryItem }[]
 async function Sections() {
   // Live data: read at request time, never at build time.
   await connection();
-  const [boxing, sc, gym, coaches, categories] = await Promise.all([
+  const [boxing, sc, gym, coaches, categories, links] = await Promise.all([
     libraryItems('boxing'),
     libraryItems('sc'),
     libraryItems('gym'),
     db().rpc('find_coaches', {}),
     db().from('categories').select('id, name, tagline, is_live').order('sort'),
+    prerequisiteLinks(),
   ]);
   if (coaches.error) throw coaches.error;
   if (categories.error) throw categories.error;
@@ -86,7 +100,12 @@ async function Sections() {
   const loaded: Record<string, number> = { boxing: boxing.length, sc: sc.length, gym: gym.length };
   // A sport added later gets its real count too.
   const counts = Object.fromEntries(await Promise.all(live.map(async (c) => [c.id, loaded[c.id] ?? (await libraryItems(c.id)).length] as const)));
-  const starters = [...boxing.slice(0, 2).map((item) => ({ category: 'boxing', item })), ...onePerGroup(gym, 2).map((item) => ({ category: 'gym', item }))];
+  // The first steps of the skill path, not the first titles in A to Z order (which were the cool-down and the warm-up).
+  const path = skillOrder(boxing, links);
+  const firstBoxing = [...path.flatMap((slug) => boxing.filter((i) => i.slug === slug)), ...boxing.filter((i) => !path.includes(i.slug))];
+  // Reviewed lessons only: a sample is a placeholder, so it is no first impression.
+  const reviewed = (items: LibraryItem[]) => items.filter((i) => !i.isSample);
+  const starters = [...reviewed(firstBoxing).slice(0, 2).map((item) => ({ category: 'boxing', item })), ...reviewed(sc).slice(0, 1).map((item) => ({ category: 'sc', item })), ...onePerGroup(reviewed(gym), 1).map((item) => ({ category: 'gym', item }))];
   const planned = categories.data.filter((c) => !c.is_live).map((c) => c.name);
   return (
     <>
@@ -95,17 +114,17 @@ async function Sections() {
           <div className="flex flex-col gap-4">
             <p className={eyebrow}>{live.length} sports live</p>
             <h2 id="paths" className={h2}>
-              Training paths by sport
+              Pick your sport
             </h2>
           </div>
           <ul className="m-0 grid list-none gap-5 p-0 md:grid-cols-3">
             {live.map((c) => (
               <li key={c.id}>
                 <Link href={`/learn/${c.id}`} className="lift group flex h-full flex-col overflow-hidden rounded-panel border border-line bg-paper hover:text-ink">
-                  <span className="zoom relative block aspect-[4/3] bg-ink">
-                    {sportPhoto[c.id] ? <Image src={sportPhoto[c.id]!} alt="" fill sizes="(min-width: 768px) 30vw, 100vw" className="object-cover" /> : null}
+                  <span className="zoom relative block aspect-[2/1] bg-ink md:aspect-[4/3]">
+                    {sportPhoto[c.id] ? <Image src={sportPhoto[c.id]!} alt="" fill sizes="(min-width: 768px) 30vw, 100vw" className="object-cover object-[50%_35%]" /> : null}
                   </span>
-                  <span className="flex flex-1 flex-col gap-3 p-6 md:p-7">
+                  <span className="flex flex-1 flex-col gap-3 p-5 md:p-7">
                     <span className="font-display text-[34px] uppercase leading-none">{c.name}</span>
                     <span className="text-[16px] leading-[1.5] text-ink-soft">{sportPitch[c.id] ?? c.tagline}</span>
                     <span className="mt-auto flex items-baseline justify-between gap-4 pt-2">
@@ -132,13 +151,18 @@ async function Sections() {
               <div className="flex flex-col gap-4">
                 <p className={eyebrow}>Free lessons</p>
                 <h2 id="starters" className={h2}>
-                  Beginner boxing and gym lessons
+                  Easy first lessons
                 </h2>
               </div>
               <div className="flex flex-wrap gap-x-6 gap-y-2">
                 {boxing.length ? (
                   <Link href="/learn/boxing" className={more}>
                     All {boxing.length} boxing lessons
+                  </Link>
+                ) : null}
+                {sc.length ? (
+                  <Link href="/learn/sc" className={more}>
+                    All {sc.length} strength exercises
                   </Link>
                 ) : null}
                 {gym.length ? (
@@ -150,48 +174,6 @@ async function Sections() {
             </div>
             <LessonRow items={starters} />
           </div>
-        </section>
-      ) : null}
-
-      {sc.length ? (
-        <section
-          aria-labelledby="strength"
-          className="bg-ink text-paper"
-          data-moment="iris-opens"
-          data-moment-opts='{"from": "surface"}'
-          // The kit's moment reads its grounds from these names.
-          style={{ '--bg': '#111111', '--surface': '#f5f5f5', '--p-surface': '#f5f5f5', '--p-bg': '#ffffff', '--p-inv-bg': '#111111', '--accent': '#d4f000', '--r-lg': '28px' } as CSSProperties}
-        >
-          <div className={`${wrap} ${screen} ${split} lg:content-center`}>
-            <div className="flex flex-col gap-5 md:col-span-6">
-              <p className={`${eyebrow} text-mist`}>Strength and conditioning</p>
-              <h2 id="strength" className={h2}>
-                Strength exercises for any sport
-              </h2>
-              <p className={`${lead} text-mist`}>Strength, power and conditioning you can train on its own, for the gym, or next to a sport. Each exercise names what it builds.</p>
-              <ul className="m-0 flex list-none flex-col p-0">
-                {sc.slice(0, 3).map((i) => (
-                  <li key={i.slug} className="border-t border-ink-soft last:border-b">
-                    <Link href={`/learn/sc/${i.slug}`} className="group flex min-h-14 items-center justify-between gap-4 py-3 text-paper hover:text-volt">
-                      <span className="flex flex-col">
-                        <span className="text-[17px] font-medium">{i.title}</span>
-                        <span className="text-[14px] text-line-strong">{[humanise(i.level), i.equipment.map(humanise).join(', ') || 'No equipment'].join(' · ')}</span>
-                      </span>
-                      {i.supports[0] ? <span className="flex-none rounded-pill bg-volt px-3 py-1 text-[13px] font-semibold text-ink">{humanise(i.supports[0])}</span> : null}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <Link href="/learn/sc" className={`${buttonClass({ variant: 'volt' })} self-start`}>
-                See all {sc.length} S&amp;C exercises
-              </Link>
-            </div>
-            <div className="zoom relative aspect-[4/3] overflow-hidden rounded-panel md:col-span-6 md:aspect-auto md:h-full md:min-h-[520px]">
-              <Image src="/images/squat-bw.jpg" alt="An athlete holding a deep barbell squat" fill sizes="(min-width: 768px) 45vw, 100vw" className="object-cover" />
-            </div>
-          </div>
-          {/* The dealt moment, iris-opens, mounts after this section hydrates. */}
-          <MomentLoader />
         </section>
       ) : null}
 
@@ -247,8 +229,9 @@ function ForCoaches() {
 export default function Home({ searchParams }: PageProps<'/'>) {
   return (
     <main>
+      <JsonLd data={siteData} />
       <section data-enter className="hero -mt-[65px] bg-ink pt-[65px] text-paper">
-        <div className="wrap flex min-h-[calc(100svh-65px)] flex-col justify-center py-12 md:py-14">
+        <div className="wrap flex flex-col justify-center py-14 md:min-h-[calc(100svh-65px)]">
           <div className={`hero-text ${split} items-center`}>
           <div className="flex flex-col gap-6 md:col-span-7">
             {/* Inside the hero, which runs up under the fixed header. */}
@@ -257,21 +240,17 @@ export default function Home({ searchParams }: PageProps<'/'>) {
             </Suspense>
             <p className={`${eyebrow} animate-enter text-mist`}>₹0 to start · boxing, S&amp;C, gym</p>
             <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.94] [--d:80ms] md:text-[clamp(64px,6.4vw,104px)]">
-              Boxing and gym training with <span className="text-volt">real coaches.</span>
+              Learn boxing and gym training, <span className="text-volt">step by step.</span>
             </h1>
-            <p className={`${lead} animate-enter text-mist [--d:160ms]`}>Boxing, strength and conditioning, and gym training, with coach-built plans and a log your coach reads.</p>
+            <p className={`${lead} animate-enter text-mist [--d:160ms]`}>New to training? Follow a free beginner plan, learn each move, and check your form with your phone.</p>
             <div className="flex animate-enter flex-wrap gap-3 [--d:240ms]">
               <Link href="/start" className={buttonClass({ variant: 'volt' })}>
-                Start training free
+                New? Start here
               </Link>
-              <Link href="/learn" className={buttonClass({ variant: 'ghost' })}>
-                Explore lessons
-              </Link>
+              <a href="#find" className={buttonClass({ variant: 'ghost' })}>
+                See everything
+              </a>
             </div>
-            {/* New-user path M6: the form check is the hook for someone who knows nothing yet. */}
-            <Link href="/form-check" className="draw animate-enter self-start pb-0.5 text-[16px] font-semibold text-paper [--d:320ms] hover:text-volt">
-              Check your jab now. The video stays on your phone. →
-            </Link>
           </div>
           <div className="zoom relative hidden animate-enter overflow-hidden rounded-panel [--d:200ms] md:col-span-5 md:block md:h-[min(720px,calc(100svh-176px))]">
             <Image src="/images/heavybag.jpg" alt="A boxer working the heavy bag in a gym" fill priority sizes="(min-width: 768px) 45vw, 100vw" className="object-cover" />
@@ -279,6 +258,12 @@ export default function Home({ searchParams }: PageProps<'/'>) {
         </div>
         </div>
       </section>
+
+      <HomeFinder />
+
+      <Suspense fallback={<div className="min-h-screen" />}>
+        <Sections />
+      </Suspense>
 
       <section aria-labelledby="app" className="bg-mist">
         <div className={`${wrap} ${screen} ${split} lg:content-center`}>
@@ -310,9 +295,7 @@ export default function Home({ searchParams }: PageProps<'/'>) {
         </div>
       </section>
 
-      <Suspense fallback={<div className="min-h-screen" />}>
-        <Sections />
-      </Suspense>
+      <HomeFaq />
       <ForCoaches />
     </main>
   );
