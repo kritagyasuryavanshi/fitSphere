@@ -2,7 +2,7 @@
 name: bug-phone-tab-bar
 type: bug
 status: fixed
-description: 2026-12-14: on iPhones the bottom tab bar sometimes froze and ignored taps; it is now fixed, clears the home bar and marks a tap at once
+description: 2026-12-14: on iPhones the bottom tab bar sometimes froze and ignored taps; now fixed, clear of the home bar, marks a tap at once; visitors get a tab bar too
 updated: 2026-12-14
 ---
 
@@ -19,5 +19,7 @@ Also: with six tabs on a 390 px phone, "Form check" wrapped onto two lines and p
 Fix: the bar is `fixed` with a spacer in flow (as the header, see [[design-system]]), pads by `env(safe-area-inset-*)`, uses `touch-action: manipulation`, and each tab lights up on tap through `useLinkStatus`. `a:hover` applies only where a real pointer hovers. `wrap` keeps clear of the notch in landscape.
 
 Also on 2026-12-14: the owner saw no bottom tabs in Safari, only the menu icon. The tabs show only to a signed-in athlete, and Safari keeps its own sign-in, separate from Chrome.
+
+Visitors (2026-12-14, owner asked "Add a visitor menu"): signed-out visitors on public pages get their own tab bar, "Browse": Home, Learn, Exercises, Form check, Join. The header menu keeps the other pages; signed-in coaches and admins keep the menu only.
 
 Hub: [[project-overview]].

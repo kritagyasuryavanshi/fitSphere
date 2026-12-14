@@ -127,11 +127,22 @@ async function PublicLinks() {
   return <HeaderLinks items={isAthlete(viewer) ? linksFor(aiModel() !== null) : publicLinks} wide />;
 }
 
+// The visitor's phone tab bar: only pages that work without an account, and Join. The menu keeps the rest.
+const visitorTabs: NavItem[] = [
+  { href: '/', label: 'Home', icon: 'home', exact: true },
+  { href: '/learn', label: 'Learn', icon: 'play' },
+  { href: '/exercises', label: 'Exercises', icon: 'dumbbell' },
+  { href: '/form-check', label: 'Form check', icon: 'camera' },
+  { href: '/sign-in', label: 'Join', icon: 'user' },
+];
+
 async function AthleteTabs() {
-  return isAthlete(await getViewer()) ? <BottomTabs items={linksFor(aiModel() !== null)} label="App" /> : null;
+  const viewer = await getViewer();
+  if (!viewer) return <BottomTabs items={visitorTabs} label="Browse" />;
+  return isAthlete(viewer) ? <BottomTabs items={linksFor(aiModel() !== null)} label="App" /> : null;
 }
 
-/** The athlete's phone tab bar on public pages; nothing for visitors. Goes last in the layout, as the bar is sticky. */
+/** The phone tab bar on public pages: the athlete's own links, or the visitor's. Signed-in coaches and admins keep the menu. */
 export function PublicTabs() {
   return (
     <Suspense fallback={null}>
