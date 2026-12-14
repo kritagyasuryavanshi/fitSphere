@@ -12,6 +12,8 @@ These are the rules behind every training number fitSphere shows. Each rule has 
 | Record: reps | For a bodyweight exercise, the most reps in one set. A tie keeps the earliest date. | `bestOf('reps', …)` | `metrics.test.ts` |
 | New record | Today's best beats the best before today under the rules above. The first log of an exercise sets a baseline and is not a record. Rounds and timed drills have no records; their progress is the skill rating. | `isNewRecord`, `recordType` | `metrics.test.ts` |
 | Next target | If every planned set reached the prescribed reps last time, add 2.5 kg to the heaviest load used; otherwise keep that load. Bodyweight work has no target. | `nextTarget` in `packages/core/src/progression.ts` | `progression.test.ts` |
+| Best lift, one rep | The max the athlete entered last, or a heavier load lifted for at least 1 rep since that date. With no entry: the highest estimate from sets of 1 to 10 reps, load × (1 + reps ÷ 30) (Epley); a single is its own load. | SQL `best_lifts(athlete, before)` | `best_lifts_test.sql` |
+| Percent load | The coach's percent of the best lift up to yesterday, rounded down to 2.5 kg steps, so it is never heavier than planned (2.5 kg at least). It replaces the next target. | `percentLoad` in `packages/core/src/progression.ts` | `progression.test.ts` |
 | Session summary | Drills or exercises logged; rounds done against rounds planned; mean technique; sets, reps and volume (reps × kg, in whole cents). Every figure comes from the saved logs. | `summarise` in `apps/web/src/lib/session-summary.ts` | `session-summary.test.ts` |
 
 ## Who sees the numbers

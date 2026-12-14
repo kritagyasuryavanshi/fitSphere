@@ -831,6 +831,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"lift_maxes": {
+                  Row: {
+                    "athlete_id": string,"item_id": string,"max_kg": number,"on_date": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "athlete_id": string,"item_id": string,"max_kg": number,"on_date"?: string
+                  }
+                  Update: {
+                    "athlete_id"?: string,"item_id"?: string,"max_kg"?: number,"on_date"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lift_maxes_athlete_id_fkey"
+      columns: ["athlete_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lift_maxes_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "content_items"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"messages": {
                   Row: {
                     "body": string,"conversation_id": string,"created_at": string,"id": number,"sender_id": string | null
@@ -1626,6 +1652,11 @@ isOneToOne: false
               "display_name": string,"id": string
             }[]
                            },
+"best_lifts":
+{ Args: { "athlete": string,"before"?: string }; Returns: {
+              "estimated": boolean,"item_id": string,"kg": number,"on_date": string
+            }[]
+                           },
 "can_review":
 { Args: { "engagement": string }; Returns: boolean
                            },
@@ -2017,6 +2048,9 @@ isOneToOne: false
                            },
 "save_content_draft":
 { Args: { "discipline": string,"duration_min": number,"equipment": (string)[],"item": string,"kind": Database["public"]['Enums']["content_kind"],"level": Database["public"]['Enums']["content_level"],"mistakes": string,"muscles": (string)[],"prerequisites": (string)[],"safety": string,"steps": (string)[],"summary": string,"supports": (string)[],"title": string,"video_id": string }; Returns: string
+                           },
+"save_lift_max":
+{ Args: { "item": string,"max_kg": number }; Returns: undefined
                            },
 "save_package":
 { Args: { "kind": string,"live": boolean,"package": string,"price_paise": number,"title": string }; Returns: string

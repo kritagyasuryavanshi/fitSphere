@@ -17,3 +17,6 @@ export function nextTarget(topReps: number, plannedSets: number, logged: LoggedS
   const cents = Math.round(heaviest * 100) + (allHit ? 250 : 0);
   return { loadKg: cents / 100, change: allHit ? 'increase' : 'keep' };
 }
+
+/** A percent of the best lift in 2.5 kg steps (a pair of 1.25 kg plates). Rounds down, so it is never heavier than planned; 2.5 kg at least. */
+export const percentLoad = (percent: number, bestKg: number) => Math.max(2.5, Math.floor((percent * bestKg) / 250 + 1e-9) * 2.5);

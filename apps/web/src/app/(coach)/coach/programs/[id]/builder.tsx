@@ -38,6 +38,7 @@ const numberFields: Record<PrescriptionType, { key: keyof Numbers; label: string
     { key: 'sets', label: 'Sets' },
     { key: 'reps', label: 'Reps' },
     { key: 'load_kg', label: 'Load (kg, optional)', optional: true, step: '0.5' },
+    { key: 'load_pct', label: 'Or % of best lift', optional: true },
   ],
 };
 
@@ -360,11 +361,14 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
                   onChange={(e) => {
                     const raw = e.target.value;
                     const v = raw === '' ? (f.optional ? null : Number.NaN) : Number(raw);
-                    updateItem(selected.session, selected.item, (i) => ({ ...i, [f.key]: v }));
+                    // A load is in kg or a percent: filling one clears the other.
+                    const other = v === null ? {} : f.key === 'load_kg' ? { load_pct: null } : f.key === 'load_pct' ? { load_kg: null } : {};
+                    updateItem(selected.session, selected.item, (i) => ({ ...i, ...other, [f.key]: v }));
                   }}
                 />
               ))}
             </div>
+            {chosen.load_pct != null ? <p className="m-0 text-[14px] text-muted">Each athlete sees this in kg, from their own best lift for one rep.</p> : null}
             {prescriptionError(chosen) ? (
               <p role="alert" className="m-0 text-[14px] font-medium text-danger">
                 {prescriptionError(chosen)}

@@ -26,7 +26,7 @@ async function Session({ params, searchParams }: PageProps<'/session/[id]'>) {
   const sched = scheduled[0];
   if (!sched) notFound();
 
-  const [session, items, log, programs, starter] = await Promise.all([
+  const [session, items, log, programs, starter, best] = await Promise.all([
     supabase.from('program_sessions').select('week, day, title').eq('id', id).single(),
     supabase
       .from('session_items')
@@ -43,8 +43,10 @@ async function Session({ params, searchParams }: PageProps<'/session/[id]'>) {
     supabase.rpc('my_programs'),
     // A FitSphere starter plan has no coach, so nobody else sees the log.
     supabase.rpc('program_is_starter', { program: sched.program_id }),
+    // Up to yesterday, so the sets logged now do not move the plan under the athlete.
+    supabase.rpc('best_lifts', { athlete: viewer.userId, before: today }),
   ]);
-  for (const r of [session, items, log, programs, starter]) if (r.error) throw r.error;
+  for (const r of [session, items, log, programs, starter, best]) if (r.error) throw r.error;
   if (!playable(items.data!)) notFound();
   const program = programs.data!.find((p) => p.program_id === sched.program_id);
 
@@ -53,6 +55,8 @@ async function Session({ params, searchParams }: PageProps<'/session/[id]'>) {
     const live = c?.status === 'published' && c.disciplines;
     return {
       position: it.position,
+      item: it.item_id,
+      best: best.data!.find((b) => b.item_id === it.item_id) ?? null,
       type: it.type as PrescriptionType,
       prescription: it.prescription as Numbers,
       cue: it.cue,

@@ -85,6 +85,19 @@ export async function logSet(input: SetLog): Promise<ActionResult> {
   return { ok: true };
 }
 
+/** Saves the athlete's one-rep max for an exercise, which percent loads are worked out from. */
+export async function saveLiftMax(session: string, item: string, kg: number): Promise<ActionResult> {
+  await requireRole('athlete');
+  if (!isUuid(session) || !isUuid(item) || typeof kg !== 'number' || !isLoad(kg) || kg === 0) return { error: 'Enter your best lift in kg, up to 500, with at most two decimals.' };
+  const { error } = await (await supabaseServer()).rpc('save_lift_max', { item, max_kg: kg });
+  if (error) {
+    console.error('save_lift_max failed', error.code, error.message);
+    return { error: 'We could not save your best lift. Check your connection and try again.' };
+  }
+  revalidatePath(`/session/${session}`);
+  return { ok: true };
+}
+
 /** Marks the session done and opens its summary. openedAt is when the player opened, for the session's time. */
 export async function finishSession(session: string, date: string, openedAt?: string): Promise<ActionResult> {
   await requireRole('athlete');

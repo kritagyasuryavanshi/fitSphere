@@ -1,6 +1,6 @@
 'use client';
 
-import { addTime, clock, nextTarget, skip, startTimer, type TimerState } from '@fitsphere/core';
+import { addTime, clock, nextTarget, percentLoad, skip, startTimer, type TimerState } from '@fitsphere/core';
 import { Button } from '@fitsphere/ui';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import type { PlayerDrill } from './player';
@@ -8,6 +8,7 @@ import type { LastTime } from '@/lib/session-player';
 import { parseLoad } from '@/lib/session-player';
 import { useHydrated } from '@/lib/use-hydrated';
 import { logSet } from './actions';
+import { BestLiftForm } from './best-lift-form';
 import { useTicking, useWakeLock } from './timer-hooks';
 
 export type SetRow = { setNo: number; reps: number; loadKg: number | null; rpe: number };
@@ -71,8 +72,10 @@ export function SetLogger({
   const hydrated = useHydrated();
   const planned = Number(drill.prescription.sets);
   const topReps = Number(drill.prescription.reps);
-  const coachLoad = drill.prescription.load_kg ?? null;
-  const target = last ? nextTarget(topReps, planned, last.sets) : null;
+  const percent = drill.prescription.load_pct ?? null;
+  const coachLoad = percent !== null ? (drill.best ? percentLoad(percent, drill.best.kg) : null) : (drill.prescription.load_kg ?? null);
+  // A percent is the coach's own progression, so the automatic next target stays out of it.
+  const target = last && percent === null ? nextTarget(topReps, planned, last.sets) : null;
 
   const [rows, setRows] = useState(() => [...initial].sort((a, b) => a.setNo - b.setNo));
   const openSet = (list: SetRow[]) => {
@@ -123,6 +126,7 @@ export function SetLogger({
     const l = parseLoad(load);
     if (!/^\d{1,3}$/.test(reps.trim()) || r > 200) return setError('Enter the reps you did, from 0 to 200.');
     if (l === undefined) return setError('Enter the load in kg, up to 500 with at most two decimals, or leave it blank for bodyweight.');
+    if (l === null && percent !== null) return setError('Enter the load you used, in kg.');
     if (!rpe) return setError('Pick how hard the set was.');
     setError('');
     const row: SetRow = { setNo: current, reps: r, loadKg: l, rpe };
@@ -161,9 +165,10 @@ export function SetLogger({
         </h2>
         <span className="text-[14px] text-muted">
           {planned} × {topReps}
-          {coachLoad !== null ? ` · plan ${coachLoad} kg` : ''} · rest {REST_S} s
+          {percent !== null ? ` · plan ${percent}%${coachLoad !== null ? ` = ${coachLoad} kg` : ''}` : coachLoad !== null ? ` · plan ${coachLoad} kg` : ''} · rest {REST_S} s
         </span>
       </div>
+      {percent !== null ? <BestLiftForm session={session} item={drill.item} percent={percent} best={drill.best} /> : null}
       <p className="m-0 text-[15px] leading-normal text-ink-soft">
         {!last ? (
           'First time logging this exercise.'
@@ -263,7 +268,7 @@ export function SetLogger({
             </label>
             <label className="flex w-36 flex-col gap-1.5 text-[14px] font-medium">
               Load (kg)
-              <input inputMode="decimal" value={load} placeholder="Bodyweight" onChange={(e) => setLoad(e.target.value)} className="min-h-12 rounded-xl border border-line-strong px-3 text-[18px] font-normal rounded-xl" />
+              <input inputMode="decimal" value={load} placeholder={percent !== null ? undefined : 'Bodyweight'} onChange={(e) => setLoad(e.target.value)} className="min-h-12 rounded-xl border border-line-strong px-3 text-[18px] font-normal rounded-xl" />
             </label>
           </div>
           <Rpe value={rpe} onChange={setRpe} />

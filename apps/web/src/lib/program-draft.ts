@@ -1,8 +1,8 @@
 // The program builder's state, and the payload save_program_draft takes (M3-02).
-// The ranges mirror valid_prescription in packages/db/supabase/migrations/20261114000000_programs.sql.
+// The ranges mirror valid_prescription in packages/db/supabase/migrations/20270114000000_best_lifts.sql.
 
 export type PrescriptionType = 'rounds' | 'time' | 'sets';
-export type Numbers = { rounds?: number; work_s?: number; rest_s?: number; seconds?: number; sets?: number; reps?: number; load_kg?: number | null };
+export type Numbers = { rounds?: number; work_s?: number; rest_s?: number; seconds?: number; sets?: number; reps?: number; load_kg?: number | null; load_pct?: number | null };
 export type Prescription = Numbers & { type: PrescriptionType };
 /** unavailable: the drill is no longer published, so saving fails until the coach removes it. */
 export type DraftItem = Prescription & { key: string; item: string; title: string; cue: string; unavailable?: boolean };
@@ -13,7 +13,7 @@ export const typeLabels: Record<PrescriptionType, string> = { rounds: 'Rounds', 
 const fields: Record<PrescriptionType, (keyof Numbers)[]> = {
   rounds: ['rounds', 'work_s', 'rest_s'],
   time: ['seconds'],
-  sets: ['sets', 'reps', 'load_kg'],
+  sets: ['sets', 'reps', 'load_kg', 'load_pct'],
 };
 
 const duration = (s: number) => (s >= 60 && s % 60 === 0 ? `${s / 60} min` : `${s} s`);
@@ -22,7 +22,7 @@ const duration = (s: number) => (s >= 60 && s % 60 === 0 ? `${s / 60} min` : `${
 export function describePrescription(type: PrescriptionType, p: Numbers): string {
   if (type === 'rounds') return `${p.rounds} × ${duration(p.work_s ?? 0)}${p.rest_s ? ` · rest ${duration(p.rest_s)}` : ''}`;
   if (type === 'time') return duration(p.seconds ?? 0);
-  return `${p.sets} × ${p.reps}${p.load_kg != null ? ` · ${p.load_kg} kg` : ''}`;
+  return `${p.sets} × ${p.reps}${p.load_kg != null ? ` · ${p.load_kg} kg` : p.load_pct != null ? ` · ${p.load_pct}% of best lift` : ''}`;
 }
 
 /** What a new item starts with: boxing work goes in rounds, everything else in sets. */
@@ -52,6 +52,8 @@ export function prescriptionError(p: Prescription): string | null {
     // The same text check as the database, so 2.3 passes although 2.3 * 100 is not a whole number in floating point.
     const load = p.load_kg;
     if (load != null && !(/^\d{1,3}(\.\d{1,2})?$/.test(String(load)) && load <= 500)) return 'Load must be 0 to 500 kg, with up to 2 decimals.';
+    if (p.load_pct != null && !whole(p.load_pct, 30, 100)) return 'Percent of best lift must be 30 to 100.';
+    if (p.load_pct != null && load != null) return 'Give the load in kg or as a percent, not both.';
   }
   return null;
 }

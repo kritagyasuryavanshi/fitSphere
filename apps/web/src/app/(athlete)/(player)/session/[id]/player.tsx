@@ -12,7 +12,8 @@ import { finishSession, logDrill } from './actions';
 import { SetLogger, type SetRow } from './set-logger';
 import { useTicking, useWakeLock } from './timer-hooks';
 
-export type PlayerDrill = { position: number; type: PrescriptionType; prescription: Numbers; cue: string; title: string; href: string | null };
+export type BestLift = { kg: number; estimated: boolean; on_date: string };
+export type PlayerDrill = { position: number; item: string; best: BestLift | null; type: PrescriptionType; prescription: Numbers; cue: string; title: string; href: string | null };
 type Logged = { position: number; rounds: number | null; technique: number; effort: number; note: string };
 
 type Props = {
@@ -299,7 +300,8 @@ export function Player({ session, date, isToday, title, line, coach, drills, log
           <div className="flex flex-wrap items-start gap-6 md:gap-8">
             <DrillPanel drill={drill} />
             <SetLogger
-              key={drill.position}
+              // A new best lift changes the planned load, so the logger starts again from the saved sets.
+              key={`${drill.position}:${drill.prescription.load_pct ? drill.best?.kg : ''}`}
               drill={drill}
               initial={setRows.get(drill.position) ?? []}
               last={lastTimes[drill.position] ?? null}
