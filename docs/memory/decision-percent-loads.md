@@ -14,7 +14,7 @@ First step of the tools per coach type ([[decision-coach-all-sports]]): strength
 - **The plan in kg:** from the best lift up to yesterday, so today's sets do not move today's plan. It rounds down to 2.5 kg steps. Codex found that rounding to the nearest step could suggest more than the coach planned.
 - **Who enters a max:** the athlete, in the workout. The coach reads it through `coach_can_read`. A coach's view counts only logs from their own programs, so an estimate can differ from the athlete's.
 - The privacy policy names the best lifts an athlete enters. The data download includes them.
-- **Release order:** the migration before the merge.
+- **Live 2026-12-15** (#150): the migration went to production before the merge.
 - Not built: a coach typing in the max, RPE targets, a peak week or meet-date planner, and loads that climb by themselves each week.
 
 See [[programs]].
