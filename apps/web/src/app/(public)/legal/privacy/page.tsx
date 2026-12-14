@@ -22,7 +22,7 @@ const sections: Sections = [
       'Training: programs you join, your session logs (rounds, sets, reps, loads, effort, technique feel, notes), the best lifts you enter, saved and completed lessons, and extra training you add to Today.',
       'Coaching: feedback from your coach and your replies, hire requests, coaches you shortlist, messages, reviews, the reason you give when you cancel coaching, and stories your coach writes about you, with your approvals.',
       'Money: orders, payments, refunds, subscriptions and, for coaches, payouts. Card and bank details stay with the payment provider; we never see them.',
-      'Coaches also give us a coach application, a public profile, packages, available times, credentials and the lessons they write.',
+      'Coaches also give us a coach application, a public profile, packages, available times, credentials, the lessons they write and the videos they add.',
       'Ask AI: the questions you ask and the answers.',
       'Records we keep to run the service safely: your consent choices with their dates, email and in-app notifications we send you, and an admin action log.',
     ],
@@ -36,6 +36,7 @@ const sections: Sections = [
       'A coach you hire sees your training logs and sign-up answers only if you agree to share them, and only while the coaching is paid and running.',
       'Messages are seen by the two people in the chat. A review shows in public with your first name and last initial. A story your coach writes shows in public only after you approve its exact words, and its photos only after a second approval. A coach never sees your cancel reason.',
       'A coach’s profile, packages, checked credentials and published lessons are public.',
+      'A video a coach shares only with their athletes can be opened by that coach, the athletes whose program uses it, and FitSphere admins. FitSphere does not review these videos first; you can report one.',
       'FitSphere admins can see accounts to run the service, for example to approve coaches, refund a payment or act on a report.',
       'We do not sell your data and we do not show you advertising.',
     ],
@@ -44,6 +45,7 @@ const sections: Sections = [
     'Service providers',
     [
       'Supabase stores the database in Mumbai, India.',
+      'Cloudflare stores the videos coaches upload. Its servers can be outside India. The app removes the location your phone saved in a video before it goes up.',
       'Vercel runs the website. Pages can be served from its servers outside India.',
       'Google (Gmail) sends our emails during the beta, and Resend may take over later. Each receives your email address and the email text, in the USA.',
       'Sentry, when we add it, receives error reports from the app to help us fix bugs.',
@@ -65,6 +67,7 @@ const sections: Sections = [
     [
       'We keep your data while your account is open.',
       'When you delete your account, we remove your profile, answers, body data, logs, saves, notifications, Ask AI questions, the reviews you wrote and the messages you sent.',
+      'The videos a coach uploaded close when they delete their account or remove the video, and the files are deleted soon after, normally within two days.',
       'Messages the other person sent stay in their chat. Your name is removed from them.',
       'Orders, payments, refunds and payouts stay for as long as tax law requires, with your name removed.',
       'The admin action log keeps an account id, not your name.',
@@ -100,5 +103,5 @@ const sections: Sections = [
 ];
 
 export default function PrivacyPage() {
-  return <LegalPage title="Privacy policy" updated="14 December 2026" sections={sections} other={{ href: '/legal/terms', label: 'terms of use' }} />;
+  return <LegalPage title="Privacy policy" updated="15 December 2026" sections={sections} other={{ href: '/legal/terms', label: 'terms of use' }} />;
 }

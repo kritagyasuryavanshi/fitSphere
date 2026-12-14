@@ -7,6 +7,7 @@ import { CardSections } from '@/components/card-sections';
 import { MuscleMap } from '@/components/muscle-map';
 import { humanise, lessonBySlug, levelLabel } from '@/lib/content';
 import { movementFor, movements } from '@/lib/form-check';
+import { UploadedVideo } from '@/components/uploaded-video';
 import { JsonLd } from '@/components/json-ld';
 import { breadcrumbs, snippet } from '@/lib/site';
 import { Progress } from './progress';
@@ -90,7 +91,9 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
       <div className={`mt-6 grid gap-10 ${guide ? 'max-w-[760px]' : 'md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'}`}>
         {guide ? null : (
         <div className="flex flex-col gap-6">
-          {item.videoId ? (
+          {item.uploaded ? (
+            <UploadedVideo item={item.id} title={item.title} positions={item.positions} />
+          ) : item.videoId ? (
             <Video id={item.videoId} title={item.title} start={item.videoStart} end={item.videoEnd} positions={item.positions} />
           ) : (
             <>

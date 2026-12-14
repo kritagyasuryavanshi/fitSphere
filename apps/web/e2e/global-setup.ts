@@ -9,4 +9,7 @@ export default async function globalSetup() {
     .in('slug', ['stance', 'guard', 'jab', 'cross', 'slip'])
     .eq('status', 'in_review');
   if (error) throw error;
+  // The bucket for uploaded coach videos (playwright.config.ts). It stays between runs.
+  const bucket = await admin().storage.createBucket('coach-videos-test', { public: false });
+  if (bucket.error && !/exist/i.test(bucket.error.message)) throw bucket.error;
 }

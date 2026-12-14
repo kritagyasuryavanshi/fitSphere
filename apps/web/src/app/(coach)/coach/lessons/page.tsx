@@ -1,9 +1,10 @@
-import { buttonClass, Tag, type TagVariant } from '@fitsphere/ui';
+import { Button, buttonClass, Tag, type TagVariant } from '@fitsphere/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/viewer';
+import { removeOwnVideo } from './actions';
 
 export const metadata: Metadata = { title: 'My lessons · FitSphere Coach' };
 
@@ -18,14 +19,17 @@ const day = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', t
 
 async function Lessons({ searchParams }: PageProps<'/coach/lessons'>) {
   const viewer = await requireRole('coach');
-  const { status, submitted } = await searchParams;
+  const { status, submitted, added, removed, failed } = await searchParams;
   const supabase = await supabaseServer();
-  const { data, error } = await supabase
+  const { data: all, error } = await supabase
     .from('content_items')
-    .select('id, slug, title, kind, status, review_note, video_broken, updated_at, disciplines(category_id)')
+    .select('id, slug, title, kind, status, review_note, video_broken, updated_at, athletes_only, video_id, upload_id, disciplines(name, category_id, categories(name))')
     .eq('author_id', viewer.userId)
     .order('updated_at', { ascending: false });
   if (error) throw error;
+  const data = all.filter((i) => !i.athletes_only);
+  // A removed video that a program still names stays as a row without a video; it is not listed.
+  const videos = all.filter((i) => i.athletes_only && (i.upload_id || i.video_id));
   const filter = typeof status === 'string' && status in statuses ? status : null;
   const shown = filter ? data.filter((i) => i.status === filter) : data;
   const href = (i: (typeof data)[number]) => (i.status === 'published' ? `/learn/${i.disciplines.category_id}/${i.slug}` : `/coach/lessons/${i.id}`);
@@ -38,6 +42,62 @@ async function Lessons({ searchParams }: PageProps<'/coach/lessons'>) {
           Submitted. A reviewer checks it next.
         </p>
       ) : null}
+      {added || removed ? (
+        <p role="status" className="m-0 rounded-card bg-success-soft p-4 text-[15px] font-medium text-success">
+          {added ? 'Saved. Open a program and add it from the drill library.' : 'Video removed. Your athletes cannot watch it now.'}
+        </p>
+      ) : failed ? (
+        <p role="alert" className="m-0 text-[15px] font-medium text-danger">
+          That did not save. Try again.
+        </p>
+      ) : null}
+      <section aria-labelledby="mine" className="flex flex-col items-start gap-3 rounded-panel bg-mist p-5 md:p-6">
+        <h2 id="mine" className="m-0 text-[20px] font-medium">
+          For my athletes
+        </h2>
+        <p className="m-0 text-[15px] text-ink-soft">A video and a title. No review: use it in your programs at once. Only your athletes can watch it.</p>
+        {videos.length ? (
+          <ul aria-label="Videos for my athletes" className="m-0 flex w-full list-none flex-col p-0">
+            {videos.map((v) => (
+              <li key={v.id} className="flex flex-wrap items-center justify-between gap-x-4 border-t border-line py-2">
+                <div className="flex min-w-0 flex-col">
+                  <Link href={`/videos/${v.id}`} className="inline-flex min-h-11 items-center text-[16px] font-medium underline underline-offset-4">
+                    {v.title}
+                  </Link>
+                  <span className="text-[14px] text-muted">
+                    {v.disciplines.categories.name} · {v.disciplines.name}
+                  </span>
+                  {v.video_broken ? <span className="text-[14px] font-medium text-danger">Video broken: YouTube says it is removed or private.</span> : null}
+                </div>
+                <details className="text-[14px]">
+                  <summary className="flex min-h-11 cursor-pointer items-center text-muted underline underline-offset-4">
+                    Remove<span className="sr-only"> {v.title}</span>
+                  </summary>
+                  <form action={removeOwnVideo} className="flex flex-col items-start gap-2 pb-2">
+                    <input type="hidden" name="item" value={v.id} />
+                    <p className="m-0">Programs keep the name, but the video is gone for good.</p>
+                    <Button type="submit" size="small" variant="danger">
+                      Remove this video
+                    </Button>
+                  </form>
+                </details>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <Link href="/coach/lessons/video" className={buttonClass()}>
+          Add a video
+        </Link>
+      </section>
+      <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+        <div className="flex flex-col gap-1">
+          <h2 className="m-0 text-[20px] font-medium">For everyone</h2>
+          <p className="m-0 text-[15px] text-muted">Full lessons in the public library. A second coach reviews each one first. You cannot approve your own.</p>
+        </div>
+        <Link href="/coach/lessons/new" className={buttonClass({ variant: 'light' })}>
+          New lesson
+        </Link>
+      </div>
       <nav aria-label="Lesson status" className="flex flex-wrap gap-2">
         {tabs.map(([k, name]) => {
           const count = k === 'all' ? data.length : data.filter((i) => i.status === k).length;
@@ -95,13 +155,7 @@ async function Lessons({ searchParams }: PageProps<'/coach/lessons'>) {
 export default function LessonsPage(props: PageProps<'/coach/lessons'>) {
   return (
     <main className="wrap flex flex-col gap-6 pb-20 pt-6 md:pt-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">My lessons</h1>
-        <Link href="/coach/lessons/new" className={buttonClass()}>
-          New lesson
-        </Link>
-      </div>
-      <p className="m-0 text-[15px] text-muted">A second coach reviews every lesson before it goes live. You cannot approve your own.</p>
+      <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">My lessons</h1>
       <Suspense fallback={null}>
         <Lessons {...props} />
       </Suspense>

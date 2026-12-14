@@ -15,7 +15,7 @@ export function youtubeId(input: string): string | null {
 }
 
 export type DraftChecks = {
-  videoId: string | null;
+  hasVideo: boolean;
   steps: string[];
   mistakes: string;
   safety: string;
@@ -29,7 +29,7 @@ export type DraftChecks = {
 export function readiness(d: DraftChecks) {
   // shortcut: checks the link is a YouTube id, not that the video is public; M2-10 flags broken videos daily.
   const checks = [
-    { label: 'Public video linked', done: !!d.videoId },
+    { label: 'Video added', done: d.hasVideo },
     { label: 'At least 3 steps', done: d.steps.filter((s) => s.trim()).length >= 3 },
     { label: 'Common mistakes', done: !!d.mistakes.trim() },
     { label: 'Safety guidance', done: !!d.safety.trim() },

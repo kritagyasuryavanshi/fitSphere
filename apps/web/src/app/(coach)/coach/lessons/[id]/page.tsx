@@ -3,8 +3,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { disciplineOptions } from '@/lib/disciplines';
 import { supabaseServer } from '@/lib/supabase/server';
 import { toFaults, toPositions } from '@/lib/lesson-demo';
+import { uploadsOn } from '@/lib/video-storage';
 import { requireRole } from '@/lib/viewer';
 import { type Draft, LessonEditor } from './editor';
 
@@ -21,6 +23,7 @@ const empty: Draft = {
   equipment: [],
   supports: [],
   videoId: null,
+  uploadId: null,
   videoStart: null,
   videoEnd: null,
   positions: [],
@@ -38,7 +41,7 @@ async function Editor({ params, searchParams }: PageProps<'/coach/lessons/[id]'>
   const { saved } = await searchParams;
   const supabase = await supabaseServer();
   const [disciplines, muscles, lessons] = await Promise.all([
-    supabase.from('disciplines').select('id, name, sort, category_id, categories!inner(name, sort, is_live, uses_supports, uses_muscles)').eq('categories.is_live', true),
+    disciplineOptions(supabase),
     supabase.from('muscles').select('id, name').order('sort'),
     supabase.from('content_items').select('id, title, disciplines!inner(category_id)').eq('status', 'published').order('title'),
   ]);
@@ -51,10 +54,11 @@ async function Editor({ params, searchParams }: PageProps<'/coach/lessons/[id]'>
     const { data } = await supabase
       .from('content_items')
       .select(
-        'id, discipline_id, kind, title, summary, level, duration_min, equipment, supports, video_id, video_start, video_end, positions, faults, mistakes, safety, status, review_note, content_steps(position, body), content_muscles(muscle_id, is_primary), content_links!content_links_from_id_fkey(to_id, kind, sort)',
+        'id, discipline_id, kind, title, summary, level, duration_min, equipment, supports, video_id, upload_id, video_start, video_end, positions, faults, mistakes, safety, status, review_note, content_steps(position, body), content_muscles(muscle_id, is_primary), content_links!content_links_from_id_fkey(to_id, kind, sort)',
       )
       .eq('id', id)
       .eq('author_id', viewer.userId)
+      .eq('athletes_only', false)
       .maybeSingle();
     if (!data) notFound();
     status = data.status;
@@ -70,6 +74,7 @@ async function Editor({ params, searchParams }: PageProps<'/coach/lessons/[id]'>
       equipment: data.equipment,
       supports: data.supports,
       videoId: data.video_id,
+      uploadId: data.upload_id,
       videoStart: data.video_start,
       videoEnd: data.video_end,
       positions: toPositions(data.positions),
@@ -85,9 +90,6 @@ async function Editor({ params, searchParams }: PageProps<'/coach/lessons/[id]'>
     };
   }
   const editable = status === 'draft' || status === 'needs_changes';
-  const list = (disciplines.data ?? [])
-    .sort((a, b) => a.categories.sort - b.categories.sort || a.sort - b.sort)
-    .map((d) => ({ id: d.id, name: d.name, categoryId: d.category_id, categoryName: d.categories.name, usesSupports: d.categories.uses_supports, usesMuscles: d.categories.uses_muscles }));
 
   return (
     <>
@@ -104,7 +106,8 @@ async function Editor({ params, searchParams }: PageProps<'/coach/lessons/[id]'>
       {editable ? (
         <LessonEditor
           draft={draft}
-          disciplines={list}
+          disciplines={disciplines}
+          uploads={uploadsOn()}
           muscles={(muscles.data ?? []).map((m) => ({ id: m.id, label: m.name }))}
           lessons={(lessons.data ?? []).map((l) => ({ id: l.id, label: l.title, categoryId: l.disciplines.category_id }))}
         />

@@ -16,9 +16,10 @@ const columns = 'md:grid-cols-[minmax(0,1.6fr)_minmax(0,1.6fr)_minmax(0,0.8fr)_m
 async function Overview() {
   const viewer = await requireRole('admin');
   const supabase = await supabaseServer();
-  const [totals, coaches] = await Promise.all([supabase.rpc('admin_overview').single(), supabase.rpc('admin_coaches')]);
+  const [totals, coaches, videoBytes] = await Promise.all([supabase.rpc('admin_overview').single(), supabase.rpc('admin_coaches'), supabase.rpc('admin_video_bytes')]);
   if (totals.error) throw totals.error;
   if (coaches.error) throw coaches.error;
+  if (videoBytes.error) throw videoBytes.error;
   const t = totals.data;
 
   const waiting = [
@@ -122,6 +123,10 @@ async function Overview() {
           </p>
         )}
         <p className="m-0 text-[13px] text-muted">Training is logged by the athletes themselves.</p>
+        <Link href="/admin/videos" className="flex min-h-14 items-center justify-between gap-4 self-start rounded-card border border-line-strong p-4 text-[16px] font-medium hover:border-ink hover:text-ink">
+          Coach videos: {(videoBytes.data / 1e9).toFixed(2)} GB of 9 GB used
+          <span aria-hidden="true">→</span>
+        </Link>
       </section>
     </>
   );

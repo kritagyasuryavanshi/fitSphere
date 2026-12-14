@@ -1,0 +1,55 @@
+'use client';
+
+import { Button, Input } from '@fitsphere/ui';
+import { useActionState, useState } from 'react';
+import { VideoField } from '@/components/video-field';
+import { youtubeId } from '@/lib/lesson-draft';
+import { useHydrated } from '@/lib/use-hydrated';
+import { FieldError } from '../../../../welcome/fields';
+import type { Discipline } from '../[id]/editor';
+import { saveCoachVideo } from '../actions';
+
+export function CoachVideoForm({ uploads, disciplines, lastUsed }: { uploads: boolean; disciplines: Discipline[]; lastUsed: string }) {
+  const [state, action, pending] = useActionState(saveCoachVideo, {});
+  const hydrated = useHydrated();
+  const [busy, setBusy] = useState(false);
+  const [upload, setUpload] = useState<string | null>(null);
+  const [link, setLink] = useState('');
+  // Kept here: a form action clears plain fields, and a refused save must not lose what the coach typed.
+  const [title, setTitle] = useState('');
+  const [discipline, setDiscipline] = useState(lastUsed);
+  const categories = [...new Map(disciplines.map((d) => [d.categoryId, d.categoryName]))];
+  const error = (name: string) => (state.field === name ? state.error : undefined);
+  const ready = !!title.trim() && !!discipline && (!!upload || !!youtubeId(link));
+
+  return (
+    <form action={action} noValidate className="flex max-w-[620px] flex-col gap-6">
+      <VideoField uploads={uploads} upload={upload} onUpload={setUpload} link={link} onLink={setLink} error={error('video')} onBusy={setBusy} />
+      <Input label="Title" name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Slip and counter, my way" error={error('title')} />
+      <label className="flex flex-col gap-2 text-[15px] font-medium">
+        What it trains
+        <select name="discipline" value={discipline} onChange={(e) => setDiscipline(e.target.value)} className="min-h-12 rounded-xl border border-line-strong bg-paper px-3 text-[16px] font-normal">
+          <option value="">Choose one</option>
+          {categories.map(([id, name]) => (
+            <optgroup key={id} label={name}>
+              {disciplines
+                .filter((d) => d.categoryId === id)
+                .map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {name} · {d.name}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      {state.error && !['video', 'title'].includes(state.field ?? '') ? <FieldError id="form-error">{state.error}</FieldError> : null}
+      <Button type="submit" disabled={!hydrated || pending || busy || !ready} className="self-start">
+        {pending ? 'Saving' : 'Save for my athletes'}
+      </Button>
+      <p className="m-0 text-[14px] text-muted">
+        FitSphere does not review this video first. Show only yourself, or people who agreed to be filmed. Athletes can report a video, and FitSphere can remove it.
+      </p>
+    </form>
+  );
+}

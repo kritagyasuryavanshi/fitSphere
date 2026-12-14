@@ -38,3 +38,6 @@ Seen on the way, not fixed: the server logs `Date.now()` while prerendering for 
 
 ## Add greyed out in the builder (2026-12-15)
 The owner could not add a drill on an iPhone. A week without a session disabled every Add, and the reason was off screen. Changing weeks did the same. Now Add uses the week's session, or starts one on day 1, and says so in a pop-up. Live (#151). Test: `apps/web/e2e/add-drill.spec.ts`. See [[programs]].
+
+## Coach videos (2026-12-15)
+The owner said adding a lesson was too complicated and approved free uploads. Built on `feat/coach-videos`. See [[decision-coach-videos]].

@@ -1,9 +1,10 @@
 import { createDbClient } from '@fitsphere/db';
 import { connection } from 'next/server';
-import { recordJob } from '@/lib/jobs';
+import { pruneVideos, recordJob } from '@/lib/jobs';
 import { authorised, videoIsBroken } from '@/lib/video-check';
 
-// Runs once a day (vercel.json). Flags removed or private YouTube videos so authors see them in My lessons.
+// Runs once a day (vercel.json). Flags removed or private YouTube videos so authors see them in My lessons, and
+// deletes uploaded videos that no lesson uses.
 export async function GET(request: Request) {
   await connection();
   if (!authorised(request.headers.get('authorization'), process.env.CRON_SECRET)) return new Response('Not allowed', { status: 401 });
@@ -32,6 +33,12 @@ export async function GET(request: Request) {
       if (flip && !updateError) changed++;
     }
   }
-  await recordJob('check-videos', []);
-  return Response.json({ checked, changed });
+  const failed: string[] = [];
+  const deleted = await pruneVideos().catch((e: unknown) => {
+    console.error('deleting unused videos failed', e);
+    failed.push('deleting unused videos');
+    return null;
+  });
+  await recordJob('check-videos', failed);
+  return Response.json({ checked, changed, deleted });
 }

@@ -12,6 +12,10 @@ import { Builder, type LibraryItem } from './builder';
 
 export const metadata: Metadata = { title: 'Program builder · FitSphere Coach' };
 
+/** A drill a program may hold: published, or the coach's own video that is still there. */
+const usable = (c: { status: string; athletes_only: boolean; video_id: string | null; upload_id: string | null } | null) =>
+  !!c && (c.status === 'published' || (c.athletes_only && !!(c.upload_id || c.video_id)));
+
 async function Load({ params, searchParams }: PageProps<'/coach/programs/[id]'>) {
   const viewer = await requireRole('coach');
   const { id } = await params;
@@ -22,12 +26,16 @@ async function Load({ params, searchParams }: PageProps<'/coach/programs/[id]'>)
     supabase
       .from('programs')
       .select(
-        'id, title, summary, weeks, updated_at, show_on_profile, program_versions(id, version, published_at, program_sessions(id, week, day, position, title, session_items(id, position, item_id, type, prescription, cue, content_items(title, status))))',
+        'id, title, summary, weeks, updated_at, show_on_profile, program_versions(id, version, published_at, program_sessions(id, week, day, position, title, session_items(id, position, item_id, type, prescription, cue, content_items(title, status, athletes_only, video_id, upload_id))))',
       )
       .eq('id', id)
       .eq('coach_id', viewer.userId)
       .maybeSingle(),
-    supabase.from('content_items').select('id, title, disciplines!inner(name, category_id, categories!inner(name, sort))').eq('status', 'published').order('title').limit(500),
+    supabase.from('content_items').select('id, title, athletes_only, video_id, upload_id, disciplines!inner(name, category_id, categories!inner(name, sort))')
+      // Published drills, and the coach's own videos for their athletes.
+      .or(`status.eq.published,and(athletes_only.eq.true,author_id.eq.${viewer.userId})`)
+      .order('title')
+      .limit(500),
   ]);
   if (program.error) throw program.error;
   if (library.error) throw library.error;
@@ -51,15 +59,16 @@ async function Load({ params, searchParams }: PageProps<'/coach/programs/[id]'>)
           // Unpublished since it was added: someone else's drill has no readable title, and the coach's own one is
           // readable but no longer published. Both block saving, so both are marked for the coach to remove.
           title: it.content_items?.title ?? 'A drill',
-          unavailable: it.content_items?.status !== 'published',
+          unavailable: !usable(it.content_items),
           type: it.type as PrescriptionType,
           ...(it.prescription as Numbers),
           cue: it.cue,
         })),
     }));
   const items: LibraryItem[] = library.data
-    .sort((a, b) => a.disciplines.categories.sort - b.disciplines.categories.sort || a.title.localeCompare(b.title))
-    .map((c) => ({ id: c.id, title: c.title, categoryId: c.disciplines.category_id, categoryName: c.disciplines.categories.name, discipline: c.disciplines.name }));
+    .filter((c) => !c.athletes_only || c.upload_id || c.video_id)
+    .sort((a, b) => a.disciplines.categories.sort - b.disciplines.categories.sort || Number(b.athletes_only) - Number(a.athletes_only) || a.title.localeCompare(b.title))
+    .map((c) => ({ id: c.id, title: c.title, categoryId: c.disciplines.category_id, categoryName: c.disciplines.categories.name, discipline: c.disciplines.name, mine: c.athletes_only }));
 
   return (
     <>

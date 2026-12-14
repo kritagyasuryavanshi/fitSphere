@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { clipError, parseClock } from '@/lib/lesson-demo';
 import { youtubeId } from '@/lib/lesson-draft';
 import { supabaseServer } from '@/lib/supabase/server';
+import { uploadLink, uploadsOn } from '@/lib/video-storage';
 import { requireRole } from '@/lib/viewer';
 
 export type LessonState = { error?: string; field?: string };
@@ -20,7 +21,12 @@ const tags = (v: FormDataEntryValue | null) =>
     .filter(Boolean);
 
 const messages: Record<string, [string, string]> = {
-  title_required: ['Give the lesson a title.', 'title'],
+  title_required: ['Give it a title.', 'title'],
+  video_required: ['Add a video or a YouTube link.', 'video'],
+  bad_upload: ['This upload is no longer there. Add the video again.', 'video'],
+  bad_discipline: ['Choose what it trains.', 'discipline'],
+  rate_limited: ['That is the limit for one day. Try again tomorrow.', ''],
+  not_coach: ['Your coach account cannot add videos now.', ''],
   bad_tag: ['Use short words for equipment and skills, separated by commas.', 'equipment'],
   incomplete: ['Something on the Ready for review list is missing. Check each item and try again.', ''],
   not_editable: ['This lesson is in review or live, so it cannot change now.', ''],
@@ -36,8 +42,9 @@ export async function saveLesson(_prev: LessonState, formData: FormData): Promis
   const kind = kinds.find((k) => k === formData.get('kind')) ?? 'skill';
   const level = levels.find((l) => l === formData.get('level')) ?? 'beginner';
   const link = String(formData.get('video') ?? '').trim();
-  const videoId = link ? youtubeId(link) : null;
-  if (link && !videoId) return { error: 'This is not a YouTube link. Paste the link from the Share button.', field: 'video' };
+  const upload = String(formData.get('upload') ?? '');
+  const videoId = link && !upload ? youtubeId(link) : null;
+  if (link && !upload && !videoId) return { error: 'This is not a YouTube link. Paste the link from the Share button.', field: 'video' };
   if (!uuid.test(discipline)) return { error: 'Choose a discipline.', field: 'discipline' };
   const clipStart = parseClock(String(formData.get('video_start') ?? ''));
   const clipEnd = parseClock(String(formData.get('video_end') ?? ''));
@@ -85,6 +92,12 @@ export async function saveLesson(_prev: LessonState, formData: FormData): Promis
     const [message, field] = messages[known(demoError) ?? ''] ?? ['We could not save the key positions. Try again.', ''];
     return { error: message, field };
   }
+  const { error: uploadError } = await supabase.rpc('set_lesson_upload', { item: saved, upload: uuid.test(upload) ? upload : (null as unknown as string) });
+  if (uploadError) {
+    if (!known(uploadError)) console.error('set_lesson_upload failed', uploadError.code, uploadError.message);
+    const [message, field] = messages[known(uploadError) ?? ''] ?? ['We could not save the video. Try again.', 'video'];
+    return { error: message, field };
+  }
   if (formData.get('intent') === 'submit') {
     const { error: submitError } = await supabase.rpc('submit_content', { item: saved });
     if (submitError) {
@@ -96,4 +109,53 @@ export async function saveLesson(_prev: LessonState, formData: FormData): Promis
   }
   revalidatePath('/coach/lessons');
   redirect(`/coach/lessons/${saved}?saved=1`);
+}
+
+/** Books space for a video and returns a link the browser sends it to. The database checks the coach, the size and the space left. */
+export async function startUpload(bytes: number, seconds: number): Promise<{ id: string; url: string } | { error: string }> {
+  await requireRole('coach');
+  if (!uploadsOn()) return { error: 'Uploads are not on yet. Use a YouTube link.' };
+  const { data, error } = await (await supabaseServer()).rpc('start_video_upload', { bytes, seconds });
+  if (!error) return { id: data, url: await uploadLink(data, bytes) };
+  if (error.message.includes('storage_full')) return { error: 'The video space is full for now. Use a YouTube link.' };
+  if (error.message.includes('bad_video')) return { error: 'This video is too long or too large. Pick a shorter one.' };
+  const known = Object.keys(messages).find((k) => error.message.includes(k));
+  if (!known) console.error('start_video_upload failed', error.code, error.message);
+  return { error: messages[known ?? '']?.[0] ?? 'The upload did not start. Try again.' };
+}
+
+/** Saves a video for the coach's own athletes. It needs no review and never shows in the library. */
+export async function saveCoachVideo(_prev: LessonState, formData: FormData): Promise<LessonState> {
+  await requireRole('coach');
+  const upload = String(formData.get('upload') ?? '');
+  const link = String(formData.get('video') ?? '').trim();
+  const videoId = link && !upload ? youtubeId(link) : null;
+  if (link && !upload && !videoId) return { error: 'This is not a YouTube link. Paste the link from the Share button.', field: 'video' };
+  const discipline = String(formData.get('discipline') ?? '');
+  if (!uuid.test(discipline)) return { error: messages.bad_discipline![0], field: 'discipline' };
+  const { error } = await (await supabaseServer()).rpc('save_coach_video', {
+    discipline,
+    title: String(formData.get('title') ?? ''),
+    upload: uuid.test(upload) ? upload : (null as unknown as string),
+    youtube: videoId as string,
+  });
+  if (error) {
+    const known = Object.keys(messages).find((k) => error.message.includes(k));
+    if (!known) console.error('save_coach_video failed', error.code, error.message);
+    const [message, field] = messages[known ?? ''] ?? ['We could not save this. Try again.', ''];
+    return { error: message, field };
+  }
+  revalidatePath('/coach/lessons');
+  redirect('/coach/lessons?added=1');
+}
+
+/** Takes down one of the coach's own videos for their athletes. */
+export async function removeOwnVideo(formData: FormData): Promise<void> {
+  await requireRole('coach');
+  const item = String(formData.get('item') ?? '');
+  if (!uuid.test(item)) redirect('/coach/lessons');
+  const { error } = await (await supabaseServer()).rpc('remove_video', { item });
+  if (error) console.error('remove_video failed', error.code, error.message);
+  revalidatePath('/coach/lessons');
+  redirect(`/coach/lessons?${error ? 'failed' : 'removed'}=1`);
 }

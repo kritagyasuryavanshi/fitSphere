@@ -279,7 +279,7 @@ async function Today() {
     ? await supabase
         .from('session_items')
         .select(
-          'session_id, position, type, prescription, cue, content_items(title, slug, status, disciplines(category_id))',
+          'session_id, position, item_id, type, prescription, cue, content_items(title, slug, status, athletes_only, disciplines(category_id))',
         )
         .in(
           'session_id',
@@ -391,9 +391,9 @@ async function Today() {
                       return (
                         <li key={it.position} className="flex flex-col gap-0.5 border-b border-line py-2.5">
                           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                            {content?.disciplines && content.status === 'published' ? (
+                            {content?.disciplines && (content.status === 'published' || content.athletes_only) ? (
                               <Link
-                                href={`/learn/${content.disciplines.category_id}/${content.slug}`}
+                                href={content.athletes_only ? `/videos/${it.item_id}` : `/learn/${content.disciplines.category_id}/${content.slug}`}
                                 className="text-[16px] font-medium underline-offset-4 hover:underline"
                               >
                                 {content.title}

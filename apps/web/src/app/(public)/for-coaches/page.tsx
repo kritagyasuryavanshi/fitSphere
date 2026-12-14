@@ -64,7 +64,7 @@ const screen = 'flex min-h-svh flex-col justify-center py-16 md:py-20 lg:min-h-s
 const split = 'grid grid-cols-1 items-start gap-x-6 gap-y-10 md:grid-cols-12';
 
 const steps = [
-  'You write the lesson and link your YouTube video.',
+  'You write the lesson and add your video.',
   'A second coach checks technique and safety.',
   'It goes live with your name on it. Nobody approves their own lesson.',
 ];

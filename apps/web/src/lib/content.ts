@@ -136,7 +136,7 @@ export async function lessonBySlug(category: string, slug: string) {
   const { data: item, error } = await supabase
     .from('content_items')
     .select(
-      `id, slug, title, kind, summary, level, duration_min, equipment, supports, video_id, video_broken, video_start, video_end, positions, faults, mistakes, safety, dose, is_sample, author_id, reviewed_by,
+      `id, slug, title, kind, summary, level, duration_min, equipment, supports, video_id, upload_id, video_broken, video_start, video_end, positions, faults, mistakes, safety, dose, is_sample, author_id, reviewed_by,
        disciplines!inner(name, category_id, categories(name)),
        content_steps(position, body), content_muscles(muscle_id, is_primary, muscles(name)),
        content_notes(kind, position, title, body), content_faults(position, name, looks_like, cue, fix, check_id),
@@ -171,6 +171,7 @@ export async function lessonBySlug(category: string, slug: string) {
     supports: item.supports,
     videoId: item.video_broken ? null : item.video_id,
     videoBroken: item.video_broken,
+    uploaded: !!item.upload_id,
     videoStart: item.video_start,
     videoEnd: item.video_end,
     positions: toPositions(item.positions),
