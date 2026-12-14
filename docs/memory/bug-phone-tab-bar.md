@@ -22,4 +22,8 @@ Also on 2026-12-14: the owner saw no bottom tabs in Safari, only the menu icon. 
 
 Visitors (2026-12-14, owner asked "Add a visitor menu"): signed-out visitors on public pages get their own tab bar, "Browse": Home, Learn, Exercises, Form check, Join. The header menu keeps the other pages; signed-in coaches and admins keep the menu only.
 
+WebKit check (2026-12-14, KRITAGYA PC): `npx playwright install webkit` works here. With an iPhone 14 profile every visitor and athlete tab opens its page after scrolling. Playwright cannot copy the home bar or Safari's moving toolbar, so a real iPhone check is still needed. At 320 px "Form check" ran into "Progress"; tabs under 360 px are now as wide as their label needs, with an e2e check.
+
+False alarm from the same run: `page.goto` hangs in WebKit on Windows on every page with the sign-in video, because `sports.webm` never fires `load` there (a bare page with only that file does the same; the mp4 loads). Sign-up itself works through to `/welcome/4`. Use `waitUntil: 'domcontentloaded'` for such runs.
+
 Hub: [[project-overview]].
