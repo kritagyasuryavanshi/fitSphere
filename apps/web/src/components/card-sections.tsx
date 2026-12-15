@@ -44,16 +44,23 @@ export function CardSections({ notes, faults }: { notes: CardNote[]; faults: Car
         <Section title="Common faults">
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
             {sorted.map((f) => (
-              <li key={f.position} className="flex flex-col gap-3 bg-mist p-5 rounded-card">
-                <h3 className="m-0 text-[18px] font-semibold">{f.name}</h3>
-                <dl className="m-0 grid gap-3 text-[15px] leading-[1.5] sm:grid-cols-[9rem_minmax(0,1fr)]">
-                  <dt className="font-medium text-muted">What it looks like</dt>
-                  <dd className="m-0">{f.looks_like}</dd>
-                  <dt className="font-medium text-muted">Cue</dt>
-                  <dd className="m-0 font-semibold">{f.cue}</dd>
-                  <dt className="font-medium text-muted">How to fix</dt>
-                  <dd className="m-0">{f.fix}</dd>
-                </dl>
+              <li key={f.position} className="bg-mist rounded-card">
+                {/* The name and the cue show at a glance; the detail opens on tap, so five faults do not bury the drills. */}
+                <details className="group">
+                  <summary className="flex cursor-pointer list-none items-start justify-between gap-4 p-5 [&::-webkit-details-marker]:hidden">
+                    <span className="flex flex-col gap-1">
+                      <h3 className="m-0 text-[18px] font-semibold">{f.name}</h3>
+                      <span className="text-[15px] font-semibold">Cue: {f.cue}</span>
+                    </span>
+                    <span aria-hidden="true" className="text-[18px] transition-transform group-open:rotate-180">⌄</span>
+                  </summary>
+                  <dl className="m-0 grid gap-3 px-5 pb-5 text-[15px] leading-[1.5] sm:grid-cols-[9rem_minmax(0,1fr)]">
+                    <dt className="font-medium text-muted">What it looks like</dt>
+                    <dd className="m-0">{f.looks_like}</dd>
+                    <dt className="font-medium text-muted">How to fix</dt>
+                    <dd className="m-0">{f.fix}</dd>
+                  </dl>
+                </details>
               </li>
             ))}
           </ul>

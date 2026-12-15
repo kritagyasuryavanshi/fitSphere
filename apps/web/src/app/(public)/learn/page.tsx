@@ -30,7 +30,7 @@ function byDiscipline(items: LibraryItem[]) {
 }
 
 // One screen is the window less the 65px sticky header; splits sit on the 12-column grid (taste-skill SR-2, SR-8).
-const screen = 'flex flex-col justify-center py-16 md:py-20 lg:min-h-screen';
+const screen = 'flex flex-col justify-center py-16 md:py-24';
 const split = 'grid grid-cols-1 items-start gap-x-6 gap-y-10 md:grid-cols-12';
 
 async function Catalogue() {
@@ -91,7 +91,7 @@ async function Catalogue() {
             <div className={`wrap ${screen} ${split} lg:content-center`}>
               <div className="flex flex-col gap-8 md:col-span-7">
                 <div className="flex flex-col gap-3">
-                  <p className={n === 1 ? eyebrow.replace('after:bg-volt', 'after:bg-ink') : eyebrow}>
+                  <p className={n === 1 ? eyebrow.replace('before:bg-volt', 'before:bg-ink') : eyebrow}>
                     {items.length} {itemNoun(c.id, items.length)}
                   </p>
                   <h2 id={`${c.id}-title`} className={h2}>

@@ -47,6 +47,7 @@ test('a reviewer approves a movement card with 3 checks, and the lesson shows it
   // The reviewer sees exactly what athletes will: the cues, the faults with their fix, and the dose.
   await expect(page.getByText('Catch it on the glove.')).toBeVisible();
   await expect(page.getByRole('heading', { level: 3, name: 'Reaching for the punch' })).toBeVisible();
+  await page.getByRole('heading', { level: 3, name: 'Reaching for the punch' }).click();
   await expect(page.getByText('Keep the glove on your cheek.')).toBeVisible();
   await expect(page.getByText('3 rounds x 1 min')).toBeVisible();
 

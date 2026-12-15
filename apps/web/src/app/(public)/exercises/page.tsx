@@ -38,7 +38,7 @@ function ExerciseTile({ e }: { e: Exercise }) {
       <span className="mt-2.5 text-[13px] font-semibold">{humanise(e.primaryNames[0] ?? e.category)}</span>
       <span className="text-[16px] font-medium">{e.name}</span>
       <span className="text-[15px] text-muted">{[humanise(e.level), humanise(e.equipment)].join(' · ')}</span>
-      {lessonFor(e.slug) ? <span className="self-start bg-volt px-2 py-0.5 text-[13px] font-semibold">Full lesson</span> : null}
+      {lessonFor(e.slug) ? <span className="self-start rounded-pill bg-volt px-2.5 py-0.5 text-[13px] font-semibold">Full lesson</span> : null}
     </Link>
   );
 }
@@ -61,15 +61,16 @@ async function Results({ searchParams }: PageProps<'/exercises'>) {
   return (
     <>
       <FilterForm>
-        <div className="flex flex-wrap items-end gap-4">
-          <label className="flex min-w-[220px] flex-1 flex-col gap-1.5 text-[14px] font-medium">
+        {/* Phone: search on its own row, then the choices two by two. */}
+        <div className="grid grid-cols-2 gap-4 md:flex md:flex-wrap md:items-end">
+          <label className="col-span-2 flex flex-col gap-1.5 text-[14px] font-medium md:min-w-[220px] md:flex-1">
             Search
-            <input type="text" name="q" defaultValue={f.q} placeholder="Squat, curl, plank…" className="min-h-11 rounded-md border border-line-strong px-3 text-[16px] font-normal" />
+            <input type="text" name="q" defaultValue={f.q} placeholder="Squat, curl, plank…" className="min-h-11 rounded-xl border border-line-strong px-3 text-[16px] font-normal" />
           </label>
           {keys.map((k) => (
             <label key={k} className="flex flex-col gap-1.5 text-[14px] font-medium">
               {humanise(k)}
-              <select name={k} defaultValue={f[k] ?? ''} className="min-h-11 rounded-md border border-line-strong bg-paper px-3 text-[16px] font-normal">
+              <select name={k} defaultValue={f[k] ?? ''} className="min-h-11 w-full rounded-xl border border-line-strong bg-paper px-3 text-[16px] font-normal">
                 <option value="">Any</option>
                 {choices[k].map((v) => (
                   <option key={v} value={v}>
@@ -118,7 +119,7 @@ export default function ExercisesPage(props: PageProps<'/exercises'>) {
   return (
     <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 pb-20 pt-8 md:px-10 xl:px-20">
       <div className="flex flex-col gap-3">
-        <h1 className="m-0 font-display text-[clamp(56px,9vw,140px)] font-normal uppercase leading-[0.85]">Exercises</h1>
+        <h1 className="m-0 font-display text-[52px] md:text-[80px] font-normal uppercase leading-[0.85]">Exercises</h1>
         <p className="m-0 flex max-w-[70ch] flex-wrap items-center gap-2 text-[16px] leading-[1.5] text-ink-soft">
           <Tag variant="outline">Reference</Tag>
           Steps, photos and worked muscles from a public exercise database. A FitSphere coach has not checked these; the coach-checked lessons are in Learn.

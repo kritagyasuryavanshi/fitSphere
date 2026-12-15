@@ -13,14 +13,14 @@ test.describe('Find a coach', () => {
     await liveCoach('Dev', city, 1500000);
 
     await page.goto('/coaches');
-    await expect(page.getByRole('heading', { level: 1, name: 'Find a boxing, S&C or gym coach.' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Find a boxing, strength or gym coach.' })).toBeVisible();
     await page.getByLabel('City').selectOption(city);
     const results = page.getByRole('region', { name: 'Coaches' });
     await expect(results.getByText('5 coaches')).toBeVisible();
 
     await page.getByLabel('Min ₹').fill('4,000');
     await page.getByLabel('Max ₹').fill('6000');
-    await page.getByRole('button', { name: 'Show results' }).click();
+    await page.getByRole('button', { name: 'Apply filters' }).click();
     await expect(results.getByText('1 coach', { exact: true })).toBeVisible();
     await expect(results.getByRole('link', { name: 'Kunal', exact: true })).toBeVisible();
     await expect(results.getByText('From ₹5,000/month')).toBeVisible();
@@ -29,7 +29,7 @@ test.describe('Find a coach', () => {
 
     // Price sort, low to high, with the range cleared.
     await page.goto(`/coaches?city=${encodeURIComponent(city)}&sort=price`);
-    await expect(results.locator('a[href^="/coaches/"]')).toHaveText(['Asha', 'Meera', 'Kunal', 'Tara', 'Dev']);
+    await expect(results.locator('a[href^="/coaches/"]:not(:has-text("View profile"))')).toHaveText(['Asha', 'Meera', 'Kunal', 'Tara', 'Dev']);
 
     // A card opens the coach's public profile.
     await results.getByRole('link', { name: 'Kunal', exact: true }).click();

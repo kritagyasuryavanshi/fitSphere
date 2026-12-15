@@ -10,7 +10,7 @@ const tasks: { href: string; icon: IconName; title: string; text: string }[] = [
   { href: '/exercises', icon: 'dumbbell', title: 'Look up an exercise', text: `${exercises().length} exercises, with steps and the muscles they work.` },
   { href: '/form-check', icon: 'camera', title: 'Check your form', text: 'Film a set and get feedback. The video stays on your phone.' },
   { href: '/nutrition', icon: 'bars', title: 'Eat for training', text: 'Simple food guides, and protein and water calculators.' },
-  { href: '/programs', icon: 'user', title: 'Train with a coach', text: 'Follow your coach’s program with their invite link.' },
+  { href: '/programs', icon: 'user', title: 'Browse programs', text: 'Plans made by coaches. Got an invite link from your coach? Open it to join.' },
 ];
 
 /** The home page's directory: a search box and six starting points. */
