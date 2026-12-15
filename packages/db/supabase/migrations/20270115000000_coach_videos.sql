@@ -419,3 +419,145 @@ begin
   );
 end;
 $$;
+
+-- A video for my athletes changes only through save_coach_video and remove_video, so a removed video stays removed.
+create or replace function public.save_content_draft(
+  item uuid, discipline uuid, kind public.content_kind, title text, summary text, level public.content_level,
+  duration_min int, equipment text[], supports text[], video_id text, mistakes text, safety text,
+  steps text[], muscles text[], prerequisites uuid[])
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  uid uuid := auth.uid();
+  clean_title text := btrim(coalesce(title, ''));
+  clean_steps text[] := array(select btrim(s) from unnest(coalesce(steps, '{}')) with ordinality u(s, n) where btrim(s) <> '' order by n);
+  base text;
+  existing public.content_items;
+begin
+  if not public.has_role('coach') then
+    raise exception 'not_coach' using errcode = '42501';
+  end if;
+  if clean_title = '' then
+    raise exception 'title_required' using errcode = '22023';
+  end if;
+  if not exists (select 1 from public.disciplines where id = discipline) then
+    raise exception 'bad_discipline' using errcode = '22023';
+  end if;
+  if coalesce(cardinality(equipment), 0) > 20 or coalesce(cardinality(supports), 0) > 20
+    or exists (select 1 from unnest(coalesce(equipment, '{}') || coalesce(supports, '{}')) t where t is null or t !~ '^[a-z0-9_]{1,40}$') then
+    raise exception 'bad_tag' using errcode = '22023';
+  end if;
+  if exists (select 1 from unnest(coalesce(muscles, '{}')) m where m is null or m not in (select id from public.muscles)) then
+    raise exception 'bad_muscle' using errcode = '22023';
+  end if;
+  if cardinality(clean_steps) > 30 or exists (select 1 from unnest(clean_steps) s where char_length(s) > 500) then
+    raise exception 'steps_too_long' using errcode = '22023';
+  end if;
+  if exists (select 1 from unnest(coalesce(prerequisites, '{}')) p where p is null or p = item
+             or p not in (select id from public.content_items where status = 'published')) then
+    raise exception 'bad_link' using errcode = '22023';
+  end if;
+
+  if item is null then
+    base := coalesce(nullif(left(btrim(regexp_replace(lower(clean_title), '[^a-z0-9]+', '-', 'g'), '-'), 60), ''), 'lesson');
+    if exists (select 1 from public.content_items where slug = base) then
+      base := base || '-' || substr(md5(gen_random_uuid()::text), 1, 6);
+    end if;
+    begin
+      insert into public.content_items (discipline_id, author_id, kind, slug, title)
+      values (discipline, uid, save_content_draft.kind, base, clean_title) returning id into item;
+    exception when unique_violation then
+      -- Two coaches saved the same new title at once; the second gets a suffix.
+      insert into public.content_items (discipline_id, author_id, kind, slug, title)
+      values (discipline, uid, save_content_draft.kind, left(base, 60) || '-' || substr(md5(gen_random_uuid()::text), 1, 6), clean_title) returning id into item;
+    end;
+  else
+    select * into existing from public.content_items where id = item for update;
+    if not found or existing.author_id is distinct from uid then
+      raise exception 'not_author' using errcode = '42501';
+    end if;
+    if existing.athletes_only or existing.status not in ('draft', 'needs_changes') then
+      raise exception 'not_editable' using errcode = '22023';
+    end if;
+  end if;
+
+  update public.content_items set
+    discipline_id = discipline, kind = save_content_draft.kind, title = clean_title,
+    summary = left(btrim(coalesce(save_content_draft.summary, '')), 500), level = save_content_draft.level,
+    duration_min = save_content_draft.duration_min, equipment = coalesce(save_content_draft.equipment, '{}'),
+    supports = coalesce(save_content_draft.supports, '{}'), video_id = nullif(btrim(coalesce(save_content_draft.video_id, '')), ''),
+    mistakes = left(btrim(coalesce(save_content_draft.mistakes, '')), 1000), safety = left(btrim(coalesce(save_content_draft.safety, '')), 1000)
+  where id = item;
+
+  delete from public.content_steps where item_id = item;
+  insert into public.content_steps (item_id, position, body) select item, n, s from unnest(clean_steps) with ordinality u(s, n);
+  delete from public.content_muscles where item_id = item;
+  insert into public.content_muscles (item_id, muscle_id, is_primary)
+    select item, m, n = 1 from unnest(coalesce(muscles, '{}')) with ordinality u(m, n) on conflict do nothing;
+  delete from public.content_links l where l.from_id = item and l.kind = 'prerequisite';
+  insert into public.content_links (from_id, to_id, kind, sort)
+    select item, p, 'prerequisite', n from unnest(coalesce(prerequisites, '{}')) with ordinality u(p, n) on conflict do nothing;
+  return item;
+end;
+$$;
+
+create or replace function public.save_content_demo(item uuid, video_start int, video_end int, positions jsonb, faults jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  uid uuid := auth.uid();
+  existing public.content_items;
+  clean_positions jsonb;
+  clean_faults jsonb;
+begin
+  if not public.has_role('coach') then
+    raise exception 'not_coach' using errcode = '42501';
+  end if;
+  select * into existing from public.content_items where id = item for update;
+  if not found or existing.author_id is distinct from uid then
+    raise exception 'not_author' using errcode = '42501';
+  end if;
+  if existing.athletes_only or existing.status not in ('draft', 'needs_changes') then
+    raise exception 'not_editable' using errcode = '22023';
+  end if;
+  if (video_start is not null and video_start not between 0 and 43200)
+    or (video_end is not null and (video_end not between 1 and 43200 or video_end <= coalesce(video_start, 0) or video_end - coalesce(video_start, 0) > 120)) then
+    raise exception 'bad_clip' using errcode = '22023';
+  end if;
+  if jsonb_typeof(coalesce(positions, '[]')) <> 'array' or jsonb_typeof(coalesce(faults, '[]')) <> 'array' then
+    raise exception 'bad_demo' using errcode = '22023';
+  end if;
+  if exists (select 1 from jsonb_array_elements(coalesce(positions, '[]')) p
+             where jsonb_typeof(p) <> 'object' or char_length(coalesce(p->>'label', '')) > 40 or char_length(coalesce(p->>'cue', '')) > 200
+               or (p ? 'at' and p->'at' <> 'null' and (jsonb_typeof(p->'at') <> 'number' or (p->>'at')::numeric not between 0 and 43200)))
+    or exists (select 1 from jsonb_array_elements(coalesce(faults, '[]')) f
+               where jsonb_typeof(f) <> 'object' or char_length(coalesce(f->>'wrong', '')) > 200 or char_length(coalesce(f->>'right', '')) > 200) then
+    raise exception 'bad_demo' using errcode = '22023';
+  end if;
+
+  -- Keep only filled rows, trimmed, in order.
+  select coalesce(jsonb_agg(jsonb_build_object('label', btrim(p->>'label'), 'cue', btrim(coalesce(p->>'cue', '')),
+           'at', case when p ? 'at' and p->'at' <> 'null' then floor((p->>'at')::numeric)::int end) order by n), '[]')
+    into clean_positions
+    from jsonb_array_elements(coalesce(positions, '[]')) with ordinality u(p, n)
+    where btrim(coalesce(p->>'label', '')) <> '';
+  select coalesce(jsonb_agg(jsonb_build_object('wrong', btrim(coalesce(f->>'wrong', '')), 'right', btrim(coalesce(f->>'right', ''))) order by n), '[]')
+    into clean_faults
+    from jsonb_array_elements(coalesce(faults, '[]')) with ordinality u(f, n)
+    where btrim(coalesce(f->>'wrong', '')) <> '' or btrim(coalesce(f->>'right', '')) <> '';
+  if jsonb_array_length(clean_positions) > 4 or jsonb_array_length(clean_faults) > 6 then
+    raise exception 'bad_demo' using errcode = '22023';
+  end if;
+
+  update public.content_items c set
+    video_start = save_content_demo.video_start, video_end = save_content_demo.video_end,
+    positions = clean_positions, faults = clean_faults
+  where c.id = item;
+end;
+$$;

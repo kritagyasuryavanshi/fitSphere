@@ -1,6 +1,6 @@
 -- "My athletes only" videos: who may add one, who may watch, and what stays out of the public library.
 begin;
-select plan(33);
+select plan(35);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('c1000000-0000-0000-0000-0000000000c1', 'cv-coach@t.test', now()),
@@ -95,6 +95,10 @@ select is((select count(*)::int from public.admin_videos() v where v.id = pg_tem
 select lives_ok($$ select public.remove_video(pg_temp.id('v1')) $$, 'the owner removes a video that is in use');
 select is((select count(*)::int from public.reports where target_kind = 'video' and status = 'open'), 0, 'which closes its reports');
 select is((select title || coalesce(video_id, '') from public.content_items where id = pg_temp.id('v1')), 'Slip my way', 'and keeps the name in the plan, without the video');
+select pg_temp.as_user('c1000000-0000-0000-0000-0000000000c1');
+select throws_ok($$ select public.save_content_draft(pg_temp.id('v1'), pg_temp.boxing(), 'drill', 'Slip my way', '', 'beginner', null,
+  '{}', '{}', 'dQw4w9WgXcQ', '', '', '{}', '{}', '{}') $$, '22023', 'not_editable', 'the coach cannot put the video back through the lesson editor');
+select throws_ok($$ select public.save_content_demo(pg_temp.id('v1'), 0, 10, '[]', '[]') $$, '22023', 'not_editable', 'nor change its clip');
 
 select * from finish();
 rollback;
