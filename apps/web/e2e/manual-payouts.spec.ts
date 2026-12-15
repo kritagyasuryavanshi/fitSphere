@@ -43,5 +43,5 @@ test('an admin records a payout, and the coach sees it in Earnings', async ({ pa
   await signInWithEmail(page, coach.email);
   await page.goto('/coach/earnings');
   await expect(page.getByText('Paid', { exact: true }).locator('..')).toContainText('₹3,825');
-  await expect(page.getByText(/^Estimated\./)).toBeVisible();
+  await expect(page.getByText(/^These are estimates/)).toBeVisible();
 });

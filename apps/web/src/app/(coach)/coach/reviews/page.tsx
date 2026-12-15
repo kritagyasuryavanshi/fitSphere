@@ -61,7 +61,7 @@ async function Reviews({ searchParams }: PageProps<'/coach/reviews'>) {
 
 export default function CoachReviewsPage(props: PageProps<'/coach/reviews'>) {
   return (
-    <main className="mx-auto flex w-full max-w-[880px] flex-col gap-6 px-4 pb-24 pt-8 md:px-10">
+    <main className="wrap flex flex-col gap-6 pb-24 pt-6 md:pt-8 [&>*]:max-w-[880px]">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Reviews</h1>
         <Link href="/coach/clients" className="text-[15px] font-medium underline underline-offset-4">

@@ -26,11 +26,11 @@ const publicLinks: NavItem[] = [
 function coachLinks(viewer: Viewer, desktop: boolean): NavItem[] {
   const links: NavItem[] = viewer.roles.includes('coach')
     ? [
-        { href: '/coach', label: 'Athletes', icon: 'calendar', exact: true },
-        { href: '/coach/programs', label: 'Programs', icon: 'bars' },
+        { href: '/coach', label: 'Athletes', icon: 'home', exact: true },
+        { href: '/coach/programs', label: 'Programs', icon: 'calendar' },
         { href: '/coach/lessons', label: desktop ? 'My lessons' : 'Lessons', icon: 'play' },
-        { href: '/coach/clients', label: 'Clients', icon: 'calendar' },
-        { href: '/coach/profile', label: desktop ? 'Marketplace profile' : 'Profile', icon: 'bars' },
+        { href: '/coach/clients', label: 'Clients', icon: 'user', also: ['/coach/earnings', '/coach/reviews'] },
+        { href: '/coach/profile', label: desktop ? 'Marketplace profile' : 'Profile', icon: 'search' },
       ]
     : [];
   // shortcut: the queue count arrives with the review queue (M2); the link shows only for reviewers.

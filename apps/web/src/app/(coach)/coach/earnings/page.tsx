@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { formatInr } from '@fitsphere/core';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
@@ -12,7 +13,7 @@ async function Earnings() {
   const { data, error } = await (await supabaseServer()).rpc('my_earnings').single();
   if (error) throw error;
   const rows: [string, number, string][] = [
-    ['Held', data.held_paise, 'In the 7-day hold, or with a refund asked'],
+    ['Held', data.held_paise, 'Held for 7 days after payment, or while a refund request is open'],
     ['Ready to pay', data.ready_paise, 'We transfer this to your bank account'],
     ['Paid', data.paid_paise, 'Already in your bank account'],
   ];
@@ -28,7 +29,7 @@ async function Earnings() {
         ))}
       </dl>
       <p className="m-0 text-[14px] text-muted">
-        Estimated. Amounts are after FitSphere’s 15% fee, which FitSphere confirms with its accountant before payouts start. Refunded payments are not counted.
+        These are estimates after FitSphere’s 15% fee. The fee is final once our accountant confirms it, before the first payout. Refunded payments are not counted.
       </p>
     </>
   );
@@ -36,7 +37,10 @@ async function Earnings() {
 
 export default function EarningsPage() {
   return (
-    <main className="mx-auto flex max-w-[1080px] flex-col gap-6 px-4 py-10 md:px-10">
+    <main className="wrap flex flex-col gap-6 pb-24 pt-6 md:pt-8">
+      <Link href="/coach/clients" className="self-start text-[14px] font-medium underline underline-offset-4">
+        ← Clients
+      </Link>
       <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Earnings</h1>
       <Suspense fallback={null}>
         <Earnings />
