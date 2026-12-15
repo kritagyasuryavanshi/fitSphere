@@ -51,6 +51,13 @@ describe('recommendStarter', () => {
     const scFirst = [{ id: 'sc' }, { id: 'gym' }];
     expect(recommendStarter([pick('sc'), pick('gym', { place: 'full_gym' })], scFirst, v2)?.plan.slug).toBe('sc-build-your-base');
   });
+  it('never swaps a home athlete onto the barbell plan, or back, when one version is not ready', () => {
+    const gymOnly = v2.filter((p) => p.slug !== 'sc-build-your-base-home');
+    expect(recommendStarter([pick('sc')], live, gymOnly)).toBeNull();
+    expect(recommendStarter([pick('gym', { place: 'home' })], live, gymOnly)).toBeNull();
+    const homeOnly = v2.filter((p) => p.slug !== 'sc-build-your-base');
+    expect(recommendStarter([pick('sc')], live, homeOnly, ['gym'])).toBeNull();
+  });
   it('falls back to the first ready plan when no sport was chosen', () => {
     expect(recommendStarter([], live, plans)).toEqual({ plan: plans[0], coachFirst: false });
   });

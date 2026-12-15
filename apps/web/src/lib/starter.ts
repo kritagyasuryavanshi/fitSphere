@@ -11,8 +11,9 @@ const answer = (answers: unknown, key: string) => (answers && typeof answers ===
 export function recommendStarter<P extends { category_id: string; slug: string }>(chosen: Pick[], live: { id: string }[], plans: P[], equipment: string[] = []): { plan: P; coachFirst: boolean } | null {
   if (!chosen.length) return plans[0] ? { plan: plans[0], coachFirst: false } : null;
   const hasGym = equipment.includes('gym') || chosen.some((c) => c.category_id === 'gym' && answer(c.answers, 'place') === 'full_gym');
-  // A home S&C plan's slug ends in -home; the old single S&C plan serves both until it is retired.
-  const sc = (home: boolean) => plans.find((p) => p.category_id === 'sc' && p.slug.endsWith('-home') === home) ?? plans.find((p) => p.category_id === 'sc');
+  // A home S&C plan's slug ends in -home. Only the old single plan may stand in for either, never the other version.
+  const sc = (home: boolean) =>
+    plans.find((p) => p.category_id === 'sc' && p.slug !== 'sc-athletic-base' && p.slug.endsWith('-home') === home) ?? plans.find((p) => p.slug === 'sc-athletic-base');
   for (const sport of live) {
     const pick = chosen.find((c) => c.category_id === sport.id);
     if (!pick) continue;

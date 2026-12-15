@@ -101,17 +101,43 @@ end;
 $fn$;
 revoke execute on function public.seed_starter(jsonb, jsonb) from public, anon, authenticated;
 
+-- Retires old plans only once every replacement is ready; otherwise the whole migration fails and rolls back,
+-- so new athletes are never left with no plan for a sport.
+create function public.retire_starters(old text[], replacements text[])
+returns void
+language plpgsql
+set search_path = ''
+as $fn$
+declare
+  blocking text;
+begin
+  select string_agg(distinct coalesce(i.slug, r), ', ') into blocking
+  from unnest(replacements) r
+  left join public.programs p on p.slug = r and p.kind = 'starter'
+  left join public.program_sessions s on s.version_id = public.version_in_effect(p.id, public.india_today())
+  left join public.session_items si on si.session_id = s.id
+  left join public.content_items i on i.id = si.item_id and (i.status <> 'published' or i.is_sample)
+  where p.id is null or i.id is not null or not public.starter_ready(p.id);
+  if blocking is not null then
+    raise exception 'starter plans not ready, so nothing is retired: %', blocking;
+  end if;
+  update public.programs set retired_at = now() where kind = 'starter' and retired_at is null and slug = any(old);
+end;
+$fn$;
+revoke execute on function public.retire_starters(text[], text[]) from public, anon, authenticated;
+
 select public.seed_starter($cards$[
  {
   "slug": "barbell-bench-press",
   "summary": "The bench press lowers a barbell to your chest and presses it back up while you lie on a bench. It builds the chest, shoulders and triceps, and is one of the main strength lifts.",
   "steps": [
-   "Setup: lie on the bench with your eyes under the bar. Set the safety arms just below chest height.",
-   "Feet flat on the floor. Squeeze your shoulder blades together and down.",
-   "Grip the bar a little wider than your shoulders, wrists straight over your elbows.",
+   "Setup: lie on the bench with your eyes under the bar. Feet flat, shoulder blades squeezed together and down.",
+   "Set the safety arms, then test them with the empty bar: it must touch your chest freely, and rest on the arms when you breathe out and lie flat.",
+   "Grip the bar a little wider than your shoulders, thumbs wrapped round it, wrists straight over your elbows.",
    "Lift the bar out and hold it over your shoulders with straight arms.",
    "Breathe in and lower the bar to the middle of your chest, elbows at about 45 degrees.",
-   "Touch your chest lightly, then press the bar back up over your shoulders. Breathe out at the top."
+   "Touch your chest lightly, then press the bar back up over your shoulders. Breathe out at the top.",
+   "After the last rep, move the bar back until it hits the uprights, then lower it into the hooks."
   ],
   "notes": [
    {
@@ -167,7 +193,7 @@ select public.seed_starter($cards$[
     "check_id": null
    }
   ],
-  "safety": "always set the safety arms, or have a spotter. Never bench alone without them. Stop if your shoulders hurt.",
+  "safety": "never bench alone without safety arms you have tested, or a spotter. If neither is possible, use the dumbbell bench press. Stop if your shoulders hurt.",
   "dose": [
    {
     "label": "Bench press",
@@ -181,10 +207,10 @@ select public.seed_starter($cards$[
   "slug": "barbell-deadlift",
   "summary": "The deadlift lifts a barbell from the floor to your hips. It trains your legs, hips and whole back together, and teaches you to lift heavy things safely.",
   "steps": [
-   "Setup: the bar over the middle of your feet, feet about hip width apart.",
+   "Setup: the bar over the middle of your feet, feet about hip width apart. Small plates? Raise the bar on plates or blocks so it starts at mid-shin.",
    "Bend down and grip the bar just outside your legs.",
    "Bend your knees until your shins touch the bar. Keep your back flat.",
-   "Breathe in, brace your stomach, and pull the slack out of the bar.",
+   "Breathe in, brace your stomach, and pull up just enough to feel the bar grip, without lifting it.",
    "Push the floor away and stand up tall, the bar sliding up your legs.",
    "Lower the bar the same way: hips back first, then bend your knees. Let it settle on the floor before the next rep."
   ],
@@ -354,23 +380,23 @@ select public.seed_starter($cards$[
     "round_endurance"
    ]
   },
-  "summary": "Short bursts of fast work, each followed by easy work. Use an exercise bike, a fast walk on a slope, or marching on the spot at home. It builds fitness without long runs.",
+  "summary": "Short brisk bursts, each followed by easy work. Use an exercise bike, a fast walk on a slope, or marching on the spot at home. It builds fitness without long runs.",
   "steps": [
    "Setup: a bike, a treadmill, or a clear space to march.",
    "Start easy for 1 minute.",
-   "Go fast for the work time: hard enough that you cannot talk.",
-   "Slow down for the easy time until you can talk again.",
+   "Go brisk for the work time, about 6 or 7 out of 10: you can still say a short sentence.",
+   "Slow right down for the easy time: walk, pedal or march slowly.",
    "Repeat for the rounds in your plan.",
    "Finish with 1 minute easy."
   ],
   "notes": [
    {
     "kind": "cue",
-    "body": "Fast part: you cannot talk."
+    "body": "Brisk part: you can still say a short sentence."
    },
    {
     "kind": "cue",
-    "body": "Easy part: you can talk again."
+    "body": "Easy part: slow and relaxed."
    },
    {
     "kind": "cue",
@@ -392,10 +418,10 @@ select public.seed_starter($cards$[
   ],
   "faults": [
    {
-    "name": "First round too fast",
-    "looks_like": "You sprint the first round and cannot finish the rest.",
-    "cue": "Same pace each round.",
-    "fix": "Start at a pace you can repeat in the last round.",
+    "name": "Too fast",
+    "looks_like": "You sprint and cannot speak, or cannot finish the rounds.",
+    "cue": "Brisk, not flat out.",
+    "fix": "Slow down until you can say a short sentence. New to exercise? Walk easily the whole time at first.",
     "check_id": null
    },
    {
@@ -426,6 +452,106 @@ select public.seed_starter($cards$[
    ],
    [
     "calves",
+    false
+   ]
+  ]
+ },
+ {
+  "slug": "one-arm-press",
+  "new": {
+   "cat": "sc",
+   "disc": "strength",
+   "kind": "exercise",
+   "title": "One-arm overhead press",
+   "min": 5,
+   "type": "strength",
+   "supports": [
+    "core_control"
+   ]
+  },
+  "summary": "You press one dumbbell or kettlebell from your shoulder to straight above your head while you stand. It builds strong shoulders, and your trunk works to keep you straight.",
+  "steps": [
+   "Setup: stand with your feet hip width apart, the weight on the floor beside you.",
+   "Bend your knees, pick it up with a flat back, and lift it to your shoulder with both hands.",
+   "Hold it at your shoulder, palm facing in, elbow under the weight. Put your free hand on your hip.",
+   "Squeeze your glutes and brace your stomach.",
+   "Press the weight straight up until your arm is straight beside your ear.",
+   "Lower it slowly back to your shoulder. Finish all reps, then use both hands to bring it down."
+  ],
+  "notes": [
+   {
+    "kind": "cue",
+    "body": "Ribs down, glutes tight."
+   },
+   {
+    "kind": "cue",
+    "body": "Do not lean to the side."
+   },
+   {
+    "kind": "cue",
+    "body": "Arm beside your ear at the top."
+   },
+   {
+    "kind": "drill",
+    "title": "Half-kneeling press",
+    "body": "kneel on the knee on the pressing side. It stops you leaning back."
+   },
+   {
+    "kind": "easier",
+    "body": "a lighter weight, or push-ups instead."
+   },
+   {
+    "kind": "harder",
+    "body": "a heavier weight, or 3 s to lower."
+   }
+  ],
+  "faults": [
+   {
+    "name": "Leaning back",
+    "looks_like": "Your lower back arches as you press.",
+    "cue": "Ribs down.",
+    "fix": "Squeeze your glutes. Try the half-kneeling press, or a lighter weight.",
+    "check_id": null
+   },
+   {
+    "name": "Leaning sideways",
+    "looks_like": "You tip away from the weight to get it up.",
+    "cue": "Stand tall.",
+    "fix": "Use a lighter weight and press straight up.",
+    "check_id": null
+   },
+   {
+    "name": "Elbow flares out",
+    "looks_like": "The elbow points out to the side under the weight.",
+    "cue": "Elbow under the weight.",
+    "fix": "Start with the elbow in front of your body and press up from there.",
+    "check_id": null
+   }
+  ],
+  "safety": "pick the weight up and put it down with both hands and a flat back. Stop if your shoulder hurts.",
+  "dose": [
+   {
+    "label": "One-arm press",
+    "value": "3 x 8 each arm",
+    "note": "Rest 75 s between sets."
+   }
+  ],
+  "mistakes": "Leaning back. Leaning sideways. Elbow flares out.",
+  "muscles": [
+   [
+    "front_shoulders",
+    true
+   ],
+   [
+    "side_shoulders",
+    false
+   ],
+   [
+    "triceps",
+    false
+   ],
+   [
+    "obliques",
     false
    ]
   ]
@@ -552,7 +678,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 5
       },
-      "cue": "Week 1: learn it light. Stop each set with 3 to 4 reps left."
+      "cue": "Learn it light: the empty bar or a light load. Stop each set with 3 or 4 good reps left."
      },
      {
       "item": "barbell-bench-press",
@@ -561,16 +687,16 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 5
       },
-      "cue": "Week 1: learn it light. Stop each set with 3 to 4 reps left."
+      "cue": "Learn it light: the empty bar or a light load. Stop each set with 3 or 4 good reps left."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 8
       },
-      "cue": "Each arm. 8 to 12 reps. All sets at 12? Use the next dumbbell up."
+      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
      },
      {
       "item": "dead-bug",
@@ -589,7 +715,7 @@ select public.seed_starter($cards$[
        "work_s": 10,
        "rest_s": 50
       },
-      "cue": "Bike, fast walk on a slope, or march. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "Bike, brisk walk on a slope, or march, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -621,7 +747,7 @@ select public.seed_starter($cards$[
        "sets": 1,
        "reps": 5
       },
-      "cue": "Week 1: learn it light. Stop each set with 3 to 4 reps left."
+      "cue": "Learn it light: the empty bar or a light load. Stop each set with 3 or 4 good reps left."
      },
      {
       "item": "overhead-press",
@@ -630,16 +756,16 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 5
       },
-      "cue": "Week 1: learn it light. Stop each set with 3 to 4 reps left."
+      "cue": "Learn it light: the empty bar or a light load. Stop each set with 3 or 4 good reps left."
      },
      {
       "item": "lat-pulldown",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 8
       },
-      "cue": "8 to 12 reps. All sets at 12? Add the next weight."
+      "cue": "The reps rise by phase. Every set easy? Add the next weight and go back to 8."
      },
      {
       "item": "reverse-lunge",
@@ -648,7 +774,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 8
       },
-      "cue": "Each leg. Bodyweight first; hold dumbbells when 10 reps feel easy."
+      "cue": "Each leg. Bodyweight first. When every rep is easy, hold light dumbbells."
      },
      {
       "item": "pallof-press",
@@ -689,7 +815,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 5
       },
-      "cue": "Week 1: learn it light. Stop each set with 3 to 4 reps left."
+      "cue": "Learn it light: the empty bar or a light load. Stop each set with 3 or 4 good reps left."
      },
      {
       "item": "barbell-bench-press",
@@ -698,7 +824,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 5
       },
-      "cue": "Week 1: learn it light. Stop each set with 3 to 4 reps left."
+      "cue": "Learn it light: the empty bar or a light load. Stop each set with 3 or 4 good reps left."
      },
      {
       "item": "romanian-deadlift",
@@ -714,9 +840,9 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 8
       },
-      "cue": "Each arm. 8 to 12 reps. All sets at 12? Use the next dumbbell up."
+      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
      },
      {
       "item": "plank-variations",
@@ -736,7 +862,7 @@ select public.seed_starter($cards$[
        "work_s": 10,
        "rest_s": 50
       },
-      "cue": "Bike, fast walk on a slope, or march. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "Bike, brisk walk on a slope, or march, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -768,7 +894,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "Find a weight you could lift 3 or 4 more times. Use it for every set. Rest 2 to 3 min."
+      "cue": "Warm up with lighter sets first. Pick a weight that leaves 3 or 4 more good reps. Use it for every set."
      },
      {
       "item": "barbell-bench-press",
@@ -777,16 +903,16 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "Find a weight you could lift 3 or 4 more times. Use it for every set. Rest 2 to 3 min."
+      "cue": "Warm up with lighter sets first. Pick a weight that leaves 3 or 4 more good reps. Use it for every set."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
-       "sets": 3,
-       "reps": 10
+       "sets": 2,
+       "reps": 8
       },
-      "cue": "Each arm. 8 to 12 reps. All sets at 12? Use the next dumbbell up."
+      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
      },
      {
       "item": "dead-bug",
@@ -805,7 +931,7 @@ select public.seed_starter($cards$[
        "work_s": 10,
        "rest_s": 50
       },
-      "cue": "Bike, fast walk on a slope, or march. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "Bike, brisk walk on a slope, or march, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -837,7 +963,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 5
       },
-      "cue": "Find a weight you could lift 3 or 4 more times. Use it for every set. Rest 2 to 3 min."
+      "cue": "Warm up with lighter sets first. Pick a weight that leaves 3 or 4 more good reps. Use it for every set."
      },
      {
       "item": "overhead-press",
@@ -846,16 +972,16 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "Find a weight you could lift 3 or 4 more times. Use it for every set. Rest 2 to 3 min."
+      "cue": "Warm up with lighter sets first. Pick a weight that leaves 3 or 4 more good reps. Use it for every set."
      },
      {
       "item": "lat-pulldown",
       "type": "sets",
       "prescription": {
-       "sets": 3,
-       "reps": 10
+       "sets": 2,
+       "reps": 8
       },
-      "cue": "8 to 12 reps. All sets at 12? Add the next weight."
+      "cue": "The reps rise by phase. Every set easy? Add the next weight and go back to 8."
      },
      {
       "item": "reverse-lunge",
@@ -864,7 +990,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 8
       },
-      "cue": "Each leg. Bodyweight first; hold dumbbells when 10 reps feel easy."
+      "cue": "Each leg. Bodyweight first. When every rep is easy, hold light dumbbells."
      },
      {
       "item": "pallof-press",
@@ -905,7 +1031,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "Find a weight you could lift 3 or 4 more times. Use it for every set. Rest 2 to 3 min."
+      "cue": "Warm up with lighter sets first. Pick a weight that leaves 3 or 4 more good reps. Use it for every set."
      },
      {
       "item": "barbell-bench-press",
@@ -914,7 +1040,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "Find a weight you could lift 3 or 4 more times. Use it for every set. Rest 2 to 3 min."
+      "cue": "Warm up with lighter sets first. Pick a weight that leaves 3 or 4 more good reps. Use it for every set."
      },
      {
       "item": "romanian-deadlift",
@@ -930,9 +1056,9 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 8
       },
-      "cue": "Each arm. 8 to 12 reps. All sets at 12? Use the next dumbbell up."
+      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
      },
      {
       "item": "plank-variations",
@@ -952,7 +1078,7 @@ select public.seed_starter($cards$[
        "work_s": 10,
        "rest_s": 50
       },
-      "cue": "Bike, fast walk on a slope, or march. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "Bike, brisk walk on a slope, or march, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -984,7 +1110,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "barbell-bench-press",
@@ -993,7 +1119,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 1 to 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 1 to 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "dumbbell-row",
@@ -1002,7 +1128,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "Each arm. 8 to 12 reps. All sets at 12? Use the next dumbbell up."
+      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
      },
      {
       "item": "dead-bug",
@@ -1021,7 +1147,7 @@ select public.seed_starter($cards$[
        "work_s": 15,
        "rest_s": 45
       },
-      "cue": "Bike, fast walk on a slope, or march. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "Bike, brisk walk on a slope, or march, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -1053,7 +1179,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%. Reset at the floor each rep."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 2.5 kg total next time. Miss reps 2 sessions running: drop 10%. Reset at the floor each rep."
      },
      {
       "item": "overhead-press",
@@ -1062,7 +1188,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean? Add 0.5 to 1 kg. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
+      "cue": "All sets clean with 2 left? Add 0.5 to 1 kg total. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
      },
      {
       "item": "lat-pulldown",
@@ -1071,7 +1197,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "8 to 12 reps. All sets at 12? Add the next weight."
+      "cue": "The reps rise by phase. Every set easy? Add the next weight and go back to 8."
      },
      {
       "item": "reverse-lunge",
@@ -1080,7 +1206,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 8
       },
-      "cue": "Each leg. Bodyweight first; hold dumbbells when 10 reps feel easy."
+      "cue": "Each leg. Bodyweight first. When every rep is easy, hold light dumbbells."
      },
      {
       "item": "pallof-press",
@@ -1121,7 +1247,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "barbell-bench-press",
@@ -1130,7 +1256,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 1 to 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 1 to 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "romanian-deadlift",
@@ -1148,7 +1274,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 10
       },
-      "cue": "Each arm. 8 to 12 reps. All sets at 12? Use the next dumbbell up."
+      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
      },
      {
       "item": "plank-variations",
@@ -1168,7 +1294,7 @@ select public.seed_starter($cards$[
        "work_s": 15,
        "rest_s": 45
       },
-      "cue": "Bike, fast walk on a slope, or march. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "Bike, brisk walk on a slope, or march, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -1200,7 +1326,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "barbell-bench-press",
@@ -1209,7 +1335,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 1 to 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 1 to 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "dumbbell-row",
@@ -1218,7 +1344,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "Each arm. 8 to 12 reps. All sets at 12? Use the next dumbbell up."
+      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
      },
      {
       "item": "dead-bug",
@@ -1237,7 +1363,7 @@ select public.seed_starter($cards$[
        "work_s": 15,
        "rest_s": 45
       },
-      "cue": "Bike, fast walk on a slope, or march. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "Bike, brisk walk on a slope, or march, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -1269,7 +1395,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%. Reset at the floor each rep."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 2.5 kg total next time. Miss reps 2 sessions running: drop 10%. Reset at the floor each rep."
      },
      {
       "item": "overhead-press",
@@ -1278,7 +1404,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean? Add 0.5 to 1 kg. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
+      "cue": "All sets clean with 2 left? Add 0.5 to 1 kg total. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
      },
      {
       "item": "lat-pulldown",
@@ -1287,7 +1413,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "8 to 12 reps. All sets at 12? Add the next weight."
+      "cue": "The reps rise by phase. Every set easy? Add the next weight and go back to 8."
      },
      {
       "item": "reverse-lunge",
@@ -1296,7 +1422,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 8
       },
-      "cue": "Each leg. Bodyweight first; hold dumbbells when 10 reps feel easy."
+      "cue": "Each leg. Bodyweight first. When every rep is easy, hold light dumbbells."
      },
      {
       "item": "pallof-press",
@@ -1337,7 +1463,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "barbell-bench-press",
@@ -1346,7 +1472,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 1 to 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 1 to 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "romanian-deadlift",
@@ -1364,7 +1490,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 10
       },
-      "cue": "Each arm. 8 to 12 reps. All sets at 12? Use the next dumbbell up."
+      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
      },
      {
       "item": "plank-variations",
@@ -1384,7 +1510,7 @@ select public.seed_starter($cards$[
        "work_s": 15,
        "rest_s": 45
       },
-      "cue": "Bike, fast walk on a slope, or march. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "Bike, brisk walk on a slope, or march, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -1416,7 +1542,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "barbell-bench-press",
@@ -1425,16 +1551,16 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 1 to 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 1 to 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 10
+       "reps": 12
       },
-      "cue": "Each arm. 8 to 12 reps. All sets at 12? Use the next dumbbell up."
+      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
      },
      {
       "item": "dead-bug",
@@ -1453,7 +1579,7 @@ select public.seed_starter($cards$[
        "work_s": 20,
        "rest_s": 40
       },
-      "cue": "Bike, fast walk on a slope, or march. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "Bike, brisk walk on a slope, or march, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -1485,7 +1611,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%. Reset at the floor each rep."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 2.5 kg total next time. Miss reps 2 sessions running: drop 10%. Reset at the floor each rep."
      },
      {
       "item": "overhead-press",
@@ -1494,25 +1620,25 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean? Add 0.5 to 1 kg. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
+      "cue": "All sets clean with 2 left? Add 0.5 to 1 kg total. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
      },
      {
       "item": "lat-pulldown",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 10
+       "reps": 12
       },
-      "cue": "8 to 12 reps. All sets at 12? Add the next weight."
+      "cue": "The reps rise by phase. Every set easy? Add the next weight and go back to 8."
      },
      {
       "item": "reverse-lunge",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 10
       },
-      "cue": "Each leg. Bodyweight first; hold dumbbells when 10 reps feel easy."
+      "cue": "Each leg. Bodyweight first. When every rep is easy, hold light dumbbells."
      },
      {
       "item": "pallof-press",
@@ -1553,7 +1679,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "barbell-bench-press",
@@ -1562,7 +1688,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 1 to 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 1 to 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "romanian-deadlift",
@@ -1578,9 +1704,9 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 12
       },
-      "cue": "Each arm. 8 to 12 reps. All sets at 12? Use the next dumbbell up."
+      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
      },
      {
       "item": "plank-variations",
@@ -1600,7 +1726,7 @@ select public.seed_starter($cards$[
        "work_s": 20,
        "rest_s": 40
       },
-      "cue": "Bike, fast walk on a slope, or march. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "Bike, brisk walk on a slope, or march, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -1632,7 +1758,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "barbell-bench-press",
@@ -1641,16 +1767,16 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 1 to 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 1 to 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 10
+       "reps": 12
       },
-      "cue": "Each arm. 8 to 12 reps. All sets at 12? Use the next dumbbell up."
+      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
      },
      {
       "item": "dead-bug",
@@ -1669,7 +1795,7 @@ select public.seed_starter($cards$[
        "work_s": 20,
        "rest_s": 40
       },
-      "cue": "Bike, fast walk on a slope, or march. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "Bike, brisk walk on a slope, or march, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -1701,7 +1827,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%. Reset at the floor each rep."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 2.5 kg total next time. Miss reps 2 sessions running: drop 10%. Reset at the floor each rep."
      },
      {
       "item": "overhead-press",
@@ -1710,25 +1836,25 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean? Add 0.5 to 1 kg. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
+      "cue": "All sets clean with 2 left? Add 0.5 to 1 kg total. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
      },
      {
       "item": "lat-pulldown",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 10
+       "reps": 12
       },
-      "cue": "8 to 12 reps. All sets at 12? Add the next weight."
+      "cue": "The reps rise by phase. Every set easy? Add the next weight and go back to 8."
      },
      {
       "item": "reverse-lunge",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 10
       },
-      "cue": "Each leg. Bodyweight first; hold dumbbells when 10 reps feel easy."
+      "cue": "Each leg. Bodyweight first. When every rep is easy, hold light dumbbells."
      },
      {
       "item": "pallof-press",
@@ -1769,7 +1895,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "barbell-bench-press",
@@ -1778,7 +1904,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 1 to 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 1 to 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "romanian-deadlift",
@@ -1794,9 +1920,9 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 12
       },
-      "cue": "Each arm. 8 to 12 reps. All sets at 12? Use the next dumbbell up."
+      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
      },
      {
       "item": "plank-variations",
@@ -1816,7 +1942,7 @@ select public.seed_starter($cards$[
        "work_s": 20,
        "rest_s": 40
       },
-      "cue": "Bike, fast walk on a slope, or march. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "Bike, brisk walk on a slope, or march, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -1848,7 +1974,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "barbell-bench-press",
@@ -1857,16 +1983,16 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 1 to 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 1 to 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 10
+       "reps": 12
       },
-      "cue": "Each arm. 8 to 12 reps. All sets at 12? Use the next dumbbell up."
+      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
      },
      {
       "item": "dead-bug",
@@ -1885,7 +2011,7 @@ select public.seed_starter($cards$[
        "work_s": 20,
        "rest_s": 40
       },
-      "cue": "Bike, fast walk on a slope, or march. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "Bike, brisk walk on a slope, or march, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -1917,7 +2043,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%. Reset at the floor each rep."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 2.5 kg total next time. Miss reps 2 sessions running: drop 10%. Reset at the floor each rep."
      },
      {
       "item": "overhead-press",
@@ -1926,25 +2052,25 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean? Add 0.5 to 1 kg. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
+      "cue": "All sets clean with 2 left? Add 0.5 to 1 kg total. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
      },
      {
       "item": "lat-pulldown",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 10
+       "reps": 12
       },
-      "cue": "8 to 12 reps. All sets at 12? Add the next weight."
+      "cue": "The reps rise by phase. Every set easy? Add the next weight and go back to 8."
      },
      {
       "item": "reverse-lunge",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 10
       },
-      "cue": "Each leg. Bodyweight first; hold dumbbells when 10 reps feel easy."
+      "cue": "Each leg. Bodyweight first. When every rep is easy, hold light dumbbells."
      },
      {
       "item": "pallof-press",
@@ -1985,7 +2111,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "barbell-bench-press",
@@ -1994,7 +2120,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 1 to 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 1 to 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "romanian-deadlift",
@@ -2010,9 +2136,9 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 12
       },
-      "cue": "Each arm. 8 to 12 reps. All sets at 12? Use the next dumbbell up."
+      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
      },
      {
       "item": "plank-variations",
@@ -2032,7 +2158,7 @@ select public.seed_starter($cards$[
        "work_s": 20,
        "rest_s": 40
       },
-      "cue": "Bike, fast walk on a slope, or march. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "Bike, brisk walk on a slope, or march, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -2064,7 +2190,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "barbell-bench-press",
@@ -2073,16 +2199,16 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 1 to 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 1 to 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 10
+       "reps": 12
       },
-      "cue": "Each arm. 8 to 12 reps. All sets at 12? Use the next dumbbell up."
+      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
      },
      {
       "item": "dead-bug",
@@ -2101,7 +2227,7 @@ select public.seed_starter($cards$[
        "work_s": 20,
        "rest_s": 40
       },
-      "cue": "Bike, fast walk on a slope, or march. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "Bike, brisk walk on a slope, or march, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -2133,7 +2259,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%. Reset at the floor each rep."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 2.5 kg total next time. Miss reps 2 sessions running: drop 10%. Reset at the floor each rep."
      },
      {
       "item": "overhead-press",
@@ -2142,25 +2268,25 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean? Add 0.5 to 1 kg. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
+      "cue": "All sets clean with 2 left? Add 0.5 to 1 kg total. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
      },
      {
       "item": "lat-pulldown",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 10
+       "reps": 12
       },
-      "cue": "8 to 12 reps. All sets at 12? Add the next weight."
+      "cue": "The reps rise by phase. Every set easy? Add the next weight and go back to 8."
      },
      {
       "item": "reverse-lunge",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 10
       },
-      "cue": "Each leg. Bodyweight first; hold dumbbells when 10 reps feel easy."
+      "cue": "Each leg. Bodyweight first. When every rep is easy, hold light dumbbells."
      },
      {
       "item": "pallof-press",
@@ -2201,7 +2327,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "barbell-bench-press",
@@ -2210,7 +2336,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All reps clean with about 2 left? Add 1 to 2.5 kg next time. Hard but done: repeat it. Missed twice: drop 10%."
+      "cue": "Warm-up sets first. All sets clean with 2 reps left? Add 1 to 2.5 kg total next time. Miss reps 2 sessions running: drop 10%."
      },
      {
       "item": "romanian-deadlift",
@@ -2226,9 +2352,9 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 12
       },
-      "cue": "Each arm. 8 to 12 reps. All sets at 12? Use the next dumbbell up."
+      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
      },
      {
       "item": "plank-variations",
@@ -2248,7 +2374,7 @@ select public.seed_starter($cards$[
        "work_s": 20,
        "rest_s": 40
       },
-      "cue": "Bike, fast walk on a slope, or march. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "Bike, brisk walk on a slope, or march, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -2267,7 +2393,7 @@ select public.seed_starter($cards$[
   "category": "sc",
   "title": "Build Your Base: Home",
   "weeks": 8,
-  "summary": "Eight weeks of strength and fitness at home with one dumbbell or kettlebell, 3 days a week, 30 to 45 minutes. Add a rep each week, then go heavier or slower.",
+  "summary": "Eight weeks of strength and fitness at home with one dumbbell, a kettlebell or a backpack full of books, 3 days a week, 30 to 45 minutes. Add a rep each week, then go heavier or slower.",
   "sessions": [
    {
     "week": 1,
@@ -2289,7 +2415,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 8
       },
-      "cue": "Learn it. Stop each set with 3 or 4 reps left. No weight yet? Squat to a chair."
+      "cue": "Learn it. Stop each set with 3 or 4 reps left. No weight? Hug a loaded backpack."
      },
      {
       "item": "push-up",
@@ -2307,7 +2433,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 8
       },
-      "cue": "Learn it. Stop each set with 3 or 4 reps left. Each arm. Lean on a chair."
+      "cue": "Learn it. Stop each set with 3 or 4 reps left. Each arm, a hand on a chair. No weight? Row a loaded backpack."
      },
      {
       "item": "glute-bridge",
@@ -2335,7 +2461,7 @@ select public.seed_starter($cards$[
        "work_s": 10,
        "rest_s": 50
       },
-      "cue": "March fast with high knees. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "March briskly with high knees, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -2367,16 +2493,16 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 8
       },
-      "cue": "Learn it. Stop each set with 3 or 4 reps left. Hold the dumbbell in both hands. Flat back."
+      "cue": "Learn it. Stop each set with 3 or 4 reps left. Weight in both hands, flat back. No weight? A loaded backpack."
      },
      {
-      "item": "overhead-press",
+      "item": "one-arm-press",
       "type": "sets",
       "prescription": {
        "sets": 2,
        "reps": 6
       },
-      "cue": "Learn it. Stop each set with 3 or 4 reps left. One arm at a time, each side. Too heavy? Do push-ups."
+      "cue": "Learn it. Stop each set with 3 or 4 reps left. Each arm. Too heavy? Do push-ups instead."
      },
      {
       "item": "reverse-lunge",
@@ -2404,7 +2530,7 @@ select public.seed_starter($cards$[
        "work_s": 20,
        "rest_s": 45
       },
-      "cue": "Two rounds each side. Walk slowly, or stand still and hold."
+      "cue": "Two rounds each side. A dumbbell, or a loaded bag. Walk slowly, or stand still and hold."
      },
      {
       "item": "full-body-cool-down",
@@ -2436,7 +2562,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 8
       },
-      "cue": "Learn it. Stop each set with 3 or 4 reps left."
+      "cue": "Learn it. Stop each set with 3 or 4 reps left. Chest tall."
      },
      {
       "item": "reverse-lunge",
@@ -2492,7 +2618,7 @@ select public.seed_starter($cards$[
        "work_s": 10,
        "rest_s": 50
       },
-      "cue": "March fast with high knees. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "March briskly with high knees, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -2524,7 +2650,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 8
       },
-      "cue": "Learn it. Stop each set with 3 or 4 reps left. No weight yet? Squat to a chair."
+      "cue": "Learn it. Stop each set with 3 or 4 reps left. No weight? Hug a loaded backpack."
      },
      {
       "item": "push-up",
@@ -2542,7 +2668,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 8
       },
-      "cue": "Learn it. Stop each set with 3 or 4 reps left. Each arm. Lean on a chair."
+      "cue": "Learn it. Stop each set with 3 or 4 reps left. Each arm, a hand on a chair. No weight? Row a loaded backpack."
      },
      {
       "item": "glute-bridge",
@@ -2570,7 +2696,7 @@ select public.seed_starter($cards$[
        "work_s": 10,
        "rest_s": 50
       },
-      "cue": "March fast with high knees. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "March briskly with high knees, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -2602,16 +2728,16 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 8
       },
-      "cue": "Learn it. Stop each set with 3 or 4 reps left. Hold the dumbbell in both hands. Flat back."
+      "cue": "Learn it. Stop each set with 3 or 4 reps left. Weight in both hands, flat back. No weight? A loaded backpack."
      },
      {
-      "item": "overhead-press",
+      "item": "one-arm-press",
       "type": "sets",
       "prescription": {
        "sets": 3,
        "reps": 6
       },
-      "cue": "Learn it. Stop each set with 3 or 4 reps left. One arm at a time, each side. Too heavy? Do push-ups."
+      "cue": "Learn it. Stop each set with 3 or 4 reps left. Each arm. Too heavy? Do push-ups instead."
      },
      {
       "item": "reverse-lunge",
@@ -2639,7 +2765,7 @@ select public.seed_starter($cards$[
        "work_s": 20,
        "rest_s": 45
       },
-      "cue": "Two rounds each side. Walk slowly, or stand still and hold."
+      "cue": "Two rounds each side. A dumbbell, or a loaded bag. Walk slowly, or stand still and hold."
      },
      {
       "item": "full-body-cool-down",
@@ -2671,7 +2797,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 8
       },
-      "cue": "Learn it. Stop each set with 3 or 4 reps left."
+      "cue": "Learn it. Stop each set with 3 or 4 reps left. Chest tall."
      },
      {
       "item": "reverse-lunge",
@@ -2727,7 +2853,7 @@ select public.seed_starter($cards$[
        "work_s": 10,
        "rest_s": 50
       },
-      "cue": "March fast with high knees. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "March briskly with high knees, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -2759,7 +2885,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 9
       },
-      "cue": "One more rep a set than last week, if every rep is clean. No weight yet? Squat to a chair."
+      "cue": "One more rep a set than last week, if every rep is clean. No weight? Hug a loaded backpack."
      },
      {
       "item": "push-up",
@@ -2777,7 +2903,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 9
       },
-      "cue": "One more rep a set than last week, if every rep is clean. Each arm. Lean on a chair."
+      "cue": "One more rep a set than last week, if every rep is clean. Each arm, a hand on a chair. No weight? Row a loaded backpack."
      },
      {
       "item": "glute-bridge",
@@ -2805,7 +2931,7 @@ select public.seed_starter($cards$[
        "work_s": 15,
        "rest_s": 45
       },
-      "cue": "March fast with high knees. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "March briskly with high knees, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -2837,16 +2963,16 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 9
       },
-      "cue": "One more rep a set than last week, if every rep is clean. Hold the dumbbell in both hands. Flat back."
+      "cue": "One more rep a set than last week, if every rep is clean. Weight in both hands, flat back. No weight? A loaded backpack."
      },
      {
-      "item": "overhead-press",
+      "item": "one-arm-press",
       "type": "sets",
       "prescription": {
        "sets": 3,
        "reps": 7
       },
-      "cue": "One more rep a set than last week, if every rep is clean. One arm at a time, each side. Too heavy? Do push-ups."
+      "cue": "One more rep a set than last week, if every rep is clean. Each arm. Too heavy? Do push-ups instead."
      },
      {
       "item": "reverse-lunge",
@@ -2874,7 +3000,7 @@ select public.seed_starter($cards$[
        "work_s": 30,
        "rest_s": 45
       },
-      "cue": "Two rounds each side. Walk slowly, or stand still and hold."
+      "cue": "Two rounds each side. A dumbbell, or a loaded bag. Walk slowly, or stand still and hold."
      },
      {
       "item": "full-body-cool-down",
@@ -2906,7 +3032,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 9
       },
-      "cue": "One more rep a set than last week, if every rep is clean."
+      "cue": "One more rep a set than last week, if every rep is clean. Chest tall."
      },
      {
       "item": "reverse-lunge",
@@ -2962,7 +3088,7 @@ select public.seed_starter($cards$[
        "work_s": 15,
        "rest_s": 45
       },
-      "cue": "March fast with high knees. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "March briskly with high knees, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -2994,7 +3120,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "One more rep a set than last week, if every rep is clean. No weight yet? Squat to a chair."
+      "cue": "One more rep a set than last week, if every rep is clean. No weight? Hug a loaded backpack."
      },
      {
       "item": "push-up",
@@ -3012,7 +3138,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "One more rep a set than last week, if every rep is clean. Each arm. Lean on a chair."
+      "cue": "One more rep a set than last week, if every rep is clean. Each arm, a hand on a chair. No weight? Row a loaded backpack."
      },
      {
       "item": "glute-bridge",
@@ -3040,7 +3166,7 @@ select public.seed_starter($cards$[
        "work_s": 15,
        "rest_s": 45
       },
-      "cue": "March fast with high knees. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "March briskly with high knees, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -3072,16 +3198,16 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "One more rep a set than last week, if every rep is clean. Hold the dumbbell in both hands. Flat back."
+      "cue": "One more rep a set than last week, if every rep is clean. Weight in both hands, flat back. No weight? A loaded backpack."
      },
      {
-      "item": "overhead-press",
+      "item": "one-arm-press",
       "type": "sets",
       "prescription": {
        "sets": 3,
        "reps": 8
       },
-      "cue": "One more rep a set than last week, if every rep is clean. One arm at a time, each side. Too heavy? Do push-ups."
+      "cue": "One more rep a set than last week, if every rep is clean. Each arm. Too heavy? Do push-ups instead."
      },
      {
       "item": "reverse-lunge",
@@ -3109,7 +3235,7 @@ select public.seed_starter($cards$[
        "work_s": 30,
        "rest_s": 45
       },
-      "cue": "Two rounds each side. Walk slowly, or stand still and hold."
+      "cue": "Two rounds each side. A dumbbell, or a loaded bag. Walk slowly, or stand still and hold."
      },
      {
       "item": "full-body-cool-down",
@@ -3141,7 +3267,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "One more rep a set than last week, if every rep is clean."
+      "cue": "One more rep a set than last week, if every rep is clean. Chest tall."
      },
      {
       "item": "reverse-lunge",
@@ -3197,7 +3323,7 @@ select public.seed_starter($cards$[
        "work_s": 15,
        "rest_s": 45
       },
-      "cue": "March fast with high knees. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "March briskly with high knees, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -3229,7 +3355,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 11
       },
-      "cue": "One more rep a set than last week, if every rep is clean. No weight yet? Squat to a chair."
+      "cue": "One more rep a set than last week, if every rep is clean. No weight? Hug a loaded backpack."
      },
      {
       "item": "push-up",
@@ -3247,7 +3373,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 11
       },
-      "cue": "One more rep a set than last week, if every rep is clean. Each arm. Lean on a chair."
+      "cue": "One more rep a set than last week, if every rep is clean. Each arm, a hand on a chair. No weight? Row a loaded backpack."
      },
      {
       "item": "glute-bridge",
@@ -3275,7 +3401,7 @@ select public.seed_starter($cards$[
        "work_s": 20,
        "rest_s": 40
       },
-      "cue": "March fast with high knees. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "March briskly with high knees, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -3307,16 +3433,16 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 11
       },
-      "cue": "One more rep a set than last week, if every rep is clean. Hold the dumbbell in both hands. Flat back."
+      "cue": "One more rep a set than last week, if every rep is clean. Weight in both hands, flat back. No weight? A loaded backpack."
      },
      {
-      "item": "overhead-press",
+      "item": "one-arm-press",
       "type": "sets",
       "prescription": {
        "sets": 3,
        "reps": 9
       },
-      "cue": "One more rep a set than last week, if every rep is clean. One arm at a time, each side. Too heavy? Do push-ups."
+      "cue": "One more rep a set than last week, if every rep is clean. Each arm. Too heavy? Do push-ups instead."
      },
      {
       "item": "reverse-lunge",
@@ -3344,7 +3470,7 @@ select public.seed_starter($cards$[
        "work_s": 30,
        "rest_s": 45
       },
-      "cue": "Two rounds each side. Walk slowly, or stand still and hold."
+      "cue": "Two rounds each side. A dumbbell, or a loaded bag. Walk slowly, or stand still and hold."
      },
      {
       "item": "full-body-cool-down",
@@ -3376,7 +3502,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 11
       },
-      "cue": "One more rep a set than last week, if every rep is clean."
+      "cue": "One more rep a set than last week, if every rep is clean. Chest tall."
      },
      {
       "item": "reverse-lunge",
@@ -3432,7 +3558,7 @@ select public.seed_starter($cards$[
        "work_s": 20,
        "rest_s": 40
       },
-      "cue": "March fast with high knees. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "March briskly with high knees, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -3464,7 +3590,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 12
       },
-      "cue": "One more rep a set than last week, if every rep is clean. No weight yet? Squat to a chair."
+      "cue": "One more rep a set than last week, if every rep is clean. No weight? Hug a loaded backpack."
      },
      {
       "item": "push-up",
@@ -3482,7 +3608,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 12
       },
-      "cue": "One more rep a set than last week, if every rep is clean. Each arm. Lean on a chair."
+      "cue": "One more rep a set than last week, if every rep is clean. Each arm, a hand on a chair. No weight? Row a loaded backpack."
      },
      {
       "item": "glute-bridge",
@@ -3510,7 +3636,7 @@ select public.seed_starter($cards$[
        "work_s": 20,
        "rest_s": 40
       },
-      "cue": "March fast with high knees. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "March briskly with high knees, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -3542,16 +3668,16 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 12
       },
-      "cue": "One more rep a set than last week, if every rep is clean. Hold the dumbbell in both hands. Flat back."
+      "cue": "One more rep a set than last week, if every rep is clean. Weight in both hands, flat back. No weight? A loaded backpack."
      },
      {
-      "item": "overhead-press",
+      "item": "one-arm-press",
       "type": "sets",
       "prescription": {
        "sets": 3,
        "reps": 10
       },
-      "cue": "One more rep a set than last week, if every rep is clean. One arm at a time, each side. Too heavy? Do push-ups."
+      "cue": "One more rep a set than last week, if every rep is clean. Each arm. Too heavy? Do push-ups instead."
      },
      {
       "item": "reverse-lunge",
@@ -3579,7 +3705,7 @@ select public.seed_starter($cards$[
        "work_s": 40,
        "rest_s": 45
       },
-      "cue": "Two rounds each side. Walk slowly, or stand still and hold."
+      "cue": "Two rounds each side. A dumbbell, or a loaded bag. Walk slowly, or stand still and hold."
      },
      {
       "item": "full-body-cool-down",
@@ -3611,7 +3737,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 12
       },
-      "cue": "One more rep a set than last week, if every rep is clean."
+      "cue": "One more rep a set than last week, if every rep is clean. Chest tall."
      },
      {
       "item": "reverse-lunge",
@@ -3667,7 +3793,7 @@ select public.seed_starter($cards$[
        "work_s": 20,
        "rest_s": 40
       },
-      "cue": "March fast with high knees. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "March briskly with high knees, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -3699,7 +3825,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 8
       },
-      "cue": "Now go heavier, or slower: take 3 seconds to lower. Build the reps back up."
+      "cue": "Week 6 felt easy? Go heavier, or take 3 s to lower. Otherwise repeat week 6. No weight? Hug a loaded backpack."
      },
      {
       "item": "push-up",
@@ -3717,7 +3843,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 8
       },
-      "cue": "Now go heavier, or slower: take 3 seconds to lower. Build the reps back up."
+      "cue": "Week 6 felt easy? Go heavier, or take 3 s to lower. Otherwise repeat week 6. Each arm, a hand on a chair. No weight? Row a loaded backpack."
      },
      {
       "item": "glute-bridge",
@@ -3745,7 +3871,7 @@ select public.seed_starter($cards$[
        "work_s": 20,
        "rest_s": 40
       },
-      "cue": "March fast with high knees. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "March briskly with high knees, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -3777,16 +3903,16 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 8
       },
-      "cue": "Now go heavier, or slower: take 3 seconds to lower. Build the reps back up."
+      "cue": "Week 6 felt easy? Go heavier, or take 3 s to lower. Otherwise repeat week 6. Weight in both hands, flat back. No weight? A loaded backpack."
      },
      {
-      "item": "overhead-press",
+      "item": "one-arm-press",
       "type": "sets",
       "prescription": {
        "sets": 3,
        "reps": 6
       },
-      "cue": "Now go heavier, or slower: take 3 seconds to lower. Build the reps back up."
+      "cue": "Week 6 felt easy? Go heavier, or take 3 s to lower. Otherwise repeat week 6. Each arm. Too heavy? Do push-ups instead."
      },
      {
       "item": "reverse-lunge",
@@ -3804,7 +3930,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 8
       },
-      "cue": "Now go heavier, or slower: take 3 seconds to lower. Build the reps back up."
+      "cue": "Week 6 felt easy? Go heavier, or take 3 s to lower. Otherwise repeat week 6. Each arm."
      },
      {
       "item": "suitcase-carry",
@@ -3814,7 +3940,7 @@ select public.seed_starter($cards$[
        "work_s": 40,
        "rest_s": 45
       },
-      "cue": "Two rounds each side. Walk slowly, or stand still and hold."
+      "cue": "Two rounds each side. A dumbbell, or a loaded bag. Walk slowly, or stand still and hold."
      },
      {
       "item": "full-body-cool-down",
@@ -3846,7 +3972,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 8
       },
-      "cue": "Now go heavier, or slower: take 3 seconds to lower. Build the reps back up."
+      "cue": "Week 6 felt easy? Go heavier, or take 3 s to lower. Otherwise repeat week 6. Chest tall."
      },
      {
       "item": "reverse-lunge",
@@ -3902,7 +4028,7 @@ select public.seed_starter($cards$[
        "work_s": 20,
        "rest_s": 40
       },
-      "cue": "March fast with high knees. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "March briskly with high knees, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -3934,7 +4060,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "Now go heavier, or slower: take 3 seconds to lower. Build the reps back up."
+      "cue": "Keep week 7's weight or speed and add reps. No weight? Hug a loaded backpack."
      },
      {
       "item": "push-up",
@@ -3952,7 +4078,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "Now go heavier, or slower: take 3 seconds to lower. Build the reps back up."
+      "cue": "Keep week 7's weight or speed and add reps. Each arm, a hand on a chair. No weight? Row a loaded backpack."
      },
      {
       "item": "glute-bridge",
@@ -3980,7 +4106,7 @@ select public.seed_starter($cards$[
        "work_s": 20,
        "rest_s": 40
       },
-      "cue": "March fast with high knees. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "March briskly with high knees, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -4012,16 +4138,16 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "Now go heavier, or slower: take 3 seconds to lower. Build the reps back up."
+      "cue": "Keep week 7's weight or speed and add reps. Weight in both hands, flat back. No weight? A loaded backpack."
      },
      {
-      "item": "overhead-press",
+      "item": "one-arm-press",
       "type": "sets",
       "prescription": {
        "sets": 3,
        "reps": 8
       },
-      "cue": "Now go heavier, or slower: take 3 seconds to lower. Build the reps back up."
+      "cue": "Keep week 7's weight or speed and add reps. Each arm. Too heavy? Do push-ups instead."
      },
      {
       "item": "reverse-lunge",
@@ -4039,7 +4165,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "Now go heavier, or slower: take 3 seconds to lower. Build the reps back up."
+      "cue": "Keep week 7's weight or speed and add reps. Each arm."
      },
      {
       "item": "suitcase-carry",
@@ -4049,7 +4175,7 @@ select public.seed_starter($cards$[
        "work_s": 40,
        "rest_s": 45
       },
-      "cue": "Two rounds each side. Walk slowly, or stand still and hold."
+      "cue": "Two rounds each side. A dumbbell, or a loaded bag. Walk slowly, or stand still and hold."
      },
      {
       "item": "full-body-cool-down",
@@ -4081,7 +4207,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "Now go heavier, or slower: take 3 seconds to lower. Build the reps back up."
+      "cue": "Keep week 7's weight or speed and add reps. Chest tall."
      },
      {
       "item": "reverse-lunge",
@@ -4137,7 +4263,7 @@ select public.seed_starter($cards$[
        "work_s": 20,
        "rest_s": 40
       },
-      "cue": "March fast with high knees. Fast part: you cannot talk. Easy part: until you can talk again."
+      "cue": "March briskly with high knees, about 6 or 7 out of 10: you can still say a short sentence. Slow and easy in between."
      },
      {
       "item": "full-body-cool-down",
@@ -4154,4 +4280,4 @@ select public.seed_starter($cards$[
 ]$plan$::jsonb);
 
 -- The plans these replace: new athletes get the new ones; athletes already in an old one keep it.
-update public.programs set retired_at = now() where kind = 'starter' and retired_at is null and slug in ('sc-athletic-base');
+select public.retire_starters(array['sc-athletic-base'], array['sc-build-your-base', 'sc-build-your-base-home']);

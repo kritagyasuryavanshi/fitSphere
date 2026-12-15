@@ -2037,6 +2037,9 @@ isOneToOne: false
 "reset_invite":
 { Args: { "program": string }; Returns: string
                            },
+"retire_starters":
+{ Args: { "old": (string)[],"replacements": (string)[] }; Returns: undefined
+                           },
 "retrieve_for_ai":
 { Args: { "k"?: number,"question": string }; Returns: {
               "category_id": string,"coaching": string,"dose": Json,"item_id": string,"kind": Database["public"]['Enums']["content_kind"],"mistakes": string,"rank": number,"safety": string,"slug": string,"steps": string,"summary": string,"title": string

@@ -117,6 +117,31 @@ end;
 $fn$;
 revoke execute on function public.seed_starter(jsonb, jsonb) from public, anon, authenticated;
 
+-- Retires old plans only once every replacement is ready; otherwise the whole migration fails and rolls back,
+-- so new athletes are never left with no plan for a sport.
+create function public.retire_starters(old text[], replacements text[])
+returns void
+language plpgsql
+set search_path = ''
+as $fn$
+declare
+  blocking text;
+begin
+  select string_agg(distinct coalesce(i.slug, r), ', ') into blocking
+  from unnest(replacements) r
+  left join public.programs p on p.slug = r and p.kind = 'starter'
+  left join public.program_sessions s on s.version_id = public.version_in_effect(p.id, public.india_today())
+  left join public.session_items si on si.session_id = s.id
+  left join public.content_items i on i.id = si.item_id and (i.status <> 'published' or i.is_sample)
+  where p.id is null or i.id is not null or not public.starter_ready(p.id);
+  if blocking is not null then
+    raise exception 'starter plans not ready, so nothing is retired: %', blocking;
+  end if;
+  update public.programs set retired_at = now() where kind = 'starter' and retired_at is null and slug = any(old);
+end;
+$fn$;
+revoke execute on function public.retire_starters(text[], text[]) from public, anon, authenticated;
+
 """
 
 
@@ -141,7 +166,7 @@ def main(sport):
     sql += "select public.seed_starter($cards$" + json.dumps(cards, indent=1, ensure_ascii=False) + "$cards$::jsonb,\n"
     sql += "  $plan$" + json.dumps(plans, indent=1, ensure_ascii=False) + "$plan$::jsonb);\n\n"
     sql += "-- The plans these replace: new athletes get the new ones; athletes already in an old one keep it.\n"
-    sql += "update public.programs set retired_at = now() where kind = 'starter' and retired_at is null and slug in (" + ', '.join(f"'{s}'" for s in retire) + ");\n"
+    sql += "select public.retire_starters(array[" + ', '.join(f"'{x}'" for x in retire) + "], array[" + ', '.join(f"'{p['slug']}'" for p in plans) + "]);\n"
     out = MIG / f'{stamp}_starter_{sport}_v2.sql'
     out.write_text(sql, encoding='utf-8', newline='\n')
     print(out.name, len(plans), 'plans', sum(len(p['sessions']) for p in plans), 'sessions', len(cards), 'cards')
