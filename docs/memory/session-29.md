@@ -41,3 +41,15 @@ The owner could not add a drill on an iPhone. A week without a session disabled 
 
 ## Coach videos (2026-12-15)
 The owner said adding a lesson was too complicated and approved free uploads. They were built, then taken out the same day: the owner has no card for storage and chose YouTube only. #153 keeps the short video form and videos for own athletes. See [[decision-coach-videos]].
+
+## Coach videos live, and a full app review (2026-12-15)
+Codex review of #153 found that a coach could bring back a video an admin removed. Fixed with a test first, reviewed again by Codex, then the migration went to production and #153 merged. See [[decision-coach-videos]].
+
+The owner asked for an end-to-end review. Claude and Codex reviewed apart, then checked each other. No critical issues. Report: https://claude.ai/artifact/D4Xa95tX8ir3N1zuGk5Y8q.
+
+Confirmed and open, most urgent first:
+- A suspended coach keeps reading free-program athletes' logs and body data (`coach_can_read`, `coach_reads_program`, `coach_reads_body` ignore suspension).
+- With the network off, logging a set shows the error page in place of the player (reproduced in Playwright).
+- The profile-visibility toggle remounts the builder and drops unsaved edits; two tabs can overwrite a draft.
+- `export_my_data` misses `bookings`, `coach_debts` and `reports`.
+- Smaller: the email job reports healthy when sends fail, 50 emails per run, the 1,000-row cap on progress and coach dashboard, Sentry adds 128 KB gzip to every page.
