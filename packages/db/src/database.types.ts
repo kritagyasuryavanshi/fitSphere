@@ -1119,14 +1119,14 @@ isOneToOne: false
                   ]
                 },"programs": {
                   Row: {
-                    "category_id": string,"coach_id": string | null,"created_at": string,"id": string,"kind": string,"show_on_profile": boolean,"slug": string | null,"summary": string,"title": string,"updated_at": string,"weeks": number
+                    "category_id": string,"coach_id": string | null,"created_at": string,"id": string,"kind": string,"retired_at": string | null,"show_on_profile": boolean,"slug": string | null,"summary": string,"title": string,"updated_at": string,"weeks": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "category_id": string,"coach_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"show_on_profile"?: boolean,"slug"?: string | null,"summary"?: string,"title": string,"updated_at"?: string,"weeks"?: number
+                    "category_id": string,"coach_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"retired_at"?: string | null,"show_on_profile"?: boolean,"slug"?: string | null,"summary"?: string,"title": string,"updated_at"?: string,"weeks"?: number
                   }
                   Update: {
-                    "category_id"?: string,"coach_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"show_on_profile"?: boolean,"slug"?: string | null,"summary"?: string,"title"?: string,"updated_at"?: string,"weeks"?: number
+                    "category_id"?: string,"coach_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"retired_at"?: string | null,"show_on_profile"?: boolean,"slug"?: string | null,"summary"?: string,"title"?: string,"updated_at"?: string,"weeks"?: number
                   }
                   Relationships: [
                     {
@@ -2111,6 +2111,9 @@ isOneToOne: false
                            },
 "seed_sc_gym_starters":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"seed_starter":
+{ Args: { "cards": Json,"plans": Json }; Returns: undefined
                            },
 "send_message":
 { Args: { "body": string,"conversation": string }; Returns: number

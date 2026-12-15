@@ -5,16 +5,19 @@ const answer = (answers: unknown, key: string) => (answers && typeof answers ===
 
 /**
  * The ready plan for the first chosen sport that has one, in library order; with no sport chosen, the first ready plan.
- * Gym at home or bodyweight only gets the home-friendly S&C plan. coachFirst: an experienced boxer or lifter sees
- * "Find a coach" before the plan.
+ * Gym at home or bodyweight only gets the home S&C plan. S&C gets its home plan too, unless the athlete has a gym
+ * (Gym access in step 2, or a full gym for Gym). coachFirst: an experienced boxer or lifter sees "Find a coach" first.
  */
-export function recommendStarter<P extends { category_id: string }>(chosen: Pick[], live: { id: string }[], plans: P[]): { plan: P; coachFirst: boolean } | null {
+export function recommendStarter<P extends { category_id: string; slug: string }>(chosen: Pick[], live: { id: string }[], plans: P[], equipment: string[] = []): { plan: P; coachFirst: boolean } | null {
   if (!chosen.length) return plans[0] ? { plan: plans[0], coachFirst: false } : null;
+  const hasGym = equipment.includes('gym') || chosen.some((c) => c.category_id === 'gym' && answer(c.answers, 'place') === 'full_gym');
+  // A home S&C plan's slug ends in -home; the old single S&C plan serves both until it is retired.
+  const sc = (home: boolean) => plans.find((p) => p.category_id === 'sc' && p.slug.endsWith('-home') === home) ?? plans.find((p) => p.category_id === 'sc');
   for (const sport of live) {
     const pick = chosen.find((c) => c.category_id === sport.id);
     if (!pick) continue;
     const homeGym = sport.id === 'gym' && ['home', 'bodyweight'].includes(String(answer(pick.answers, 'place')));
-    const plan = plans.find((p) => p.category_id === (homeGym ? 'sc' : sport.id));
+    const plan = homeGym ? sc(true) : sport.id === 'sc' ? sc(!hasGym) : plans.find((p) => p.category_id === sport.id);
     if (!plan) continue;
     const coachFirst = ['one_year', 'competes'].includes(String(answer(pick.answers, 'experience'))) || answer(pick.answers, 'lifting') === '3_plus';
     return { plan, coachFirst };
