@@ -55,7 +55,7 @@ select is(pg_temp.sees(), '0,0,0,0,0', 'a suspended coach sees nothing of the at
 select is(public.coach_can_read('5c000000-0000-0000-0000-0000000000a1'), false, 'coach_can_read is false');
 select is(public.coach_reads_body('5c000000-0000-0000-0000-0000000000a1'), false, 'coach_reads_body is false');
 select is(public.coach_reads_program('5c000000-0000-0000-0000-0000000000a1', '5d000000-0000-0000-0000-000000000001'), false, 'coach_reads_program is false');
-select throws_ok($$ select * from public.program_members('5d000000-0000-0000-0000-000000000001') $$, '42501', 'not_owner', 'the member list is closed');
+select is((select count(*)::int from public.program_members('5d000000-0000-0000-0000-000000000001')), 0, 'the member list is empty, so the invite page still loads');
 select throws_ok($$ select public.give_feedback('5e000000-0000-0000-0000-000000000001', 'Good work') $$, '42501', null, 'feedback cannot be sent');
 select is((select status::text from public.enrollments where id = '5e000000-0000-0000-0000-000000000001'), null, 'the coach cannot read the enrollment');
 reset role;

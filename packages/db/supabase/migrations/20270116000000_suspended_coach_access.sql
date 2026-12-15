@@ -73,8 +73,12 @@ security definer
 set search_path = ''
 as $$
 begin
-  if not public.owns_program(program) or not public.has_role('coach') or not public.coach_not_suspended() then
+  if not public.owns_program(program) or not public.has_role('coach') then
     raise exception 'not_owner' using errcode = '42501';
+  end if;
+  -- Empty, not an error, so the coach's invite and member pages still load.
+  if not public.coach_not_suspended() then
+    return;
   end if;
   return query
     select e.id, e.athlete_id, p.display_name, e.joined_at, e.status
