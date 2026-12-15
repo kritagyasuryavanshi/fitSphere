@@ -219,8 +219,8 @@ def gym_plan():
         main = 2 if w == 1 else 3
         acc = 2 if w <= 2 else 3
         acc_reps = 8 if w <= 2 else 10 if w <= 4 else 12
-        row = 'Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8.'
-        pull = 'The reps rise by phase. Every set easy? Add the next weight and go back to 8.'
+        row = 'Each arm. Every set easy at these reps? Use the next dumbbell up.'
+        pull = 'Every set easy at these reps? Add the next weight.'
         a = [WARM,
              sets('back-squat', main, 5, lift(w, '2.5 kg')),
              sets('barbell-bench-press', main, 5, lift(w, '1 to 2.5 kg')),
@@ -229,7 +229,7 @@ def gym_plan():
              intervals(w), COOL]
         b = [WARM,
              sets('barbell-deadlift', 1 if w == 1 else 2, 5, lift(w, '2.5 kg') + ' Reset at the floor each rep.' if w > 2 else lift(w, '2.5 kg')),
-             sets('overhead-press', main, 5, lift(w, '0.5 to 1 kg') if w < 3 else 'All sets clean with 2 left? Add 0.5 to 1 kg total. No small plates: add 1 rep a set up to 8, then add weight and go back to 5.'),
+             sets('overhead-press', main, 5, lift(w, '0.5 to 1 kg') if w < 3 else 'Warm-up sets first. All clean with 2 left? Add 0.5 to 1 kg total. No small plates: add 1 rep a set up to 8, then add weight and go back to 5.'),
              sets('lat-pulldown', acc, acc_reps, pull),
              sets('reverse-lunge', 2, 8 if w <= 4 else 10, 'Each leg. Bodyweight first. When every rep is easy, hold light dumbbells.'),
              sets('pallof-press', 2, 10, 'Each side. Do not let the band turn you.'),
@@ -261,8 +261,8 @@ def home_cue(w, what):
     if w <= 6:
         return f'One more rep a set than last week, if every rep is clean. {what}'
     if w == 7:
-        return f'Week 6 felt easy? Go heavier, or take 3 s to lower. Otherwise repeat week 6. {what}'
-    return f'Keep week 7\'s weight or speed and add reps. {what}'
+        return f'Go heavier, or take 3 s to lower, so these reps are hard work. {what}'
+    return f'Same weight or speed as week 7, 2 more reps. {what}'
 
 
 def home_plan():

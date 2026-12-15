@@ -111,6 +111,9 @@ as $fn$
 declare
   blocking text;
 begin
+  if coalesce(cardinality(replacements), 0) = 0 then
+    raise exception 'name the replacement plans before retiring any';
+  end if;
   select string_agg(distinct coalesce(i.slug, r), ', ') into blocking
   from unnest(replacements) r
   left join public.programs p on p.slug = r and p.kind = 'starter'
@@ -696,7 +699,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 8
       },
-      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
+      "cue": "Each arm. Every set easy at these reps? Use the next dumbbell up."
      },
      {
       "item": "dead-bug",
@@ -765,7 +768,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 8
       },
-      "cue": "The reps rise by phase. Every set easy? Add the next weight and go back to 8."
+      "cue": "Every set easy at these reps? Add the next weight."
      },
      {
       "item": "reverse-lunge",
@@ -842,7 +845,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 8
       },
-      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
+      "cue": "Each arm. Every set easy at these reps? Use the next dumbbell up."
      },
      {
       "item": "plank-variations",
@@ -912,7 +915,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 8
       },
-      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
+      "cue": "Each arm. Every set easy at these reps? Use the next dumbbell up."
      },
      {
       "item": "dead-bug",
@@ -981,7 +984,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 8
       },
-      "cue": "The reps rise by phase. Every set easy? Add the next weight and go back to 8."
+      "cue": "Every set easy at these reps? Add the next weight."
      },
      {
       "item": "reverse-lunge",
@@ -1058,7 +1061,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 8
       },
-      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
+      "cue": "Each arm. Every set easy at these reps? Use the next dumbbell up."
      },
      {
       "item": "plank-variations",
@@ -1128,7 +1131,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
+      "cue": "Each arm. Every set easy at these reps? Use the next dumbbell up."
      },
      {
       "item": "dead-bug",
@@ -1188,7 +1191,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All sets clean with 2 left? Add 0.5 to 1 kg total. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
+      "cue": "Warm-up sets first. All clean with 2 left? Add 0.5 to 1 kg total. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
      },
      {
       "item": "lat-pulldown",
@@ -1197,7 +1200,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "The reps rise by phase. Every set easy? Add the next weight and go back to 8."
+      "cue": "Every set easy at these reps? Add the next weight."
      },
      {
       "item": "reverse-lunge",
@@ -1274,7 +1277,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 10
       },
-      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
+      "cue": "Each arm. Every set easy at these reps? Use the next dumbbell up."
      },
      {
       "item": "plank-variations",
@@ -1344,7 +1347,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
+      "cue": "Each arm. Every set easy at these reps? Use the next dumbbell up."
      },
      {
       "item": "dead-bug",
@@ -1404,7 +1407,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All sets clean with 2 left? Add 0.5 to 1 kg total. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
+      "cue": "Warm-up sets first. All clean with 2 left? Add 0.5 to 1 kg total. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
      },
      {
       "item": "lat-pulldown",
@@ -1413,7 +1416,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "The reps rise by phase. Every set easy? Add the next weight and go back to 8."
+      "cue": "Every set easy at these reps? Add the next weight."
      },
      {
       "item": "reverse-lunge",
@@ -1490,7 +1493,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 10
       },
-      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
+      "cue": "Each arm. Every set easy at these reps? Use the next dumbbell up."
      },
      {
       "item": "plank-variations",
@@ -1560,7 +1563,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 12
       },
-      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
+      "cue": "Each arm. Every set easy at these reps? Use the next dumbbell up."
      },
      {
       "item": "dead-bug",
@@ -1620,7 +1623,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All sets clean with 2 left? Add 0.5 to 1 kg total. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
+      "cue": "Warm-up sets first. All clean with 2 left? Add 0.5 to 1 kg total. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
      },
      {
       "item": "lat-pulldown",
@@ -1629,7 +1632,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 12
       },
-      "cue": "The reps rise by phase. Every set easy? Add the next weight and go back to 8."
+      "cue": "Every set easy at these reps? Add the next weight."
      },
      {
       "item": "reverse-lunge",
@@ -1706,7 +1709,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 12
       },
-      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
+      "cue": "Each arm. Every set easy at these reps? Use the next dumbbell up."
      },
      {
       "item": "plank-variations",
@@ -1776,7 +1779,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 12
       },
-      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
+      "cue": "Each arm. Every set easy at these reps? Use the next dumbbell up."
      },
      {
       "item": "dead-bug",
@@ -1836,7 +1839,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All sets clean with 2 left? Add 0.5 to 1 kg total. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
+      "cue": "Warm-up sets first. All clean with 2 left? Add 0.5 to 1 kg total. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
      },
      {
       "item": "lat-pulldown",
@@ -1845,7 +1848,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 12
       },
-      "cue": "The reps rise by phase. Every set easy? Add the next weight and go back to 8."
+      "cue": "Every set easy at these reps? Add the next weight."
      },
      {
       "item": "reverse-lunge",
@@ -1922,7 +1925,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 12
       },
-      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
+      "cue": "Each arm. Every set easy at these reps? Use the next dumbbell up."
      },
      {
       "item": "plank-variations",
@@ -1992,7 +1995,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 12
       },
-      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
+      "cue": "Each arm. Every set easy at these reps? Use the next dumbbell up."
      },
      {
       "item": "dead-bug",
@@ -2052,7 +2055,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All sets clean with 2 left? Add 0.5 to 1 kg total. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
+      "cue": "Warm-up sets first. All clean with 2 left? Add 0.5 to 1 kg total. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
      },
      {
       "item": "lat-pulldown",
@@ -2061,7 +2064,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 12
       },
-      "cue": "The reps rise by phase. Every set easy? Add the next weight and go back to 8."
+      "cue": "Every set easy at these reps? Add the next weight."
      },
      {
       "item": "reverse-lunge",
@@ -2138,7 +2141,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 12
       },
-      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
+      "cue": "Each arm. Every set easy at these reps? Use the next dumbbell up."
      },
      {
       "item": "plank-variations",
@@ -2208,7 +2211,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 12
       },
-      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
+      "cue": "Each arm. Every set easy at these reps? Use the next dumbbell up."
      },
      {
       "item": "dead-bug",
@@ -2268,7 +2271,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 5
       },
-      "cue": "All sets clean with 2 left? Add 0.5 to 1 kg total. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
+      "cue": "Warm-up sets first. All clean with 2 left? Add 0.5 to 1 kg total. No small plates: add 1 rep a set up to 8, then add weight and go back to 5."
      },
      {
       "item": "lat-pulldown",
@@ -2277,7 +2280,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 12
       },
-      "cue": "The reps rise by phase. Every set easy? Add the next weight and go back to 8."
+      "cue": "Every set easy at these reps? Add the next weight."
      },
      {
       "item": "reverse-lunge",
@@ -2354,7 +2357,7 @@ select public.seed_starter($cards$[
        "sets": 2,
        "reps": 12
       },
-      "cue": "Each arm. The reps rise by phase. Every set easy? Use the next dumbbell up and go back to 8."
+      "cue": "Each arm. Every set easy at these reps? Use the next dumbbell up."
      },
      {
       "item": "plank-variations",
@@ -3825,7 +3828,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 8
       },
-      "cue": "Week 6 felt easy? Go heavier, or take 3 s to lower. Otherwise repeat week 6. No weight? Hug a loaded backpack."
+      "cue": "Go heavier, or take 3 s to lower, so these reps are hard work. No weight? Hug a loaded backpack."
      },
      {
       "item": "push-up",
@@ -3843,7 +3846,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 8
       },
-      "cue": "Week 6 felt easy? Go heavier, or take 3 s to lower. Otherwise repeat week 6. Each arm, a hand on a chair. No weight? Row a loaded backpack."
+      "cue": "Go heavier, or take 3 s to lower, so these reps are hard work. Each arm, a hand on a chair. No weight? Row a loaded backpack."
      },
      {
       "item": "glute-bridge",
@@ -3903,7 +3906,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 8
       },
-      "cue": "Week 6 felt easy? Go heavier, or take 3 s to lower. Otherwise repeat week 6. Weight in both hands, flat back. No weight? A loaded backpack."
+      "cue": "Go heavier, or take 3 s to lower, so these reps are hard work. Weight in both hands, flat back. No weight? A loaded backpack."
      },
      {
       "item": "one-arm-press",
@@ -3912,7 +3915,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 6
       },
-      "cue": "Week 6 felt easy? Go heavier, or take 3 s to lower. Otherwise repeat week 6. Each arm. Too heavy? Do push-ups instead."
+      "cue": "Go heavier, or take 3 s to lower, so these reps are hard work. Each arm. Too heavy? Do push-ups instead."
      },
      {
       "item": "reverse-lunge",
@@ -3930,7 +3933,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 8
       },
-      "cue": "Week 6 felt easy? Go heavier, or take 3 s to lower. Otherwise repeat week 6. Each arm."
+      "cue": "Go heavier, or take 3 s to lower, so these reps are hard work. Each arm."
      },
      {
       "item": "suitcase-carry",
@@ -3972,7 +3975,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 8
       },
-      "cue": "Week 6 felt easy? Go heavier, or take 3 s to lower. Otherwise repeat week 6. Chest tall."
+      "cue": "Go heavier, or take 3 s to lower, so these reps are hard work. Chest tall."
      },
      {
       "item": "reverse-lunge",
@@ -4060,7 +4063,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "Keep week 7's weight or speed and add reps. No weight? Hug a loaded backpack."
+      "cue": "Same weight or speed as week 7, 2 more reps. No weight? Hug a loaded backpack."
      },
      {
       "item": "push-up",
@@ -4078,7 +4081,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "Keep week 7's weight or speed and add reps. Each arm, a hand on a chair. No weight? Row a loaded backpack."
+      "cue": "Same weight or speed as week 7, 2 more reps. Each arm, a hand on a chair. No weight? Row a loaded backpack."
      },
      {
       "item": "glute-bridge",
@@ -4138,7 +4141,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "Keep week 7's weight or speed and add reps. Weight in both hands, flat back. No weight? A loaded backpack."
+      "cue": "Same weight or speed as week 7, 2 more reps. Weight in both hands, flat back. No weight? A loaded backpack."
      },
      {
       "item": "one-arm-press",
@@ -4147,7 +4150,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 8
       },
-      "cue": "Keep week 7's weight or speed and add reps. Each arm. Too heavy? Do push-ups instead."
+      "cue": "Same weight or speed as week 7, 2 more reps. Each arm. Too heavy? Do push-ups instead."
      },
      {
       "item": "reverse-lunge",
@@ -4165,7 +4168,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "Keep week 7's weight or speed and add reps. Each arm."
+      "cue": "Same weight or speed as week 7, 2 more reps. Each arm."
      },
      {
       "item": "suitcase-carry",
@@ -4207,7 +4210,7 @@ select public.seed_starter($cards$[
        "sets": 3,
        "reps": 10
       },
-      "cue": "Keep week 7's weight or speed and add reps. Chest tall."
+      "cue": "Same weight or speed as week 7, 2 more reps. Chest tall."
      },
      {
       "item": "reverse-lunge",

@@ -127,6 +127,9 @@ as $fn$
 declare
   blocking text;
 begin
+  if coalesce(cardinality(replacements), 0) = 0 then
+    raise exception 'name the replacement plans before retiring any';
+  end if;
   select string_agg(distinct coalesce(i.slug, r), ', ') into blocking
   from unnest(replacements) r
   left join public.programs p on p.slug = r and p.kind = 'starter'

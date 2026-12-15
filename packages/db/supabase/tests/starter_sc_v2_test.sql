@@ -1,6 +1,6 @@
 -- Starter plans, second version: S&C Build Your Base and Build Your Base: Home (20270117000000_starter_sc_v2.sql).
 begin;
-select plan(19);
+select plan(20);
 
 create temp table plan_items as
   select p.slug as plan, s.week, s.day, si.position, i.slug, i.status, i.is_sample, si.type, si.prescription, si.cue
@@ -65,6 +65,7 @@ update public.content_items set status = 'in_review' where slug = 'suitcase-carr
 select throws_like($$ select public.retire_starters(array['gym-foundations'], array['sc-build-your-base-home']) $$,
   'starter plans not ready, so nothing is retired: %suitcase-carry%', 'a lesson in review stops the retire, and names it');
 select ok(public.starter_ready((select id from public.programs where slug = 'gym-foundations')), 'and the old plan stays on offer');
+select throws_like($$ select public.retire_starters(array['gym-foundations'], array[]::text[]) $$, 'name the replacement plans%', 'retiring with no replacements named fails');
 
 select * from finish();
 rollback;
