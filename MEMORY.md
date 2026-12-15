@@ -5,7 +5,8 @@ Read `docs/memory/INDEX.md` next, then open only the notes the task needs.
 How the graph works: `docs/memory/memory-system.md`. See the graph in the board's Memory tab: https://claude.ai/artifact/BPCG8ghatzZkV7v1haJ1z1
 
 ## Current state
-- **2026-12-15, coach videos:** YouTube only (owner, no uploads). Built in #153, waiting for the owner's yes: migration `20270115000000`, then the merge. `docs/memory/decision-coach-videos.md`.
+- **2026-12-15, coach videos:** YouTube only (owner, no uploads). Live (#153), and production has migration `20270115000000`. No open PRs. `docs/memory/decision-coach-videos.md`.
+- **2026-12-15, full app review (Claude + Codex):** no critical issues. Next, in order: suspended coaches keep access to free-program athletes; an offline set save crashes the player; the builder loses unsaved work (visibility toggle, stale tabs); the export misses 3 tables. Report: https://claude.ai/artifact/D4Xa95tX8ir3N1zuGk5Y8q. `docs/memory/session-29.md`.
 - **2026-12-15, strength tools:** percent loads and best lifts are live (#150), and production has migration `20270114000000`. No open PRs. Not checked: signed in on the live site, and a real iPhone. `docs/memory/decision-percent-loads.md`.
 - **2026-12-14, coach link and copy tools:** live (#149), and production has migration `20270113000000`. Not checked: a real sign-up through a coach link on the live site, and Google sign-in through one. `docs/memory/decision-coach-link-signup.md`.
 - **2026-12-14, owner dashboard:** live at `/admin` (#148), and production has its migration. The owner still has to open it signed in. Next idea, not approved: tools per coach type. `docs/memory/decision-owner-dashboard.md`.
