@@ -62,10 +62,10 @@ reset role;
 
 -- Retiring waits for every replacement to be ready: a lesson in review blocks it, and nothing is retired.
 update public.content_items set status = 'in_review' where slug = 'suitcase-carry';
-select throws_like($$ select public.retire_starters(array['gym-foundations'], array['sc-build-your-base-home']) $$,
+select throws_like($$ select public.retire_starters(array['sc-build-your-base'], array['sc-build-your-base-home']) $$,
   'starter plans not ready, so nothing is retired: %suitcase-carry%', 'a lesson in review stops the retire, and names it');
-select ok(public.starter_ready((select id from public.programs where slug = 'gym-foundations')), 'and the old plan stays on offer');
-select throws_like($$ select public.retire_starters(array['gym-foundations'], array[]::text[]) $$, 'name the replacement plans%', 'retiring with no replacements named fails');
+select is((select retired_at from public.programs where slug = 'sc-build-your-base'), null, 'and the plan it would retire stays on offer');
+select throws_like($$ select public.retire_starters(array['sc-build-your-base'], array[]::text[]) $$, 'name the replacement plans%', 'retiring with no replacements named fails');
 
 select * from finish();
 rollback;

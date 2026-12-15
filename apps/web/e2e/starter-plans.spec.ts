@@ -40,10 +40,10 @@ test('a new boxer starts the plan from Today and logs a drill that only they see
 // New-user path M7: S&C Athletic Base and Gym Foundations, and the suggestion rules of section 6.
 test('the start page lists the free plans', async ({ page }) => {
   await page.goto('/start');
-  for (const slug of ['boxing-basics', 'sc-build-your-base', 'sc-build-your-base-home', 'gym-foundations']) await expect(page.locator(`a[href="/start/${slug}"]`)).toBeVisible();
-  await expect(page.locator('a[href="/start/sc-athletic-base"]')).toHaveCount(0);
-  await page.getByRole('link', { name: /Gym Foundations/ }).click();
-  await expect(page.getByText('Day A').first()).toBeVisible();
+  for (const slug of ['boxing-basics', 'sc-build-your-base', 'sc-build-your-base-home', 'gym-foundations-v2']) await expect(page.locator(`a[href="/start/${slug}"]`)).toBeVisible();
+  for (const old of ['sc-athletic-base', 'gym-foundations']) await expect(page.locator(`a[href="/start/${old}"]`)).toHaveCount(0);
+  await page.locator('a[href="/start/gym-foundations-v2"]').click();
+  await expect(page.getByText('Squat, press and row').first()).toBeVisible();
 });
 
 test('a home-gym lifter is offered Build Your Base: Home, and an experienced lifter sees "Find a coach" first', async ({ page, browser }) => {
