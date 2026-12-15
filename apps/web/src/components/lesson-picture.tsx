@@ -18,7 +18,62 @@ const photos: Record<string, { src: string; framing: string }[]> = {
 
 // A lesson's own photo: only one that shows this exact movement, since a wrong one teaches the wrong shape.
 // Openly licensed, so each carries its credit; the lesson page prints it. Add a coach's own photos here too.
-export const lessonPhotos: Record<string, { src: string; alt: string; credit: string; href: string }> = {
+// Pexels photos need no credit under their licence; the line still names the source. position: the crop's focus.
+export const lessonPhotos: Record<string, { src: string; alt: string; credit: string; href: string; position?: string; tall?: boolean }> = {
+  'stance': {
+    src: '/images/lessons/stance.webp',
+    alt: 'A boxer stands side-on in his stance, knees bent, gloves up',
+    credit: 'Photo via Pexels',
+    href: 'https://www.pexels.com/photo/man-practising-martial-arts-at-the-gym-8612499/',
+    position: 'object-[50%_45%]',
+    // The feet are the lesson, so the lesson page shows the whole body.
+    tall: true,
+  },
+  'guard': {
+    src: '/images/lessons/guard.webp',
+    alt: 'A boxer holds a high guard, both gloves at his face',
+    credit: 'Photo via Pexels',
+    href: 'https://www.pexels.com/photo/serious-young-male-boxer-training-on-ring-4401653/',
+  },
+  'rear-uppercut': {
+    src: '/images/lessons/rear-uppercut.webp',
+    alt: 'A boxer drives the rear hand up in an uppercut, lead hand at his head',
+    credit: 'Photo via Pexels',
+    href: 'https://www.pexels.com/photo/man-in-uppercut-boxing-position-4804052/',
+    position: 'object-[50%_35%]',
+  },
+  'footwork-basics': {
+    src: '/images/lessons/footwork-basics.webp',
+    alt: 'A boxer steps across an open yard in his stance',
+    credit: 'Photo via Pexels',
+    href: 'https://www.pexels.com/photo/a-man-doing-a-boxers-stance-in-the-concrete-yard-near-the-building-5320025/',
+  },
+  'shadow-boxing': {
+    src: '/images/lessons/shadow-boxing.webp',
+    alt: 'A boxer shadow boxes in a smoky gym, lead hand out',
+    credit: 'Photo via Pexels',
+    href: 'https://www.pexels.com/photo/a-man-doing-shadow-boxing-6295832/',
+  },
+  'heavy-bag-rhythm': {
+    src: '/images/lessons/heavy-bag-rhythm.webp',
+    alt: 'A boxer works a heavy bag in a bright gym',
+    credit: 'Photo via Pexels',
+    href: 'https://www.pexels.com/photo/sportsman-performing-attack-during-boxing-training-7991688/',
+    position: 'object-[50%_55%]',
+  },
+  'boxing-warm-up': {
+    src: '/images/lessons/boxing-warm-up.webp',
+    alt: 'A boxer stretches one arm across his chest in the ring',
+    credit: 'Photo via Pexels',
+    href: 'https://www.pexels.com/photo/photo-of-a-stretching-man-in-the-ring-14762176/',
+    position: 'object-[50%_30%]',
+  },
+  'boxing-cool-down': {
+    src: '/images/lessons/boxing-cool-down.webp',
+    alt: 'A boxer sits on the gym floor and stretches forward over his legs',
+    credit: 'Photo via Pexels',
+    href: 'https://www.pexels.com/photo/athlete-stretching-on-floor-4804327/',
+  },
   jab: {
     src: '/images/lessons/jab.webp',
     alt: 'A boxer in a gym throws a jab, rear hand up at the chin',
@@ -57,7 +112,7 @@ export function LessonPicture({ category, item, sizes }: { category: string; ite
     return (
       <span className={`${frame} bg-ink`}>
         <span className={`absolute inset-0 ${zoom}`}>
-          <Image src={own.src} alt="" fill sizes={sizes} className="object-cover" />
+          <Image src={own.src} alt="" fill sizes={sizes} className={`object-cover ${own.position ?? ''}`} />
         </span>
       </span>
     );

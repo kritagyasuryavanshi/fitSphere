@@ -103,8 +103,8 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
               {item.videoBroken ? <p className="m-0 bg-mist p-4 text-[15px] text-muted rounded-card">This video is not available right now. The coach is fixing the link.</p> : null}
               {photo ? (
                 <figure className="m-0 flex flex-col gap-2">
-                  <span className="relative block aspect-[4/3] w-full overflow-hidden bg-ink rounded-card">
-                    <Image src={photo.src} alt={photo.alt} fill priority sizes="(min-width: 768px) 55vw, 100vw" className="object-cover" />
+                  <span className={`relative block w-full overflow-hidden bg-ink rounded-card ${photo.tall ? 'aspect-[2/3] max-w-[440px]' : 'aspect-[4/3]'}`}>
+                    <Image src={photo.src} alt={photo.alt} fill priority sizes="(min-width: 768px) 55vw, 100vw" className={`object-cover ${photo.position ?? ''}`} />
                   </span>
                   <figcaption className="text-[13px] text-muted">
                     <a href={photo.href} target="_blank" rel="noopener" className="underline underline-offset-4">
