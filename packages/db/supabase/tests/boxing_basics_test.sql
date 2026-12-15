@@ -13,7 +13,7 @@ create temp table plan_items as
 
 select is((select kind || '|' || coalesce(coach_id::text, 'no coach') || '|' || category_id from public.programs where slug = 'boxing-basics'), 'starter|no coach|boxing',
   'Boxing Basics is a boxing starter plan with no coach');
-select ok(public.starter_ready((select id from public.programs where slug = 'boxing-basics')), 'every lesson in it is published and reviewed, so it is ready');
+select ok(not public.starter_ready((select id from public.programs where slug = 'boxing-basics')), 'it is retired by 20270119000000, Boxing Foundations replaces it');
 select is((select array_agg(distinct week order by week) from plan_items), array[1, 2, 3, 4]::smallint[], 'it runs 4 weeks');
 select is((select count(*)::int from (select distinct week, day from plan_items) x), 12, 'with 3 sessions a week');
 select is_empty($$ select 1 from (select week, day, min(position) first, max(position) last from plan_items group by week, day) s
@@ -33,7 +33,7 @@ select is((select count(*)::int from public.content_items where slug in ('stance
 -- Anyone sees the plan.
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
-select is((select title from public.starter_plans() where slug = 'boxing-basics'), 'Boxing Basics', 'a visitor sees Boxing Basics on the start page');
+select is((select title from public.starter_plans() where slug = 'boxing-basics'), null, 'a visitor no longer sees Boxing Basics on the start page');
 reset role;
 
 -- Running the seed again changes nothing.

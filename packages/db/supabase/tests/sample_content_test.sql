@@ -15,7 +15,9 @@ select is_empty($$ select 1 from public.content_items where not is_sample and sl
   -- 20270117000000_starter_sc_v2.sql
   'barbell-bench-press', 'barbell-deadlift', 'push-up', 'sc-intervals', 'suitcase-carry', 'one-arm-press',
   -- 20270118000000_starter_gym_v2.sql
-  'incline-dumbbell-press', 'dumbbell-lateral-raise', 'standing-calf-raise', 'seated-leg-curl', 'cable-triceps-pushdown') and kind <> 'guide' $$, 'every other seeded item is a sample');
+  'incline-dumbbell-press', 'dumbbell-lateral-raise', 'standing-calf-raise', 'seated-leg-curl', 'cable-triceps-pushdown',
+  -- 20270119000000_starter_boxing_v2.sql
+  'rear-uppercut', 'heavy-bag-rhythm', 'bag-safety', 'boxing-circuit') and kind <> 'guide' $$, 'every other seeded item is a sample');
 select is_empty($$ select 1 from public.content_items where status <> 'published' and is_sample $$, 'every sample is published');
 select is_empty($$ select 1 from public.content_items i where (select count(*) from public.content_steps s where s.item_id = i.id) < 3 or btrim(mistakes) = '' or btrim(safety) = '' $$,
   'every sample has 3 steps, mistakes and safety');
