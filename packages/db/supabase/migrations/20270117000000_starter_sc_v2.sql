@@ -199,9 +199,25 @@ select public.seed_starter($cards$[
   "safety": "never bench alone without safety arms you have tested, or a spotter. If neither is possible, use the dumbbell bench press. Stop if your shoulders hurt.",
   "dose": [
    {
-    "label": "Bench press",
-    "value": "3 x 5",
-    "note": "Rest 2 to 3 min between sets."
+    "goal": "build_muscle",
+    "reps": "8-12",
+    "sets": "3-4",
+    "rest": "90 s",
+    "effort": "Stop 1-2 reps before failure"
+   },
+   {
+    "goal": "get_stronger",
+    "reps": "3-6",
+    "sets": "3-5",
+    "rest": "2-3 min",
+    "effort": "Heavy, with clean form"
+   },
+   {
+    "goal": "lose_fat",
+    "reps": "10-15",
+    "sets": "3",
+    "rest": "60 s",
+    "effort": "Pair with conditioning"
    }
   ],
   "mistakes": "Elbows flare. Bounce off the chest. Hips lift."
