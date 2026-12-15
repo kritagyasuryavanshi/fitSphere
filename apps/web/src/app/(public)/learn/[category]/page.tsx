@@ -73,8 +73,8 @@ function Tile({ category, item }: { category: string; item: LibraryItem }) {
     <Link href={`/learn/${category}/${item.slug}`} className="group flex flex-col gap-1">
       <LessonPicture category={category} item={item} sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 90vw" />
       {tag ? <span className="mt-2.5 text-[13px] font-semibold">{tag}</span> : null}
-      {/* Samples are named once, above the grid. A card with no coach author was written by FitSphere, so it never says Coach-verified (decision D1). */}
-      {item.isSample ? null : <span className={`${tag ? '' : 'mt-2.5 '}text-[13px] font-semibold text-muted`}>{item.authorName ? 'Coach-verified' : 'Reviewed by FitSphere'}</span>}
+      {/* Every sample carries its own badge. A card with no coach author was written by FitSphere, so it never says Coach-verified (decision D1). */}
+      {item.isSample ? <span className={tag ? '' : 'mt-2.5'}><Tag variant="warning">Sample lesson</Tag></span> : <span className={`${tag ? '' : 'mt-2.5 '}text-[13px] font-semibold text-muted`}>{item.authorName ? 'Coach-verified' : 'Reviewed by FitSphere'}</span>}
       <span className="text-[16px] font-medium">{item.title}</span>
       <span className="text-[15px] text-muted">{meta}</span>
     </Link>
@@ -108,7 +108,8 @@ async function Library({ params, searchParams }: PageProps<'/learn/[category]'>)
               {c.name}
             </Link>
           ) : (
-            <span key={c.id} className="inline-flex min-h-11 items-center rounded-pill border border-dashed border-line-strong px-5 text-[16px] font-medium text-muted">
+            // Desktop only: on a phone a sport that is not live yet costs a whole row (decision-multi-sport keeps it on desktop).
+            <span key={c.id} className="hidden min-h-11 items-center rounded-pill border border-dashed md:inline-flex border-line-strong px-5 text-[16px] font-medium text-muted">
               {c.name}, coming later
             </span>
           ),
@@ -116,7 +117,7 @@ async function Library({ params, searchParams }: PageProps<'/learn/[category]'>)
       </nav>
 
       <div className="mt-6 flex flex-wrap items-end justify-between gap-6">
-        <h1 className="m-0 font-display text-[clamp(56px,9vw,140px)] font-normal uppercase leading-[0.85]">{found.current.name}</h1>
+        <h1 className="m-0 font-display text-[52px] md:text-[80px] font-normal uppercase leading-[0.85]">{found.current.name}</h1>
         <p className="m-0 text-[16px] font-medium text-muted">
           {shown.length} {noun} shown{coaches ? ` · ${coaches} ${coaches === 1 ? 'coach' : 'coaches'}` : ''}
         </p>
@@ -124,7 +125,7 @@ async function Library({ params, searchParams }: PageProps<'/learn/[category]'>)
       {shown.some((i) => i.isSample) ? (
         <p className="mt-4 mb-0 flex flex-wrap items-center gap-2 text-[14px] text-muted">
           <Tag variant="warning">Sample, awaiting a coach</Tag>
-          {shown.every((i) => i.isSample) ? `All ${shown.length} ${noun} here are` : 'Tiles with no label are'} placeholders until a coach replaces them. The AI guide never cites them.
+          {shown.every((i) => i.isSample) ? `All ${shown.length} ${noun} here are` : 'Tiles marked Sample lesson are'} placeholders until a coach replaces them. The AI guide never cites them.
         </p>
       ) : null}
 
@@ -133,7 +134,10 @@ async function Library({ params, searchParams }: PageProps<'/learn/[category]'>)
 
       <div className="mt-10 flex flex-col gap-10 md:flex-row md:items-start">
         <details className="border-y border-line py-3 md:hidden">
-          <summary className="flex min-h-11 cursor-pointer items-center text-[16px] font-medium">Filters{chosen.length ? ` (${chosen.length})` : ''}</summary>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-[16px] font-medium [&::-webkit-details-marker]:hidden">
+            Filters{chosen.length ? ` (${chosen.length})` : ''}
+            <span aria-hidden="true" className="text-[18px] transition-transform [details[open]_&]:rotate-180">⌄</span>
+          </summary>
           <div className="pt-4">
             <Facets category={category} items={items} filters={filters} names={names} />
           </div>

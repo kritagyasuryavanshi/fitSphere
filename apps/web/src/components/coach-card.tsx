@@ -43,7 +43,13 @@ export function CoachCard({ c, shortlist }: { c: FoundCoach; shortlist: { on: bo
             {c.review_count ? `★ ${Number(c.rating).toFixed(1)} (${c.review_count} verified ${c.review_count === 1 ? 'review' : 'reviews'})` : 'No reviews yet'}
           </span>
         </p>
-        {shortlist ? <ShortlistButton coachId={c.coach_id} on={shortlist.on} signedIn={shortlist.signedIn} name={c.name} /> : null}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          {/* The name is a link but reads as a heading; this says it outright. */}
+          <Link href={`/coaches/${c.coach_id}`} className="flex min-h-11 items-center text-[15px] font-semibold underline underline-offset-4">
+            View profile<span className="sr-only">: {c.name}</span> →
+          </Link>
+          {shortlist ? <ShortlistButton coachId={c.coach_id} on={shortlist.on} signedIn={shortlist.signedIn} name={c.name} /> : null}
+        </div>
       </div>
     </li>
   );

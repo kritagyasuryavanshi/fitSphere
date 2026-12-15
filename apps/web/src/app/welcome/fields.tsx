@@ -57,7 +57,7 @@ export function TextArea({ label, hint, error, ...props }: ComponentProps<'texta
         <textarea
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className={`box-border w-full bg-paper px-3.5 py-3 text-[16px] font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${error ? 'border-2 border-danger' : 'border border-line-strong'}`}
+          className={`box-border w-full rounded-xl bg-paper px-3.5 py-3 text-[16px] font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${error ? 'border-2 border-danger' : 'border border-line-strong'}`}
           {...props}
         />
       </label>

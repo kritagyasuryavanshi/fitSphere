@@ -34,7 +34,7 @@ export function ProfileForm({ values }: { values: ProfileValues }) {
   return (
     // key: a failed save re-mounts the fields with what was typed.
     <form key={f ? JSON.stringify(f) : 'saved'} action={action} aria-label="About you" className="flex flex-col gap-4">
-      <Input label="Headline" name="headline" maxLength={120} defaultValue={v.headline} placeholder="For example, boxing coach for beginners, 10 years" />
+      <Input label="Headline" name="headline" maxLength={120} defaultValue={v.headline} placeholder="Boxing coach for beginners" />
       <label className="flex flex-col gap-2 text-[15px] font-medium">
         How you coach
         <textarea name="philosophy" rows={4} maxLength={2000} defaultValue={v.philosophy} className="resize-y border border-line-strong p-3 text-[15px] font-normal rounded-xl" />
@@ -50,7 +50,7 @@ export function ProfileForm({ values }: { values: ProfileValues }) {
           ] as const
         ).map(([fmt, label]) => (
           <label key={fmt} className="flex min-h-11 items-center gap-2 text-[15px]">
-            <input type="checkbox" name="formats" value={fmt} defaultChecked={v.formats.includes(fmt)} />
+            <input type="checkbox" name="formats" value={fmt} defaultChecked={v.formats.includes(fmt)} className="size-[18px] accent-ink" />
             {label}
           </label>
         ))}
@@ -87,7 +87,7 @@ export function PackageForm({ pkg }: { pkg?: { id: string; title: string; kind: 
       </label>
       <Input label="Price ₹" name="price" inputMode="decimal" defaultValue={k.price} placeholder="4500" />
       <label className="flex min-h-12 items-center gap-2 text-[15px]">
-        <input type="checkbox" name="live" defaultChecked={k.live} />
+        <input type="checkbox" name="live" defaultChecked={k.live} className="size-[18px] accent-ink" />
         Live
       </label>
       <Button type="submit" variant="light" disabled={!hydrated || pending}>

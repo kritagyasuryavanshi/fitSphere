@@ -30,15 +30,25 @@ async function Clients() {
   const requests = rows.data.filter((r) => r.status === 'requested' || r.status === 'accepted');
   const paying = rows.data.filter((r) => r.status === 'active' || r.status === 'cancelling');
   const taken = rows.data.filter((r) => r.status !== 'requested').length;
-  const limit = profile.data?.client_limit ?? 0;
+  // No profile yet means no limit was set, not a full list.
+  const limit = profile.data?.client_limit;
   const tiles: [string, string][] = [
     ['New requests', String(requests.filter((r) => r.status === 'requested').length)],
     ['Paying clients', String(paying.length)],
-    ['Open places', String(Math.max(0, limit - taken))],
+    ['Open places', limit == null ? 'Not set' : String(Math.max(0, limit - taken))],
   ];
 
   return (
     <>
+      {profile.data?.status !== 'live' && profile.data?.status !== 'suspended' ? (
+        // Before going live nobody can hire the coach, so the page says why it is empty and what to do.
+        <section aria-label="Not live yet" className="flex flex-col items-start gap-2 rounded-panel bg-mist p-5">
+          <p className="m-0 text-[16px] font-medium">Athletes can hire you once your marketplace profile is live.</p>
+          <Link href="/coach/profile" className="flex min-h-11 items-center text-[15px] font-semibold underline underline-offset-4">
+            Finish your profile
+          </Link>
+        </section>
+      ) : null}
       <dl className="m-0 grid grid-cols-3 gap-4">
         {tiles.map(([label, value]) => (
           <div key={label} className="flex flex-col-reverse gap-1 border-t border-line pt-3">
@@ -117,20 +127,20 @@ async function Clients() {
 
 export default function ClientsPage() {
   return (
-    <main className="mx-auto flex w-full max-w-[1100px] flex-col gap-8 px-4 pb-24 pt-8 md:px-10">
+    <main className="wrap flex flex-col gap-8 pb-24 pt-6 md:pt-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Clients</h1>
         <div className="flex flex-wrap gap-4">
-          <Link href="/messages" className="text-[15px] font-medium underline underline-offset-4">
+          <Link href="/messages" className="flex min-h-11 items-center text-[15px] font-medium underline underline-offset-4">
             Messages
           </Link>
-          <Link href="/coach/earnings" className="text-[15px] font-medium underline underline-offset-4">
+          <Link href="/coach/earnings" className="flex min-h-11 items-center text-[15px] font-medium underline underline-offset-4">
             Earnings
           </Link>
-          <Link href="/coach/reviews" className="text-[15px] font-medium underline underline-offset-4">
+          <Link href="/coach/reviews" className="flex min-h-11 items-center text-[15px] font-medium underline underline-offset-4">
             Reviews
           </Link>
-          <Link href="/coach/profile" className="text-[15px] font-medium underline underline-offset-4">
+          <Link href="/coach/profile" className="flex min-h-11 items-center text-[15px] font-medium underline underline-offset-4">
             Edit profile and prices
           </Link>
         </div>

@@ -36,6 +36,29 @@ async function Editor() {
           </Link>
         ) : null}
       </div>
+      {!live && p?.status !== 'suspended' ? (
+        // What going live needs, ticked as each part is done, so the coach is not left to find out at the bottom.
+        <section aria-labelledby="golive-steps" className="flex flex-col gap-2 rounded-panel bg-mist p-5">
+          <h2 id="golive-steps" className="m-0 text-[17px] font-semibold">To go live</h2>
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[15px]">
+            {(
+              [
+                ['A headline', !!p?.headline?.trim()],
+                ['At least one live package', packages.data!.some((k) => k.live)],
+                ['The coach agreement, accepted', accepted],
+              ] as const
+            ).map(([label, ok]) => (
+              <li key={label} className="flex items-center gap-2.5">
+                <span aria-hidden="true" className={`flex size-5 flex-none items-center justify-center rounded-full text-[12px] font-bold ${ok ? 'bg-ink text-volt' : 'border border-line-strong'}`}>
+                  {ok ? '✓' : ''}
+                </span>
+                {label}
+                <span className="sr-only">{ok ? ': done' : ': not done'}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section aria-labelledby="about" className="flex flex-col gap-3">
         <h2 id="about" className="m-0 text-[22px] font-semibold">
@@ -123,8 +146,8 @@ async function Editor() {
 
 export default function CoachProfilePage() {
   return (
-    <main className="mx-auto flex w-full max-w-[960px] flex-col gap-8 px-4 pb-24 pt-8 md:px-10">
-      <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Your marketplace profile</h1>
+    <main className="wrap flex flex-col gap-8 pb-24 pt-6 md:pt-8 [&>*]:max-w-[960px]">
+      <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Marketplace profile</h1>
       <Suspense fallback={null}>
         <Editor />
       </Suspense>

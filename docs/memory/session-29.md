@@ -53,3 +53,9 @@ Confirmed and open, most urgent first:
 - The profile-visibility toggle remounts the builder and drops unsaved edits; two tabs can overwrite a draft.
 - `export_my_data` misses `bookings`, `coach_debts` and `reports`.
 - Smaller: the email job reports healthy when sends fail, 50 emails per run, the 1,000-row cap on progress and coach dashboard, Sentry adds 128 KB gzip to every page.
+
+## UI review fixes, lesson photos (2026-12-15 to 2026-12-16)
+- Suspended-coach fix: migration on production, #154 merged. A suspended coach no longer reads free-program athletes' logs or body data.
+- Codex on gpt-6.3-astra reviewed 62 screenshots. Report: https://claude.ai/artifact/At7GSvXfqy6283HRR5uWAb. The owner said "fix everything". Four PRs, all merged: #155 numbers that misled, #156 public pages, #157 athlete screens, #158 coach screens.
+- Lesson photos: open sources (Commons, Openverse) had almost nothing that shows a movement. Pexels had 8. Each photo was checked by eye for the right hand and shape, since a wrong one teaches the wrong technique. The map is `lessonPhotos` in `apps/web/src/components/lesson-picture.tsx`; an owner photo needs one line there and no credit.
+- Lesson: the local dev server times out under e2e load after hours of running. Run e2e against a production build (`npm run build`, then `CI=1`).

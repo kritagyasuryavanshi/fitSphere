@@ -9,7 +9,7 @@ test('find an exercise by search and filters, then open it', async ({ page }, te
   await expect(page.getByText('Reference').first()).toBeVisible();
 
   await page.getByRole('textbox', { name: 'Search', exact: true }).fill('barbell squat');
-  await page.getByRole('button', { name: 'Show results' }).click();
+  await page.getByRole('button', { name: 'Apply filters' }).click();
   await expect(page).toHaveURL(/q=barbell\+squat/);
   await page.getByLabel('Level').selectOption('beginner');
   await expect(page).toHaveURL(/level=beginner/);

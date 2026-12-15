@@ -260,12 +260,13 @@ export function Checker({ initial, list, admin = false }: { initial?: Movement; 
   return (
     <div className="flex flex-col gap-12">
       <Step n={1} title="Pick the movement">
-        <fieldset className="m-0 flex flex-wrap gap-2 border-0 p-0" disabled={busy}>
+        {/* Phone: an even two-column grid, so no option sits alone on a row. */}
+        <fieldset className="m-0 grid grid-cols-2 gap-2 border-0 p-0 sm:flex sm:flex-wrap" disabled={busy}>
           <legend className="sr-only">Movement</legend>
           {list.map((m) => (
             <label
               key={m.id}
-              className={`inline-flex min-h-12 cursor-pointer items-center rounded-pill px-6 text-[16px] font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-disabled:cursor-not-allowed ${m.id === movement ? 'bg-ink text-paper' : 'border border-line-strong hover:border-ink'}`}
+              className={`inline-flex min-h-12 cursor-pointer items-center justify-center rounded-pill px-6 text-[16px] font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-disabled:cursor-not-allowed ${m.id === movement ? 'bg-ink text-paper' : 'border border-line-strong hover:border-ink'}`}
             >
               <input
                 type="radio"

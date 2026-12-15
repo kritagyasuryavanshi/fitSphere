@@ -66,7 +66,7 @@ async function Account() {
     return latest?.granted === true && latest.notice_version === notices?.find((n) => n.purpose === purpose)?.version;
   };
 
-  const training: [string, string][] = [['Sports', (categories ?? []).filter((c) => chosen.has(c.id)).map((c) => c.name).join(', ')]];
+  const training: [string, string][] = [['Sports', (categories ?? []).filter((c) => chosen.has(c.id)).map((c) => c.name).join(', ') || 'Not selected']];
   if (boxing?.experience) training.push(['Experience', labelOf(boxingExperience, boxing.experience)]);
   if (basics) {
     training.push(['Days a week', String(basics.days_per_week)]);

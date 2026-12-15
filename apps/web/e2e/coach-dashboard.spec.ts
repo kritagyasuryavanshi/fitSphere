@@ -41,6 +41,8 @@ test.describe('Coach dashboard', () => {
     await signInWithEmail(page, coach.email);
     await page.goto('/coach');
     await expect(page.getByRole('heading', { level: 1, name: 'Athletes' })).toBeVisible();
+    // One published program: Invite links opens its invite page, not the program list.
+    await expect(page.getByRole('link', { name: 'Invite links' })).toHaveAttribute('href', `/coach/programs/${programId}/invite`);
 
     const stats = page.locator('dl[aria-label="This week"]');
     await expect(stats).toContainText('Active athletes2');

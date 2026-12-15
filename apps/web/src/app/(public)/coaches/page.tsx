@@ -152,10 +152,10 @@ async function Directory({ searchParams }: PageProps<'/coaches'>) {
               <CoachCard key={c.coach_id} c={c} shortlist={viewer?.userId === c.coach_id ? null : { on: listed.has(c.coach_id), signedIn: !!viewer }} />
             ))}
             {showFilters ? null : (
-              <li className="flex flex-col justify-between gap-6 rounded-card bg-volt p-6">
+              <li className="flex flex-col justify-between gap-6 rounded-card border border-line-strong p-6">
                 <div className="flex flex-col gap-3">
                   <h2 className={h3}>Founding coaches wanted</h2>
-                  <p className="m-0 text-[16px] leading-[1.5]">FitSphere is starting with a few coaches in boxing, S&amp;C and the gym. Build programs, share one link, and see who trained.</p>
+                  <p className="m-0 text-[16px] leading-[1.5]">FitSphere is starting with a few coaches in boxing, strength and conditioning, and the gym. Build programs, share one link, and see who trained.</p>
                 </div>
                 <Link href="/for-coaches" className="draw self-start pb-0.5 text-[16px] font-semibold">
                   Coach with FitSphere
@@ -190,11 +190,11 @@ export default function CoachesPage(props: PageProps<'/coaches'>) {
         <div className="wrap flex min-h-[calc(100svh-65px)] flex-col justify-center py-12 md:py-14">
           <div className={`hero-text ${split} items-center`}>
           <div className="flex flex-col gap-6 md:col-span-7">
-            <p className={`${eyebrow} animate-enter text-mist`}>₹0 to browse · boxing, S&amp;C, gym</p>
+            <p className={`${eyebrow} animate-enter text-mist`}>₹0 to browse · boxing, strength, gym</p>
             <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.94] [--d:80ms] md:text-[clamp(64px,6.4vw,104px)]">
-              Find a <span className="text-volt">boxing, S&amp;C or gym coach.</span>
+              Find a <span className="text-volt">boxing, strength or gym coach.</span>
             </h1>
-            <p className={`${lead} animate-enter text-mist [--d:160ms]`}>Compare coaches by sport, goal, price and credentials. Nobody pays to be listed higher.</p>
+            <p className={`${lead} animate-enter text-mist [--d:160ms]`}>Coaches are joining now. See who is live, check their price and credentials, and shortlist the ones you like. Nobody pays to be listed higher.</p>
             <div className="flex animate-enter flex-wrap gap-3 [--d:240ms]">
               <a href="#directory" className={buttonClass({ variant: 'volt' })}>
                 Browse the coaches
@@ -217,7 +217,7 @@ export default function CoachesPage(props: PageProps<'/coaches'>) {
         </div>
       </section>
       <section id="directory" aria-labelledby="directoryh" className="scroll-mt-20">
-        <div className="wrap flex min-h-svh flex-col gap-8 py-16 md:py-20 lg:min-h-screen">
+        <div className="wrap flex flex-col gap-8 py-16 md:py-24">
           <h2 id="directoryh" className={h2}>
             The coach directory
           </h2>

@@ -29,12 +29,13 @@ function describeSets(sets: { reps: number; loadKg: number | null }[]) {
 function Rpe({ value, onChange }: { value: number; onChange: (n: number) => void }) {
   return (
     <fieldset className="m-0 border-0 p-0">
-      <legend className="pb-2.5 text-[14px] font-medium">How hard was it? (RPE 1–10)</legend>
-      <div className="grid max-w-[400px] grid-cols-10 gap-1">
+      <legend className="pb-2.5 text-[14px] font-medium">How hard was it? 1 easy, 10 all-out</legend>
+      {/* Two rows of five on a phone, so each target is at least 44 px; one row of ten from sm up. */}
+      <div className="grid max-w-[400px] grid-cols-5 gap-2 sm:grid-cols-10 sm:gap-1">
         {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
           <label
             key={n}
-            className={`relative flex h-11 min-w-0 cursor-pointer items-center justify-center text-[15px] ${value === n ? 'bg-ink font-semibold text-paper' : 'border border-line-strong bg-paper text-ink'} has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink`}
+            className={`relative flex h-11 min-w-0 cursor-pointer items-center justify-center rounded-xl text-[15px] ${value === n ? 'bg-ink font-semibold text-paper' : 'border border-line-strong bg-paper text-ink'} has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink`}
           >
             <input type="radio" name="rpe" value={n} checked={value === n} onChange={() => onChange(n)} className="sr-only" aria-label={`Effort ${n} of 10`} />
             <span aria-hidden="true">{n}</span>

@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, Input } from '@fitsphere/ui';
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { Turnstile, turnstileOn } from '@/components/turnstile';
 import { useHydrated } from '@/lib/use-hydrated';
 import { requestLink, signInWithGoogle } from './actions';
@@ -12,6 +12,16 @@ export function SignInForm() {
   // The invisible check takes a second or two; a send before its token arrives fails in Supabase.
   const [token, setToken] = useState<string>();
   const waiting = turnstileOn && !token;
+  // A check that never answers gets a way out instead of a button that waits forever.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!waiting) return;
+    const id = setTimeout(() => setSlow(true), 10_000);
+    return () => {
+      clearTimeout(id);
+      setSlow(false);
+    };
+  }, [waiting]);
 
   return (
     <>
@@ -20,9 +30,15 @@ export function SignInForm() {
         <Input label="Email" name="email" type="email" autoComplete="email" inputMode="email" defaultValue={state.email} error={state.error} required />
         {/* A token works once: a refused send gets a fresh check. */}
         <Turnstile resetKey={state} onToken={setToken} />
-        <Button type="submit" disabled={pending || !hydrated || waiting}>
-          {pending ? 'Sending…' : waiting ? 'Checking…' : 'Email me a link'}
-        </Button>
+        <div className="flex flex-col gap-2">
+          {/* The label stays the action; the check's progress shows under it. */}
+          <Button type="submit" disabled={pending || !hydrated || waiting}>
+            {pending ? 'Sending…' : 'Email me a link'}
+          </Button>
+          <p aria-live="polite" className="m-0 min-h-5 text-[14px] text-muted">
+            {waiting ? (slow ? 'The safety check is slow. Reload the page to try again.' : 'Running a quick safety check…') : ''}
+          </p>
+        </div>
       </form>
       <div className="flex items-center gap-3 text-[14px] text-muted">
         <span className="h-px flex-1 bg-line" />
