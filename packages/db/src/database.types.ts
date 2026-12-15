@@ -1700,6 +1700,9 @@ isOneToOne: false
 "coach_is_live":
 { Args: { "coach": string }; Returns: boolean
                            },
+"coach_not_suspended":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "coach_places_taken":
 { Args: { "coach": string }; Returns: number
                            },
