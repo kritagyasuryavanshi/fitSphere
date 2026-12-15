@@ -9,7 +9,8 @@ const WEEKS = 8;
  * Best lift for one rep per exercise, with the change over 8 weeks. RLS decides what the reader sees: an athlete all of
  * theirs, a coach the maxes the athlete entered and the logs of the coach's own programs. Nothing to show renders nothing.
  */
-export async function BestLifts({ athlete, coach = false }: { athlete: string; coach?: boolean }) {
+/** `categories` limits the list to lifts from those sports, so a Boxing page shows no gym lifts. */
+export async function BestLifts({ athlete, coach = false, categories }: { athlete: string; coach?: boolean; categories?: readonly string[] }) {
   const supabase = await supabaseServer();
   const then = new Date(`${indiaToday()}T00:00:00Z`);
   then.setUTCDate(then.getUTCDate() - WEEKS * 7);
@@ -20,11 +21,12 @@ export async function BestLifts({ athlete, coach = false }: { athlete: string; c
   if (now.error) throw now.error;
   if (before.error) throw before.error;
   if (!now.data.length) return null;
-  const { data: items, error } = await supabase.from('content_items').select('id, title').in('id', now.data.map((l) => l.item_id));
+  const { data: items, error } = await supabase.from('content_items').select('id, title, disciplines(category_id)').in('id', now.data.map((l) => l.item_id));
   if (error) throw error;
   const rows = now.data
     .flatMap((l) => {
-      const title = items.find((i) => i.id === l.item_id)?.title;
+      const item = items.find((i) => i.id === l.item_id);
+      const title = item && (!categories || categories.includes(item.disciplines.category_id)) ? item.title : undefined;
       const old = before.data.find((b) => b.item_id === l.item_id);
       return title ? [{ ...l, title, change: old ? Math.round((l.kg - old.kg) * 10) / 10 : null }] : [];
     })

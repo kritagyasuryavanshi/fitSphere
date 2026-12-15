@@ -30,6 +30,8 @@ test.describe('Boxing session player', () => {
     await expect(phase.getByText('Snap it back to the chin.')).toBeVisible();
     await expect(timer).toHaveText('1:00');
     await expect(phase).toContainText('Round 1 of 2 · Ready');
+    // Nothing is done before the timer starts.
+    await expect(page.getByRole('region', { name: 'Log it' }).locator('output')).toHaveText('0');
 
     // Work, rest, pause, skip rest, next round, done.
     await page.getByRole('button', { name: 'Start timer' }).click();

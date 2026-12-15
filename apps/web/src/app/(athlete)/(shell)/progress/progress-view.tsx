@@ -235,7 +235,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
         ) : null}
       </div>
 
-      <BestLifts athlete={userId} />
+      <BestLifts athlete={userId} categories={SPORTS[sport]} />
 
       <section aria-labelledby="records" className="flex flex-col gap-3">
         <h2 id="records" className="m-0 font-display text-[28px] font-normal uppercase leading-none">
