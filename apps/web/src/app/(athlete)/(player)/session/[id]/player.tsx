@@ -382,7 +382,7 @@ export function Player({ session, date, isToday, title, line, coach, drills, log
               key={drill.position}
               drill={drill}
               existing={logs.get(drill.position)}
-              autoRounds={timer ? roundsCompleted(timer) : Number(drill.prescription.rounds ?? 0)}
+              autoRounds={timer ? roundsCompleted(timer) : 0}
               coach={coach}
               last={last && !fromSummary}
               review={fromSummary}

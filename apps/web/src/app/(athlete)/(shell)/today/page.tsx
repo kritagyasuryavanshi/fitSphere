@@ -500,7 +500,7 @@ export default function TodayPage() {
   );
 }
 
-/** Sessions finished this week against the goal. Rest days never break it: it counts the week, not a streak. */
+/** Training days with a finished session this week against the goal. Rest days never break it: it counts the week, not a streak. */
 function WeekRing({ done, goal }: { done: number; goal: number }) {
   const r = 16;
   const c = 2 * Math.PI * r;
@@ -522,7 +522,7 @@ function WeekRing({ done, goal }: { done: number; goal: number }) {
         />
       </svg>
       <span>
-        {done} of {goal} {goal === 1 ? 'session' : 'sessions'} this week{done >= goal ? ' · goal met' : ''}
+        {done} of {goal} training {goal === 1 ? 'day' : 'days'} this week{done >= goal ? ' · goal met' : ''}
       </span>
     </p>
   );

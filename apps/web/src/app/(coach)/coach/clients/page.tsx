@@ -30,11 +30,12 @@ async function Clients() {
   const requests = rows.data.filter((r) => r.status === 'requested' || r.status === 'accepted');
   const paying = rows.data.filter((r) => r.status === 'active' || r.status === 'cancelling');
   const taken = rows.data.filter((r) => r.status !== 'requested').length;
-  const limit = profile.data?.client_limit ?? 0;
+  // No profile yet means no limit was set, not a full list.
+  const limit = profile.data?.client_limit;
   const tiles: [string, string][] = [
     ['New requests', String(requests.filter((r) => r.status === 'requested').length)],
     ['Paying clients', String(paying.length)],
-    ['Open places', String(Math.max(0, limit - taken))],
+    ['Open places', limit == null ? 'Not set' : String(Math.max(0, limit - taken))],
   ];
 
   return (

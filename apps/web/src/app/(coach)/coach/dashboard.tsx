@@ -93,6 +93,8 @@ export async function Dashboard({ supabase, name, programIds }: { supabase: Db; 
         note: mine.find((l) => l.note.trim())?.note.trim(),
         lastLog,
         lastActivity: mine[0]?.on_date,
+        // Joined inside the lookback window: no log yet is new, not 8 weeks idle.
+        joinedRecently: e.start_date > since,
         flags: coachFlags({ scheduled, finished, painDates: pains.data!.filter((p) => p.athlete_id === e.athlete_id).map((p) => p.reported_on), today, ended: !at }),
       };
     })
@@ -206,7 +208,7 @@ export async function Dashboard({ supabase, name, programIds }: { supabase: Db; 
                 </span>
                 <span className="col-span-2 flex flex-col text-[15px] text-ink-soft md:col-span-1">
                   <span className="text-[13px] text-muted md:sr-only">Latest note</span>
-                  {b.note ?? (b.lastActivity ? `No note · last log ${fmt(b.lastActivity)}` : 'No log in the last 8 weeks')}
+                  {b.note ?? (b.lastActivity ? `No note · last log ${fmt(b.lastActivity)}` : b.joinedRecently ? 'No sessions logged yet' : 'No log in the last 8 weeks')}
                 </span>
               </li>
             ))}
