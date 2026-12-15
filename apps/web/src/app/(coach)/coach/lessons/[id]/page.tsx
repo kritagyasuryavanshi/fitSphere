@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { disciplineOptions } from '@/lib/disciplines';
 import { supabaseServer } from '@/lib/supabase/server';
 import { toFaults, toPositions } from '@/lib/lesson-demo';
 import { requireRole } from '@/lib/viewer';
@@ -38,7 +39,7 @@ async function Editor({ params, searchParams }: PageProps<'/coach/lessons/[id]'>
   const { saved } = await searchParams;
   const supabase = await supabaseServer();
   const [disciplines, muscles, lessons] = await Promise.all([
-    supabase.from('disciplines').select('id, name, sort, category_id, categories!inner(name, sort, is_live, uses_supports, uses_muscles)').eq('categories.is_live', true),
+    disciplineOptions(supabase),
     supabase.from('muscles').select('id, name').order('sort'),
     supabase.from('content_items').select('id, title, disciplines!inner(category_id)').eq('status', 'published').order('title'),
   ]);
@@ -55,6 +56,7 @@ async function Editor({ params, searchParams }: PageProps<'/coach/lessons/[id]'>
       )
       .eq('id', id)
       .eq('author_id', viewer.userId)
+      .eq('athletes_only', false)
       .maybeSingle();
     if (!data) notFound();
     status = data.status;
@@ -85,9 +87,6 @@ async function Editor({ params, searchParams }: PageProps<'/coach/lessons/[id]'>
     };
   }
   const editable = status === 'draft' || status === 'needs_changes';
-  const list = (disciplines.data ?? [])
-    .sort((a, b) => a.categories.sort - b.categories.sort || a.sort - b.sort)
-    .map((d) => ({ id: d.id, name: d.name, categoryId: d.category_id, categoryName: d.categories.name, usesSupports: d.categories.uses_supports, usesMuscles: d.categories.uses_muscles }));
 
   return (
     <>
@@ -104,7 +103,7 @@ async function Editor({ params, searchParams }: PageProps<'/coach/lessons/[id]'>
       {editable ? (
         <LessonEditor
           draft={draft}
-          disciplines={list}
+          disciplines={disciplines}
           muscles={(muscles.data ?? []).map((m) => ({ id: m.id, label: m.name }))}
           lessons={(lessons.data ?? []).map((l) => ({ id: l.id, label: l.title, categoryId: l.disciplines.category_id }))}
         />

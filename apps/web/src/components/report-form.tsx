@@ -10,7 +10,7 @@ const REASONS: [string, string][] = [
 ];
 
 // M4-18: a small "Report" disclosure that works without JavaScript. Only for signed-in people.
-export function ReportForm({ kind, target, back, label }: { kind: 'review' | 'message' | 'coach'; target: string; back: string; label: string }) {
+export function ReportForm({ kind, target, back, label }: { kind: 'review' | 'message' | 'coach' | 'video'; target: string; back: string; label: string }) {
   const id = `report-${kind}-${target}`;
   return (
     <details className="text-[14px]">

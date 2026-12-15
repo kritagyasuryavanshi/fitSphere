@@ -5,6 +5,7 @@ Read `docs/memory/INDEX.md` next, then open only the notes the task needs.
 How the graph works: `docs/memory/memory-system.md`. See the graph in the board's Memory tab: https://claude.ai/artifact/BPCG8ghatzZkV7v1haJ1z1
 
 ## Current state
+- **2026-12-15, coach videos:** YouTube only (owner, no uploads). Built in #153, waiting for the owner's yes: migration `20270115000000`, then the merge. `docs/memory/decision-coach-videos.md`.
 - **2026-12-14, live rep counter:** `/form-check` can count reps live with the camera, and each rep now names the moment that fell short and the rep to copy. PR open, not merged: the owner tries it on a phone first. `docs/memory/decision-live-rep-counter.md`, `docs/memory/session-30.md`.
 - **2026-12-15, strength tools:** percent loads and best lifts are live (#150), and production has migration `20270114000000`. No open PRs. Not checked: signed in on the live site, and a real iPhone. `docs/memory/decision-percent-loads.md`.
 - **2026-12-14, coach link and copy tools:** live (#149), and production has migration `20270113000000`. Not checked: a real sign-up through a coach link on the live site, and Google sign-in through one. `docs/memory/decision-coach-link-signup.md`.

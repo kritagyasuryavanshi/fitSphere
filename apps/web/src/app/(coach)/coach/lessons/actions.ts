@@ -20,7 +20,11 @@ const tags = (v: FormDataEntryValue | null) =>
     .filter(Boolean);
 
 const messages: Record<string, [string, string]> = {
-  title_required: ['Give the lesson a title.', 'title'],
+  title_required: ['Give it a title.', 'title'],
+  video_required: ['Add a YouTube link.', 'video'],
+  bad_discipline: ['Choose what it trains.', 'discipline'],
+  rate_limited: ['That is the limit for one day. Try again tomorrow.', ''],
+  not_coach: ['Your coach account cannot add videos now.', ''],
   bad_tag: ['Use short words for equipment and skills, separated by commas.', 'equipment'],
   incomplete: ['Something on the Ready for review list is missing. Check each item and try again.', ''],
   not_editable: ['This lesson is in review or live, so it cannot change now.', ''],
@@ -96,4 +100,37 @@ export async function saveLesson(_prev: LessonState, formData: FormData): Promis
   }
   revalidatePath('/coach/lessons');
   redirect(`/coach/lessons/${saved}?saved=1`);
+}
+
+/** Saves a video for the coach's own athletes. It needs no review and never shows in the library. */
+export async function saveCoachVideo(_prev: LessonState, formData: FormData): Promise<LessonState> {
+  await requireRole('coach');
+  const videoId = youtubeId(String(formData.get('video') ?? ''));
+  if (!videoId) return { error: 'This is not a YouTube link. Paste the link from the Share button.', field: 'video' };
+  const discipline = String(formData.get('discipline') ?? '');
+  if (!uuid.test(discipline)) return { error: messages.bad_discipline![0], field: 'discipline' };
+  const { error } = await (await supabaseServer()).rpc('save_coach_video', {
+    discipline,
+    title: String(formData.get('title') ?? ''),
+    youtube: videoId,
+  });
+  if (error) {
+    const known = Object.keys(messages).find((k) => error.message.includes(k));
+    if (!known) console.error('save_coach_video failed', error.code, error.message);
+    const [message, field] = messages[known ?? ''] ?? ['We could not save this. Try again.', ''];
+    return { error: message, field };
+  }
+  revalidatePath('/coach/lessons');
+  redirect('/coach/lessons?added=1');
+}
+
+/** Takes down one of the coach's own videos for their athletes. */
+export async function removeOwnVideo(formData: FormData): Promise<void> {
+  await requireRole('coach');
+  const item = String(formData.get('item') ?? '');
+  if (!uuid.test(item)) redirect('/coach/lessons');
+  const { error } = await (await supabaseServer()).rpc('remove_video', { item });
+  if (error) console.error('remove_video failed', error.code, error.message);
+  revalidatePath('/coach/lessons');
+  redirect(`/coach/lessons?${error ? 'failed' : 'removed'}=1`);
 }

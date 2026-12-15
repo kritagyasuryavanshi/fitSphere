@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import { isUuid } from '@/lib/programs';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/viewer';
+import { removeCoachVideo } from '../videos/actions';
 import { hideReview, resolveReport, suspendCoach } from './actions';
 
 export const metadata: Metadata = { title: 'Reports · FitSphere Admin' };
@@ -57,12 +58,17 @@ async function Reports({ searchParams }: { searchParams: PageProps<'/admin/repor
           <article key={r.id} aria-label={`Report about a ${r.target_kind}`} className="flex flex-col gap-3 rounded-panel border border-line-strong p-5">
             <div className="flex flex-col gap-1">
               <span className="text-[16px] font-medium">
-                {r.target_kind === 'review' ? 'A review' : r.target_kind === 'coach' ? 'A coach' : 'A message'} · {REASON[r.reason] ?? r.reason}
+                {r.target_kind === 'review' ? 'A review' : r.target_kind === 'coach' ? 'A coach' : r.target_kind === 'video' ? 'A coach video' : 'A message'} · {REASON[r.reason] ?? r.reason}
               </span>
               <span className="text-[14px] text-muted">{day.format(new Date(r.created_at))}</span>
               {r.summary ? <span className="text-[15px] text-ink-soft">{r.summary}</span> : null}
               {r.note ? <span className="text-[15px]">Reporter’s note: {r.note}</span> : null}
             </div>
+            {r.target_kind === 'video' ? (
+              <Link href={`/videos/${r.target_id}`} className="self-start text-[15px] font-medium underline underline-offset-4">
+                Watch the video
+              </Link>
+            ) : null}
             {r.target_kind === 'message' ? (
               <Link href={`/admin/reports?context=${r.id}`} className="self-start text-[15px] font-medium underline underline-offset-4">
                 Read the message and the 5 on each side (logged)
@@ -82,6 +88,14 @@ async function Reports({ searchParams }: { searchParams: PageProps<'/admin/repor
               </ol>
             ) : null}
             <div className="flex flex-wrap items-end gap-3">
+              {r.target_kind === 'video' ? (
+                <form action={removeCoachVideo}>
+                  <input type="hidden" name="item" value={r.target_id} />
+                  <Button type="submit" size="small" variant="danger">
+                    Remove the video
+                  </Button>
+                </form>
+              ) : null}
               {r.target_kind === 'review' ? (
                 <form action={hideReview}>
                   <input type="hidden" name="review" value={r.target_id} />

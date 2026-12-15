@@ -3,6 +3,7 @@
 Build tasks live on the board: `docs/plans/board.json` (rendered at https://claude.ai/artifact/BPCG8ghatzZkV7v1haJ1z1). This file keeps owner-level items only.
 
 ## Now
+- [ ] Owner: ask the lawyer about coach videos that go out without a review.
 - [ ] Owner: try "Count live with the camera" on the form check preview on your phone (iPhone Safari and Android), then say yes to merge it.
 - [ ] Owner: finish `docs/memory/overnight.md` (migrations and merges are done): Gemini env vars; the real eval; confirm 14416, the cap of 200 and the privacy text; the invite form.
 - [ ] Owner: push the `suryavanshi-claude` rulebook commit that brings Codex back (the push from LENOVO gets 403).

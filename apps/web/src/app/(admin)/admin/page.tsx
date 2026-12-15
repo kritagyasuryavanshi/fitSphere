@@ -122,6 +122,10 @@ async function Overview() {
           </p>
         )}
         <p className="m-0 text-[13px] text-muted">Training is logged by the athletes themselves.</p>
+        <Link href="/admin/videos" className="flex min-h-14 items-center justify-between gap-4 self-start rounded-card border border-line-strong p-4 text-[16px] font-medium hover:border-ink hover:text-ink">
+          Videos coaches share with their athletes
+          <span aria-hidden="true">→</span>
+        </Link>
       </section>
     </>
   );
