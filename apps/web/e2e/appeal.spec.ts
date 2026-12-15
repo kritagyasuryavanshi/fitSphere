@@ -13,7 +13,7 @@ test('a new boxer opts into reminders, finishes day 1, and sees what they learne
   await offer.getByLabel('Email me a reminder before my sessions').check();
   await offer.getByRole('button', { name: 'Start your first session' }).click();
   // The goal is the plan's session days left this week, up to 3, so it depends on the weekday the test runs.
-  await expect(page.getByText(/^0 of [1-3] sessions? this week$/)).toBeVisible();
+  await expect(page.getByText(/^0 of [1-3] training days? this week$/)).toBeVisible();
 
   // Log all 4 drills of week 1, day 1.
   await page.getByRole('link', { name: 'Start session: Stance and guard' }).click();
@@ -31,7 +31,7 @@ test('a new boxer opts into reminders, finishes day 1, and sees what they learne
   await expect(page.getByText(/^Next session: \w+day/)).toBeVisible();
 
   await page.goto('/today');
-  await expect(page.getByText(/^1 of [1-3] sessions? this week/)).toBeVisible();
+  await expect(page.getByText(/^1 of [1-3] training days? this week/)).toBeVisible();
   await page.goto('/account/notifications');
   await expect(page.getByLabel('A reminder on days I have a session')).toBeChecked();
 });
