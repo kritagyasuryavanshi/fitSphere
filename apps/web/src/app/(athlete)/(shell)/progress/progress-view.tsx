@@ -19,17 +19,17 @@ const bestText = (r: { type: 'load' | 'reps'; value: number; reps: number }) => 
 
 function Stat({ label, value, line, meter }: { label: string; value: string; line?: string; meter?: number | null }) {
   return (
-    <div className="flex flex-col gap-1 p-6 md:p-8">
+    <div className="flex flex-col gap-1 p-4 md:p-8">
       <dt className="text-[14px] text-[#b5b5b7]">{label}</dt>
       <dd className="m-0 flex items-end justify-between gap-4">
         <span className="flex flex-col gap-1">
-          <span className="font-display text-[44px] leading-none text-paper md:text-[56px]">{value}</span>
+          <span className="font-display text-[36px] leading-none text-paper md:text-[56px]">{value}</span>
           {line ? <span className="text-[14px] text-[#d0d0d2]">{line}</span> : null}
         </span>
         {meter !== undefined && meter !== null ? (
           // A ring for a share; the number beside it is the accessible value.
-          <span aria-hidden="true" className="relative size-16 flex-none rounded-full" style={{ background: `conic-gradient(var(--color-volt) ${meter * 3.6}deg, var(--color-ink-soft) 0)` }}>
-            <span className="absolute inset-[7px] rounded-full bg-ink" />
+          <span aria-hidden="true" className="relative size-12 flex-none rounded-full md:size-16" style={{ background: `conic-gradient(var(--color-volt) ${meter * 3.6}deg, var(--color-ink-soft) 0)` }}>
+            <span className="absolute inset-[6px] rounded-full bg-ink md:inset-[7px]" />
           </span>
         ) : null}
       </dd>
@@ -144,7 +144,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
 
       <dl aria-label="Summary" className="m-0 grid animate-enter divide-y divide-ink-soft overflow-hidden rounded-panel bg-ink [--d:120ms] md:grid-cols-3 md:divide-x md:divide-y-0">
         <Stat label={`${noun} done`} value={String(completed)} line={`of ${scheduled} planned so far`} />
-        <Stat label="Adherence" value={percent === null ? '–' : `${percent}%`} line="Completed ÷ scheduled, to today" meter={percent} />
+        <Stat label="On plan" value={percent === null ? '–' : `${percent}%`} line="Sessions done out of those planned, to today" meter={percent} />
         {gym ? (
           <Stat label="Hard sets this week" value={String(hardSets)} line={`${shortDate.format(new Date(`${week[0]!.date}T00:00:00Z`))} to ${shortDate.format(new Date(`${week[6]!.date}T00:00:00Z`))}`} />
         ) : (
@@ -252,7 +252,8 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
                   <th scope="col" className="py-2 pr-3 font-medium">
                     Best set
                   </th>
-                  <th scope="col" className="py-2 pr-3 font-medium">
+                  {/* Phones drop the starting point, so the table fits without a sideways scroll. */}
+                  <th scope="col" className="hidden py-2 pr-3 font-medium sm:table-cell">
                     First logged
                   </th>
                   <th scope="col" className="py-2 font-medium">
@@ -272,7 +273,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
                         {r.isNew ? <span className="rounded-pill bg-volt px-2.5 py-0.5 text-[13px] font-semibold text-ink">New best</span> : null}
                       </span>
                     </td>
-                    <td className="py-2.5 pr-3 text-muted">{bestText({ type: r.type, ...r.first })}</td>
+                    <td className="hidden py-2.5 pr-3 text-muted sm:table-cell">{bestText({ type: r.type, ...r.first })}</td>
                     <td className="py-2.5">{when(r.best.date, today)}</td>
                   </tr>
                 ))}

@@ -90,7 +90,7 @@ async function Coaching() {
           const share = at ? Math.round((at.week / p.weeks) * 100) : 100;
           return (
             <li key={p.enrollment_id} className="rounded-panel grid gap-6 bg-ink p-6 text-paper md:grid-cols-[auto_1fr_auto] md:items-center md:p-8">
-              <span aria-hidden="true" className="flex size-20 items-center justify-center rounded-full bg-volt font-display text-[40px] text-ink">
+              <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-full bg-volt font-display text-[28px] text-ink md:size-20 md:text-[40px]">
                 {initial(p.coach_name)}
               </span>
               <div className="flex min-w-0 flex-col gap-2">
@@ -106,10 +106,10 @@ async function Coaching() {
                 <Link href="/today" className={buttonClass({ variant: 'volt' })}>
                   Open Today
                 </Link>
-                <Link href="/account/feedback" className="text-[15px] font-medium text-paper underline underline-offset-4">
+                <Link href="/account/feedback" className="flex min-h-11 items-center text-[15px] font-medium text-paper underline underline-offset-4">
                   Coach feedback
                 </Link>
-                <Link href="/account/programs" className="text-[15px] font-medium text-paper underline underline-offset-4">
+                <Link href="/account/programs" className="flex min-h-11 items-center text-[15px] font-medium text-paper underline underline-offset-4">
                   Program details
                 </Link>
               </div>

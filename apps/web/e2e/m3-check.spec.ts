@@ -74,7 +74,7 @@ test.describe('Milestone check M3', () => {
     await page.goto('/progress');
     const stats = page.locator('dl[aria-label="Summary"]');
     await expect(stats).toContainText('Sessions done2of 2 planned so far');
-    await expect(stats).toContainText('Adherence100%');
+    await expect(stats).toContainText('On plan100%');
     await expect(page.getByRole('row', { name: /Kettlebell swing/ })).toContainText('16 kg × 10');
     await expect(page.getByRole('region', { name: 'Skills' })).toContainText('4.0 / 5 · 1 log');
   });

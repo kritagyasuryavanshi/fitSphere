@@ -11,7 +11,17 @@ async function Conversations() {
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('my_conversations');
   if (error) throw error;
-  if (!data.length) return <p className="m-0 text-[16px]">No messages yet. You can message a coach once you send them a request.</p>;
+  if (!data.length)
+    return (
+      // The same empty panel as Today: one line on what fills this page, one way to start.
+      <section aria-label="No messages" className="flex flex-col items-start gap-3 rounded-panel bg-mist p-6 md:p-8">
+        <p className="m-0 text-[18px] font-medium">No messages yet.</p>
+        <p className="m-0 text-[15px] text-ink-soft">A conversation opens when you send a coach a request.</p>
+        <Link href="/coaches" className="flex min-h-11 items-center text-[16px] font-semibold underline underline-offset-4">
+          Find a coach
+        </Link>
+      </section>
+    );
   return (
     <ul className="m-0 flex list-none flex-col border-t border-line p-0">
       {data.map((c) => (

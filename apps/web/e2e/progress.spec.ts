@@ -32,7 +32,7 @@ test.describe('Progress', () => {
     await page.goto('/progress/gym');
     const summary = page.locator('dl[aria-label="Summary"]');
     await expect(summary).toContainText('Workouts done1of 1 planned so far');
-    await expect(summary).toContainText('Adherence100%');
+    await expect(summary).toContainText('On plan100%');
     await expect(summary).toContainText('Hard sets this week3');
 
     const row = page.getByRole('row', { name: /Barbell bench press/ });

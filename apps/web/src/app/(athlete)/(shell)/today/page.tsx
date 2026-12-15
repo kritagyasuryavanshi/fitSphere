@@ -315,9 +315,13 @@ async function Today() {
     week.filter((d) => d.sessions.length).length,
   );
 
+  // Sessions still to do come first; finished ones drop below. Sort is stable, so the plan's order holds otherwise.
+  const isDone = (id: string) => !!logRows.data.find((l) => l.session_id === id)?.completed_at;
+  const ordered = [...todays].sort((a, b) => Number(isDone(a.id)) - Number(isDone(b.id)));
+
   return (
     <>
-      <div className="flex flex-col gap-6 rounded-panel bg-ink p-5 text-paper md:p-8">
+      <div className="flex flex-col gap-4 rounded-panel bg-ink p-5 text-paper md:gap-6 md:p-8">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <Header today={today} line={`${greeting()}, ${viewer.name}`} />
           <WeekRing done={goal.done} goal={goal.goal} />
@@ -342,7 +346,7 @@ async function Today() {
               <li
                 key={d.date}
                 aria-current={isToday ? 'date' : undefined}
-                className={`flex min-h-16 flex-col justify-between gap-1 rounded-xl p-1.5 text-[12px] md:min-h-20 md:p-3 md:text-[13px] ${isToday ? 'bg-volt text-ink' : d.sessions.length ? 'bg-ink-soft text-paper' : 'border border-ink-soft text-faint'}`}
+                className={`flex min-h-14 flex-col justify-between gap-1 rounded-xl p-1.5 text-[12px] md:min-h-20 md:p-3 md:text-[13px] ${isToday ? 'bg-volt text-ink' : d.sessions.length ? 'bg-ink-soft text-paper' : 'border border-ink-soft text-faint'}`}
               >
                 <span className="font-semibold">
                   {d.name}
@@ -365,7 +369,7 @@ async function Today() {
 
       {todays.length ? (
         <ul aria-label="Today's sessions" className="m-0 grid list-none gap-4 p-0 md:grid-cols-2">
-          {todays.map((s) => {
+          {ordered.map((s) => {
             const p = byEnrollment.get(s.programId)!;
             const at = programDay(p.start_date, p.weeks, today)!;
             const items = itemRows.data
