@@ -6,6 +6,9 @@ test.describe('lesson pages', () => {
     await page.goto('/learn/boxing');
     await page.getByRole('region', { name: 'Boxing lessons' }).locator('a[href="/learn/boxing/jab"]').click();
     await expect(page.getByRole('heading', { level: 1, name: 'The Jab' })).toBeVisible();
+    // The lesson's own photo, with its licence credit beside it.
+    await expect(page.getByRole('img', { name: /throws a jab/ })).toBeVisible();
+    await expect(page.getByText(/Photo: expertinfantry, CC BY 2\.0/)).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Step by step' })).toBeVisible();
     await expect(page.getByText('Reviewed by FitSphere', { exact: true }).first()).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Key cues' })).toBeVisible();

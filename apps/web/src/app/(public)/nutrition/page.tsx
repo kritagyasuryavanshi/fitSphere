@@ -39,7 +39,7 @@ const tools: [string, string, string][] = [
 
 // The kit tokens the letters-assemble moment's CSS reads, mapped to FitSphere's.
 const statementVars = { '--display-weight': '400', '--ink': 'var(--color-ink)', '--muted': 'var(--color-ink-soft)', '--t-lead': '18px', '--s-6': '24px' } as CSSProperties;
-const screen = 'flex min-h-svh flex-col justify-center py-16 md:py-20 lg:min-h-screen';
+const screen = 'flex flex-col justify-center py-16 md:py-24';
 const split = 'grid grid-cols-1 items-start gap-x-6 gap-y-10 md:grid-cols-12';
 
 export default function NutritionPage() {

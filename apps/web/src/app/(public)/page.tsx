@@ -46,7 +46,7 @@ const wrap = 'wrap';
 const more = 'draw self-start pb-0.5 text-[16px] font-semibold hover:text-ink';
 // Every section after the hero is one screen tall on a desktop (taste-skill SR-2); on a phone it grows with what it holds.
 // One screen is the window less the 65px sticky header.
-const screen = 'flex flex-col justify-center py-16 md:py-20 lg:min-h-screen';
+const screen = 'flex flex-col justify-center py-16 md:py-24';
 // Splits sit on the 12-column grid, so every right column starts on a shared line.
 const split = 'grid grid-cols-1 items-start gap-x-6 gap-y-10 md:grid-cols-12';
 
@@ -285,9 +285,10 @@ export default function Home({ searchParams }: PageProps<'/'>) {
             </ol>
             <p className="m-0 text-[14px] text-muted">Example screens with sample data.</p>
           </div>
-          <ul aria-label="App screens" className="m-0 grid list-none grid-cols-3 gap-3 p-0 md:col-span-7 md:gap-5">
+          {/* Phones: one readable screen at a time, swiped. Desktop keeps three across. */}
+          <ul aria-label="App screens" tabIndex={0} className="m-0 -mx-4 flex list-none snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 md:col-span-7 md:mx-0 md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:px-0 md:pb-0">
             {screens.map((s) => (
-              <li key={s.src}>
+              <li key={s.src} className="w-[70%] flex-none snap-center md:w-auto">
                 <PhoneShot src={s.src} alt={s.alt} eager className="w-full" />
               </li>
             ))}

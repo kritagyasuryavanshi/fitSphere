@@ -1,3 +1,5 @@
+import { lessonPhotos } from '@/components/lesson-picture';
+import Image from 'next/image';
 import { Tag } from '@fitsphere/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -68,6 +70,9 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
   const card = !item.isSample && !item.author;
   const check = category === 'boxing' ? movements.find((m) => m.id === movementFor(item.slug)) : undefined;
 
+  // Nothing to show on the left (no video, no broken-link note, no key positions): the lesson leads in one column.
+  const photo = item.videoId ? undefined : lessonPhotos[item.slug];
+  const oneColumn = guide || (!item.videoId && !item.videoBroken && !item.positions.length && !photo);
   return (
     <main className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-8 md:px-10">
       <JsonLd data={breadcrumbs([guide ? ['Nutrition and diet', '/nutrition'] : [item.categoryName, `/learn/${category}`], [item.title, `/learn/${category}/${slug}`]])} />
@@ -87,14 +92,27 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
         )}
       </nav>
 
-      <div className={`mt-6 grid gap-10 ${guide ? 'max-w-[760px]' : 'md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'}`}>
-        {guide ? null : (
+      <div className={`mt-6 grid gap-10 ${oneColumn ? 'max-w-[760px]' : 'md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'}`}>
+        {oneColumn ? null : (
         <div className="flex flex-col gap-6">
           {item.videoId ? (
             <Video id={item.videoId} title={item.title} start={item.videoStart} end={item.videoEnd} positions={item.positions} />
           ) : (
             <>
-              <div className="flex aspect-video w-full items-center justify-center bg-mist p-6 text-center text-[16px] text-muted rounded-card">{item.videoBroken ? 'This video is not available right now. The coach is fixing the link.' : 'The video comes when a coach films this lesson.'}</div>
+              {/* No empty video box before the lesson: only a broken link is worth a note. */}
+              {item.videoBroken ? <p className="m-0 bg-mist p-4 text-[15px] text-muted rounded-card">This video is not available right now. The coach is fixing the link.</p> : null}
+              {photo ? (
+                <figure className="m-0 flex flex-col gap-2">
+                  <span className={`relative block w-full overflow-hidden bg-ink rounded-card ${photo.tall ? 'aspect-[2/3] max-w-[440px]' : 'aspect-[4/3]'}`}>
+                    <Image src={photo.src} alt={photo.alt} fill priority sizes="(min-width: 768px) 55vw, 100vw" className={`object-cover ${photo.position ?? ''}`} />
+                  </span>
+                  <figcaption className="text-[13px] text-muted">
+                    <a href={photo.href} target="_blank" rel="noopener" className="underline underline-offset-4">
+                      {photo.credit}
+                    </a>
+                  </figcaption>
+                </figure>
+              ) : null}
               <PositionList positions={item.positions} />
             </>
           )}
@@ -138,7 +156,7 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
             <div key={d.value} className="bg-mist p-5 rounded-card">
               <p className="m-0 text-[14px] font-medium text-muted">{d.label}</p>
               <p className="m-0 font-display text-[32px] uppercase">{d.value}</p>
-              <p className="m-0 text-[14px] text-muted">{d.note} Your coach sets your own dose.</p>
+              <p className="m-0 text-[14px] text-muted">{d.note} Your coach may adjust this for you.</p>
             </div>
           ))}
           {item.muscleMap.length ? (
@@ -194,7 +212,7 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
           </Block>
         ) : null}
         <Block title="Safety">
-          <p className="m-0 text-[16px] leading-[1.5]">{item.safety}</p>
+          <p className="m-0 text-[16px] leading-[1.5]">{item.safety.charAt(0).toUpperCase() + item.safety.slice(1)}</p>
         </Block>
         {/* New-user path M6: a way into the AI guide from the lesson. Signed-out visitors go through sign-in first. */}
         <Block title={guide ? 'Ask about this guide' : 'Ask about this lesson'}>

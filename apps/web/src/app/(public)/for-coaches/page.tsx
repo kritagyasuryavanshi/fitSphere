@@ -60,7 +60,7 @@ const marqueeVars = {
 
 // The hero is the window less the 65px sticky header; every later section is one window tall, so each starts on a
 // whole screen. On a phone a section grows with what it holds.
-const screen = 'flex min-h-svh flex-col justify-center py-16 md:py-20 lg:min-h-screen';
+const screen = 'flex flex-col justify-center py-16 md:py-24';
 const split = 'grid grid-cols-1 items-start gap-x-6 gap-y-10 md:grid-cols-12';
 
 const steps = [
@@ -178,9 +178,10 @@ export default function ForCoachesPage() {
             </ol>
             <p className="m-0 text-[14px] text-muted">Example screens with sample data.</p>
           </div>
-          <ul className="m-0 grid list-none grid-cols-3 items-end gap-3 p-0 md:col-span-6 lg:gap-5">
+          {/* Phones: one readable screen at a time, swiped. Desktop keeps three across. */}
+          <ul aria-label="Coach screens" tabIndex={0} className="m-0 -mx-4 flex list-none snap-x snap-mandatory items-end gap-3 overflow-x-auto px-4 pb-2 md:col-span-6 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0 lg:gap-5">
             {tools.map((t) => (
-              <li key={t.src}>
+              <li key={t.src} className="w-[70%] flex-none snap-center md:w-auto">
                 <PhoneShot src={t.src} alt={t.alt} eager />
               </li>
             ))}
@@ -265,7 +266,7 @@ export default function ForCoachesPage() {
       <section id="apply" aria-labelledby="applyh" className="scroll-mt-24 bg-volt">
         <div className={`wrap ${screen} ${split} lg:content-center`}>
           <div className="flex flex-col gap-5 md:col-span-6">
-            <p className={eyebrow.replace('after:bg-volt', 'after:bg-ink')}>Founding coaches</p>
+            <p className={eyebrow.replace('before:bg-volt', 'before:bg-ink')}>Founding coaches</p>
             <h2 id="applyh" className={h2}>
               The founding coach application
             </h2>
@@ -273,7 +274,8 @@ export default function ForCoachesPage() {
               We are starting with a few founding coaches in boxing, S&amp;C and the gym. Tell us how you
               coach today.
             </p>
-            <div className="zoom relative aspect-[2/1] overflow-hidden rounded-panel">
+            {/* Decoration only: hidden on phones so the form follows the intro. */}
+            <div className="zoom relative hidden aspect-[2/1] overflow-hidden rounded-panel md:block">
               <Image
                 src="/images/gloves-black.jpg"
                 alt="A pair of black boxing gloves"

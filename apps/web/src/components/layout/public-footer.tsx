@@ -10,7 +10,7 @@ const columns: [string, [string, string][]][] = [
 export function PublicFooter() {
   return (
     <footer className="closing bg-ink text-paper">
-      <div className="wrap flex flex-col justify-between gap-10 pt-16 md:pt-20 lg:min-h-screen">
+      <div className="wrap flex flex-col justify-between gap-10 pt-16 md:pt-20">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4">
           <div className="col-span-2 flex flex-col gap-5 md:col-span-1">
             <p className="m-0 max-w-[30ch] text-[18px] leading-[1.45] text-mist">Boxing, strength and conditioning, and gym training, step by step.</p>
@@ -33,7 +33,7 @@ export function PublicFooter() {
           {/* Licensed stand-in photographs; replace with FitSphere's own and drop the line. */}
           <p className="m-0 text-[12px] text-faint">Photos: “Picture of boxing session” by James Moore200, CC BY-SA 4.0, and “Woman standing in front of a dumbbell rack doing bicep curls” by Shixart1985, CC BY 2.0, via Wikimedia Commons.</p>
           {/* Decoration, drawn as SVG so it is not read as text. */}
-          <svg aria-hidden="true" viewBox="0 0 1000 205" className="block w-full fill-ink-soft">
+          <svg aria-hidden="true" viewBox="0 0 1000 205" className="block w-full max-w-[880px] fill-ink-soft">
             <text x="0" y="200" textLength="1000" lengthAdjust="spacingAndGlyphs" className="font-display text-[262px] uppercase">
               FITSPHERE
             </text>
