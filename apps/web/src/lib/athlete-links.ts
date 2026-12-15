@@ -9,7 +9,7 @@ export function athleteLinks(aiOn: boolean): NavItem[] {
     { href: '/nutrition', label: 'Nutrition', desktop: true },
     { href: '/form-check', label: 'Form check', icon: 'camera' },
     { href: '/progress', label: 'Progress', icon: 'bars' },
-    { href: '/coaching', label: 'Coaching', icon: 'calendar' },
+    { href: '/coaching', label: 'Coaching', icon: 'user' },
     ...(aiOn ? [{ href: '/ask', label: 'Ask AI', icon: 'chat' } satisfies NavItem] : []),
   ];
 }

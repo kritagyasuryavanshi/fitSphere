@@ -57,7 +57,7 @@ function UpNext({ drills }: { drills: PlayerDrill[] }) {
 
 function DrillPanel({ drill }: { drill: PlayerDrill }) {
   return (
-    <section aria-label={drill.type === 'sets' ? 'Exercise' : 'Drill'} className="flex min-h-[200px] min-w-0 flex-[3_1_560px] flex-col justify-end gap-4 rounded-panel bg-[#1b1b1b] p-5 md:min-h-[420px] md:p-8">
+    <section aria-label={drill.type === 'sets' ? 'Exercise' : 'Drill'} className="flex min-h-[200px] min-w-0 flex-[3_1_560px] flex-col justify-end gap-4 rounded-panel bg-[#1b1b1b] p-5 md:min-h-[280px] md:p-8">
       <p className="m-0 text-[14px] font-medium text-line">Now</p>
       <h1 className="m-0 break-words font-display text-[52px] font-normal uppercase leading-[0.9] md:text-[clamp(56px,6vw,96px)]">{drill.title}</h1>
       <p className="m-0 text-[15px] text-faint">{describePrescription(drill.type, drill.prescription)}</p>
@@ -157,9 +157,9 @@ function LogForm({ drill, existing, autoRounds, coach, last, review, onSaved, se
         </div>
       </fieldset>
       <fieldset className="m-0 flex-[1_1_380px] border-0 p-0">
-        <legend className="pb-2.5 text-[14px] font-medium">Effort (RPE 1–10)</legend>
-        {/* Ten in one row: about 32 px each on a phone. */}
-        <div className="grid max-w-[400px] grid-cols-10 gap-1">
+        <legend className="pb-2.5 text-[14px] font-medium">How hard was it? 1 easy, 10 all-out</legend>
+        {/* Two rows of five on a phone, so each target is at least 44 px; one row of ten from sm up. */}
+        <div className="grid max-w-[400px] grid-cols-5 gap-2 sm:grid-cols-10 sm:gap-1">
           {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
             <Choice key={n} name="effort" value={n} checked={effort === n} onChange={() => setEffort(n)} label={`Effort ${n} of 10`} wide />
           ))}

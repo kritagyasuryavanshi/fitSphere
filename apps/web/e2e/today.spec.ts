@@ -51,7 +51,7 @@ test.describe('Today', () => {
       coachName: 'Ananya',
       sessions: [{ day: 1, title: 'Rotational power', items: [{ slug: 'goblet-squat', type: 'sets', prescription: { sets: 3, reps: 8, load_kg: 16 } }] }],
     });
-    await signInAs(page, ['athlete'], { name: 'Kabir' });
+    const email = await signInAs(page, ['athlete'], { name: 'Kabir' });
     await join(page, boxing.joinPath);
     await join(page, sc.joinPath);
 
@@ -69,6 +69,15 @@ test.describe('Today', () => {
 
     const today = page.getByRole('list', { name: 'This week' }).locator('[aria-current="date"]');
     await expect(today).toContainText('Today');
+    // A finished session drops below the one still to do.
+    const db = admin();
+    const kabir = await userIdByEmail(email);
+    const { data: powerSession } = await db.from('program_sessions').select('id, program_versions!inner(program_id)').eq('program_versions.program_id', sc.programId).eq('title', 'Rotational power').limit(1).single();
+    const onDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    const { error } = await db.from('session_logs').insert({ athlete_id: kabir, category_id: 'sc', title: 'Rotational power', on_date: onDate, completed_at: new Date().toISOString(), session_id: powerSession!.id, program_id: sc.programId });
+    expect(error).toBeNull();
+    await page.reload();
+    await expect(sessions.getByRole('article').first()).toHaveAccessibleName('Jab and footwork');
   });
 
   test('on a day without a session, Today says rest and names the next one', async ({ page }) => {
