@@ -16,6 +16,23 @@ const photos: Record<string, { src: string; framing: string }[]> = {
   ],
 };
 
+// A lesson's own photo: only one that shows this exact movement, since a wrong one teaches the wrong shape.
+// Openly licensed, so each carries its credit; the lesson page prints it. Add a coach's own photos here too.
+export const lessonPhotos: Record<string, { src: string; alt: string; credit: string; href: string }> = {
+  jab: {
+    src: '/images/lessons/jab.webp',
+    alt: 'A boxer in a gym throws a jab, rear hand up at the chin',
+    credit: 'Photo: expertinfantry, CC BY 2.0',
+    href: 'https://www.flickr.com/photos/58297778@N04/5432377189',
+  },
+  skipping: {
+    src: '/images/lessons/skipping.webp',
+    alt: 'A boxer in red skips rope on a London street',
+    credit: 'Photo: somewhereto_, CC BY-SA 2.0',
+    href: 'https://www.flickr.com/photos/61446856@N02/6211796087',
+  },
+};
+
 /** Picks the same photo for a slug every time, so tiles do not reshuffle between visits. */
 export function photoFor(category: string, slug: string) {
   const list = photos[category];
@@ -33,6 +50,15 @@ export function LessonPicture({ category, item, sizes }: { category: string; ite
     return (
       <span className={`${frame} bg-ink`}>
         <Image src={`https://i.ytimg.com/vi/${item.videoId}/hqdefault.jpg`} alt="" fill sizes={sizes} className={`object-cover ${zoom}`} />
+      </span>
+    );
+  const own = lessonPhotos[item.slug];
+  if (own)
+    return (
+      <span className={`${frame} bg-ink`}>
+        <span className={`absolute inset-0 ${zoom}`}>
+          <Image src={own.src} alt="" fill sizes={sizes} className="object-cover" />
+        </span>
       </span>
     );
   if (item.worked.length)

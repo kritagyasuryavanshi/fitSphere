@@ -1,3 +1,5 @@
+import { lessonPhotos } from '@/components/lesson-picture';
+import Image from 'next/image';
 import { Tag } from '@fitsphere/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -69,7 +71,8 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
   const check = category === 'boxing' ? movements.find((m) => m.id === movementFor(item.slug)) : undefined;
 
   // Nothing to show on the left (no video, no broken-link note, no key positions): the lesson leads in one column.
-  const oneColumn = guide || (!item.videoId && !item.videoBroken && !item.positions.length);
+  const photo = item.videoId ? undefined : lessonPhotos[item.slug];
+  const oneColumn = guide || (!item.videoId && !item.videoBroken && !item.positions.length && !photo);
   return (
     <main className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-8 md:px-10">
       <JsonLd data={breadcrumbs([guide ? ['Nutrition and diet', '/nutrition'] : [item.categoryName, `/learn/${category}`], [item.title, `/learn/${category}/${slug}`]])} />
@@ -98,6 +101,18 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
             <>
               {/* No empty video box before the lesson: only a broken link is worth a note. */}
               {item.videoBroken ? <p className="m-0 bg-mist p-4 text-[15px] text-muted rounded-card">This video is not available right now. The coach is fixing the link.</p> : null}
+              {photo ? (
+                <figure className="m-0 flex flex-col gap-2">
+                  <span className="relative block aspect-[4/3] w-full overflow-hidden bg-ink rounded-card">
+                    <Image src={photo.src} alt={photo.alt} fill priority sizes="(min-width: 768px) 55vw, 100vw" className="object-cover" />
+                  </span>
+                  <figcaption className="text-[13px] text-muted">
+                    <a href={photo.href} target="_blank" rel="noopener" className="underline underline-offset-4">
+                      {photo.credit}
+                    </a>
+                  </figcaption>
+                </figure>
+              ) : null}
               <PositionList positions={item.positions} />
             </>
           )}
