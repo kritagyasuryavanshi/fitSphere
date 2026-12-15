@@ -10,7 +10,7 @@ function safeBack(value: FormDataEntryValue | null): string {
   return s.startsWith('/') && !s.startsWith('//') && !s.includes('\\') ? s.split('#')[0]! : '/';
 }
 
-/** M4-18: reports a review, a message or a coach. The database checks the person can see it. */
+/** M4-18: reports a review, a message, a coach or a coach's video. The database checks the person can see it. */
 export async function reportContent(formData: FormData): Promise<void> {
   await requireSignedIn();
   const back = safeBack(formData.get('back'));

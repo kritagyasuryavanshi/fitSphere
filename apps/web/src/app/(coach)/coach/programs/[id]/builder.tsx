@@ -21,7 +21,7 @@ import { useHydrated } from '@/lib/use-hydrated';
 import { TextArea } from '../../../../welcome/fields';
 import { saveProgram } from '../actions';
 
-export type LibraryItem = { id: string; title: string; categoryId: string; categoryName: string; discipline: string };
+export type LibraryItem = { id: string; title: string; categoryId: string; categoryName: string; discipline: string; mine: boolean };
 type Program = { id: string; title: string; summary: string; weeks: number };
 const SHOWN = 60;
 const LEAVE = 'You have unsaved changes. Leave without saving?';
@@ -427,6 +427,7 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className="text-[15px] font-medium">{c.title}</span>
                   <span className="text-[13px] text-muted">
+                    {c.mine ? 'My video · ' : ''}
                     {c.categoryName} · {c.discipline}
                   </span>
                 </div>
@@ -442,7 +443,13 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
               Showing {SHOWN} of {found.length}. Search or pick a sport to find the rest.
             </p>
           ) : null}
-          <p className="m-0 text-[13px] text-muted">Only published, coach-verified drills appear here.</p>
+          <p className="m-0 text-[13px] text-muted">
+            Published drills and your own videos.{' '}
+            <a href="/coach/lessons/video" target="_blank" rel="noopener" className="font-medium underline underline-offset-4">
+              Add a video<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+            . Save your program, then reload this page to see it here.
+          </p>
         </section>
 
         <div className="flex flex-col gap-3">

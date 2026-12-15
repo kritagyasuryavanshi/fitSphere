@@ -30,7 +30,7 @@ async function Session({ params, searchParams }: PageProps<'/session/[id]'>) {
     supabase.from('program_sessions').select('week, day, title').eq('id', id).single(),
     supabase
       .from('session_items')
-      .select('position, type, prescription, cue, item_id, content_items(title, slug, status, disciplines(category_id))')
+      .select('position, type, prescription, cue, item_id, content_items(title, slug, status, athletes_only, disciplines(category_id))')
       .eq('session_id', id)
       .order('position'),
     supabase
@@ -61,7 +61,7 @@ async function Session({ params, searchParams }: PageProps<'/session/[id]'>) {
       prescription: it.prescription as Numbers,
       cue: it.cue,
       title: c?.title ?? 'No longer in the library',
-      href: live ? `/learn/${c.disciplines!.category_id}/${c.slug}` : null,
+      href: c?.athletes_only ? `/videos/${it.item_id}` : live ? `/learn/${c.disciplines!.category_id}/${c.slug}` : null,
     };
   });
   const itemLogs = log.data?.item_logs ?? [];
