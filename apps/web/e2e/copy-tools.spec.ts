@@ -18,7 +18,7 @@ test('a coach copies a program, then copies a week and saves it', async ({ page 
   await expect(page.getByText('Draft saved')).toBeVisible();
 
   await page.goto('/coach/programs');
-  await page.getByRole('button', { name: new RegExp(`^Copy.*${title}`) }).click();
+  await page.getByRole('button', { name: new RegExp(`^Duplicate.*${title}`) }).click();
   await expect(page).not.toHaveURL(new RegExp(programId));
   await expect(page).toHaveURL(/\/coach\/programs\/[0-9a-f-]{36}$/);
   await expect(page.getByLabel('Program name')).toHaveValue(`${title} (copy)`);
@@ -26,22 +26,22 @@ test('a coach copies a program, then copies a week and saves it', async ({ page 
   await expect(drills).toContainText('4 × 2 min');
 
   // Week 1 to every later week, all of them empty: no question asked.
-  await page.getByRole('button', { name: 'Copy week', exact: true }).click();
+  await page.getByRole('button', { name: 'Duplicate week', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Week 1 copied to week 2, 3, 4, 5, 6.');
   await page.getByRole('button', { name: 'Week 6', exact: true }).click();
   await expect(drills).toContainText('4 × 2 min');
 
   // Week 6 changes; week 1 does not. Then week 6 over week 2 asks first, and No changes nothing.
   await page.getByLabel('Title for session 1').fill('Power day');
-  await page.getByLabel('Copy week 6 to').selectOption('2');
+  await page.getByLabel('Duplicate week 6 to').selectOption('2');
   page.once('dialog', (d) => void d.dismiss());
-  await page.getByRole('button', { name: 'Copy week', exact: true }).click();
+  await page.getByRole('button', { name: 'Duplicate week', exact: true }).click();
   await page.getByRole('button', { name: 'Week 2', exact: true }).click();
   await expect(page.getByLabel('Title for session 1')).toHaveValue('Jab day');
   await page.getByRole('button', { name: 'Week 6', exact: true }).click();
-  await page.getByLabel('Copy week 6 to').selectOption('2');
+  await page.getByLabel('Duplicate week 6 to').selectOption('2');
   page.once('dialog', (d) => void d.accept());
-  await page.getByRole('button', { name: 'Copy week', exact: true }).click();
+  await page.getByRole('button', { name: 'Duplicate week', exact: true }).click();
   await page.getByRole('button', { name: 'Save draft' }).click();
   await expect(page.getByText('Draft saved')).toBeVisible();
   await page.getByRole('button', { name: 'Week 2', exact: true }).click();

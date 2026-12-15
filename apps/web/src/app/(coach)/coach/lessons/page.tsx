@@ -10,9 +10,9 @@ export const metadata: Metadata = { title: 'My lessons · FitSphere Coach' };
 
 const statuses: Record<string, { label: string; tab: string; variant: TagVariant; action: string }> = {
   draft: { label: 'Draft', tab: 'Drafts', variant: 'outline', action: 'Edit' },
-  in_review: { label: 'In review', tab: 'In review', variant: 'warning', action: 'View' },
+  in_review: { label: 'In review', tab: 'In review', variant: 'warning', action: 'See what you sent' },
   needs_changes: { label: 'Needs changes', tab: 'Needs changes', variant: 'danger', action: 'Fix and resubmit' },
-  published: { label: 'Live', tab: 'Live', variant: 'success', action: 'Open' },
+  published: { label: 'Live', tab: 'Live', variant: 'success', action: 'See it live' },
 };
 const kinds: Record<string, string> = { skill: 'Skill lesson', drill: 'Drill', exercise: 'Exercise', guide: 'Guide' };
 const day = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
@@ -98,7 +98,8 @@ async function Lessons({ searchParams }: PageProps<'/coach/lessons'>) {
           New lesson
         </Link>
       </div>
-      <nav aria-label="Lesson status" className="flex flex-wrap gap-2">
+      {/* Status tabs only once there are lessons to sort: on an empty page they are five zeros. */}
+      {data.length ? <nav aria-label="Lesson status" className="flex flex-wrap gap-2">
         {tabs.map(([k, name]) => {
           const count = k === 'all' ? data.length : data.filter((i) => i.status === k).length;
           const current = k === 'all' ? !filter : filter === k;
@@ -113,7 +114,7 @@ async function Lessons({ searchParams }: PageProps<'/coach/lessons'>) {
             </Link>
           );
         })}
-      </nav>
+      </nav> : null}
       {!data.length ? (
         <div className="flex flex-col items-start gap-3 bg-mist p-8 rounded-card">
           <p className="m-0 text-[18px] font-medium">No lessons yet</p>

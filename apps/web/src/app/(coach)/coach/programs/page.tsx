@@ -81,7 +81,7 @@ async function Programs({ searchParams }: PageProps<'/coach/programs'>) {
                 <form action={copyProgram}>
                   <input type="hidden" name="program" value={p.id} />
                   <button type="submit" className="inline-flex min-h-11 cursor-pointer items-center text-[15px] font-medium underline underline-offset-4">
-                    Copy<span className="sr-only">: {p.title}</span>
+                    Duplicate<span className="sr-only">: {p.title}</span>
                   </button>
                 </form>
               </div>

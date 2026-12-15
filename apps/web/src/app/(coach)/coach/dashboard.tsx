@@ -110,6 +110,10 @@ export async function Dashboard({ supabase, name, programIds }: { supabase: Db; 
     b.flags.filter((f) => f.type !== 'pain' || (!painShown.has(b.athleteId) && !!painShown.add(b.athleteId))).map((f) => ({ ...b, flag: f })),
   );
 
+  // One published program: the button opens its invite straight away. More than one: the list, to pick.
+  const published = [...new Set(versions.data!.map((v) => v.program_id))];
+  const inviteHref = published.length === 1 ? `/coach/programs/${published[0]}/invite` : '/coach/programs';
+
   return (
     <main className="wrap flex flex-col gap-8 pb-24 pt-6 md:pt-8">
       <div className="flex flex-col gap-6 rounded-panel bg-ink p-5 text-paper md:p-8">
@@ -121,7 +125,7 @@ export async function Dashboard({ supabase, name, programIds }: { supabase: Db; 
           <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] [--d:60ms] md:text-[80px]">Athletes</h1>
         </div>
         <div className="flex animate-enter flex-wrap gap-3 [--d:120ms]">
-          <Link href="/coach/programs" className={buttonClass({ variant: 'ghost' })}>
+          <Link href={inviteHref} className={buttonClass({ variant: 'ghost' })}>
             Invite links
           </Link>
           <Link href="/coach/programs/new" className={buttonClass({ variant: 'volt' })}>
@@ -130,7 +134,8 @@ export async function Dashboard({ supabase, name, programIds }: { supabase: Db; 
         </div>
       </div>
 
-      <dl aria-label="This week" className="m-0 grid grid-cols-2 gap-2 md:grid-cols-3">
+      {/* Phone: two across, the third full width, so no stat sits alone in half a row. */}
+      <dl aria-label="This week" className="m-0 grid grid-cols-2 gap-2 md:grid-cols-3 [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1">
         <Stat label="Active athletes" value={String(athletes)} />
         <Stat label="Sessions logged this week" value={String(loggedThisWeek)} />
         <Stat label="Average adherence" value={average === null ? '–' : `${average}%`} />

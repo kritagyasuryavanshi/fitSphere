@@ -98,6 +98,13 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
   const [query, setQuery] = useState('');
   const [sport, setSport] = useState('all');
   const search = useRef<HTMLInputElement>(null);
+  // Edit opens the drill's settings; on a phone they sit below every session, so Edit scrolls there.
+  const editor = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!selected) return;
+    editor.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    editor.current?.querySelector('select')?.focus({ preventScroll: true });
+  }, [selected]);
 
   // Day order, as they are saved; sessions on the same day keep the order they were added in.
   const inWeek = sessions.filter((s) => s.week === week).sort((a, b) => a.day - b.day);
@@ -166,6 +173,9 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
         ) : dirty ? (
           <span className="self-start text-[14px] font-medium text-muted">Unsaved changes</span>
         ) : null}
+        <p className="m-0 text-[14px] text-ink-soft">
+          Save draft keeps changes to yourself. Publish changes sends them to athletes. Athletes already in the program see them from tomorrow.
+        </p>
         <Input
           label="Program name"
           name="title"
@@ -251,7 +261,8 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
                   const error = it.unavailable ? 'No longer published in the library. Remove it to save.' : prescriptionError(it);
                   return (
                     <li key={it.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-2">
-                      <div className="flex min-w-0 flex-1 flex-col">
+                      {/* The name takes the whole row on a phone; the actions wrap below it. */}
+                      <div className="flex min-w-0 flex-[1_1_100%] flex-col sm:flex-[1_1_0]">
                         <span className="text-[16px] font-medium">{it.title}</span>
                         <span className={`text-[14px] ${error ? 'font-medium text-danger' : 'text-muted'}`}>{error ?? describePrescription(it.type, it)}</span>
                       </div>
@@ -315,7 +326,7 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
         {weeks > 1 && inWeek.length ? (
           <div className="flex flex-wrap items-end gap-3 border-t border-line pt-5">
             <label className="flex flex-col gap-2 text-[15px] font-medium">
-              Copy week {week} to
+              Duplicate week {week} to
               <select key={week} ref={copySelect} className="min-h-12 border border-line-strong bg-paper px-3 text-[16px] font-normal rounded-xl">
                 {week < weeks ? <option value="">All later weeks</option> : null}
                 {Array.from({ length: weeks }, (_, i) => i + 1)
@@ -328,7 +339,7 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
               </select>
             </label>
             <Button type="button" variant="light" onClick={() => copyTo(copySelect.current!.value)}>
-              Copy week
+              Duplicate week
             </Button>
           </div>
         ) : null}
@@ -339,7 +350,7 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
 
       <aside className="flex flex-col gap-6 self-start md:sticky md:top-24">
         {chosen && selected ? (
-          <section aria-labelledby="selected" className="flex animate-enter flex-col gap-4 rounded-panel border-2 border-ink bg-paper p-6">
+          <section ref={editor} aria-labelledby="selected" className="flex scroll-mt-24 animate-enter flex-col gap-4 rounded-panel border-2 border-ink bg-paper p-6">
             <h2 id="selected" className="m-0 text-[20px] font-medium">
               {chosen.title}
             </h2>
@@ -418,7 +429,7 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
             ))}
           </div>
           {/* Fixed above the phone's tabs: the session itself is usually off screen. */}
-          <p role="status" className="pointer-events-none fixed inset-x-4 bottom-28 z-40 m-0 mx-auto max-w-[420px] rounded-panel bg-ink px-5 py-3 text-center text-[15px] font-medium text-paper empty:hidden md:bottom-8">
+          <p role="status" className="pointer-events-none fixed inset-x-4 bottom-48 z-40 m-0 mx-auto max-w-[420px] rounded-panel bg-ink px-5 py-3 text-center text-[15px] font-medium text-paper empty:hidden md:bottom-8">
             {added}
           </p>
           <ul aria-label="Library results" className="relative m-0 flex max-h-[420px] list-none flex-col overflow-y-auto p-0">
@@ -452,25 +463,28 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
           </p>
         </section>
 
-        <div className="flex flex-col gap-3">
-          {unavailable ? (
-            <p className="m-0 text-[14px] font-medium text-danger">Remove the drills marked as no longer published before you save.</p>
-          ) : errors.length ? (
-            <p className="m-0 text-[14px] font-medium text-danger">Fix the numbers marked in red before you save.</p>
-          ) : state.error && state.field !== 'title' ? (
-            <p role="alert" className="m-0 text-[14px] font-medium text-danger">
-              {state.error}
-            </p>
-          ) : null}
-          <Button type="submit" name="intent" value="publish" disabled={!hydrated || pending || errors.length > 0 || unavailable || !sessions.length}>
-            Publish changes
-          </Button>
+      </aside>
+      {/* Save and Publish stay on screen: on a phone above the tabs, on a desktop at the bottom of the side column. */}
+      <div className="sticky bottom-[calc(63px+max(20px,env(safe-area-inset-bottom)))] z-20 -mx-4 flex flex-col gap-2 border-t border-line bg-paper px-4 py-3 md:bottom-4 md:col-start-2 md:mx-0 md:rounded-panel md:border md:p-4 md:shadow-[0_8px_24px_rgb(0_0_0/0.08)]">
+        {unavailable ? (
+          <p className="m-0 text-[14px] font-medium text-danger">Remove the drills marked as no longer published before you save.</p>
+        ) : errors.length ? (
+          <p className="m-0 text-[14px] font-medium text-danger">Fix the numbers marked in red before you save.</p>
+        ) : state.error && state.field !== 'title' ? (
+          <p role="alert" className="m-0 text-[14px] font-medium text-danger">
+            {state.error}
+          </p>
+        ) : null}
+        {/* Side by side on a phone; stacked in the narrow side column, side by side again from xl. */}
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-1 xl:grid-cols-2">
           <Button type="submit" name="intent" value="save" variant="light" disabled={!hydrated || pending || errors.length > 0 || unavailable}>
             Save draft
           </Button>
-          <p className="m-0 text-[14px] text-muted">Athletes already in the program see published changes from tomorrow.</p>
+          <Button type="submit" name="intent" value="publish" disabled={!hydrated || pending || errors.length > 0 || unavailable || !sessions.length}>
+            Publish changes
+          </Button>
         </div>
-      </aside>
+      </div>
     </form>
   );
 }
