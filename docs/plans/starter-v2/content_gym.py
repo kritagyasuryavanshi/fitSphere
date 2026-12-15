@@ -26,7 +26,7 @@ GYM_CARDS = [
             'Feet flat, shoulder blades squeezed together and down.',
             'Press both dumbbells up until your arms are straight over your shoulders.',
             'Lower them slowly to the sides of your upper chest, elbows at about 45 degrees.',
-            'After the last rep, bring the dumbbells to your chest and sit up with them on your thighs.',
+            'After the last rep, bring the dumbbells to your chest, lift your knees to meet them, and rock up to sit.',
         ],
         'notes': [
             {'kind': 'cue', 'body': 'Low slope, not steep.'},
@@ -42,7 +42,7 @@ GYM_CARDS = [
             fault('Elbows flare', 'Your elbows point straight out to the sides.', 'Elbows in a little.', 'Tuck your elbows to about 45 degrees.'),
         ],
         'safety': 'choose dumbbells you can control for every rep. Stop if your shoulders hurt.',
-        'dose': [{'label': 'Incline press', 'value': '3 x 10', 'note': 'Rest 2 min between sets.'}],
+        'dose': [{'label': 'Incline press', 'value': '2 to 3 x 8 to 12', 'note': 'Rest 90 s to 2 min between sets.'}],
         'mistakes': 'Bench too steep. Dumbbells crash together. Elbows flare.',
     },
     card('dumbbell-lateral-raise', 'Dumbbell lateral raise', 'shoulders',
@@ -90,7 +90,7 @@ GYM_CARDS = [
           'Let the pad rise slowly until your legs are almost straight.'],
          ['Knees in line with the pivot.', 'Squeeze at the bottom.', 'Slow on the way back.'],
          ('Slow lowering', 'take 3 seconds to let the pad rise. 10 reps.'),
-         'a lighter weight.',
+         'a lighter weight. No machine? Lie face down and curl a light dumbbell held between your feet, or slide your heels in on the floor.',
          'the next weight up, when every set reaches 15 reps.',
          [('Hips lift', 'Your hips rise off the seat as you pull.', 'Hips down.', 'Lock the thigh pad tight and use a lighter weight.'),
           ('Fast return', 'The weight stack slams back.', 'Slow on the way back.', 'Take 2 to 3 seconds to let the pad rise.')],
@@ -107,7 +107,7 @@ GYM_CARDS = [
           'Let the bar rise slowly until your forearms are just above level. Your elbows stay at your sides.'],
          ['Elbows pinned to your sides.', 'Straight arms at the bottom.', 'Slow on the way up.'],
          ('Pause pushdown', 'hold the bottom for 2 seconds on each rep. 10 reps.'),
-         'a lighter weight.',
+         'a lighter weight. No cable? Hold one dumbbell overhead in both hands and lower it behind your head.',
          'the next weight up, when every set reaches 15 reps.',
          [('Elbows move', 'Your elbows swing forward and back.', 'Elbows pinned.', 'Use a lighter weight and keep your elbows at your sides.'),
           ('Body leans in', 'You push the weight down with your body weight.', 'Body still.', 'Stand tall with only a small lean.')],
@@ -133,11 +133,16 @@ SETS = {
 RIR = {1: '4', 2: '3', 3: '3', 4: '2 or 3', 5: '2 or 3', 6: '2', 7: '2', 8: '2'}
 
 
-def cue(w, lo, hi, small, each=''):
+NO_MACHINE = {'seated-leg-curl': ' No machine? See the lesson.', 'cable-triceps-pushdown': ' No cable? See the lesson.'}
+
+
+def cue(w, slug, lo, hi, small, each=''):
     left = '1 or 2' if small and w == 7 else RIR[w]
     if w == 1:
-        return f'{lo} to {hi} reps{each}. Learn it: pick a weight that leaves about {left} reps in the tank.'
-    return f'{lo} to {hi} reps{each}, stop with {left} left. All sets at {hi}? Next weight up, back to {lo}.'
+        text = f'Aim for {lo} to {hi} reps{each}. Pick a weight that leaves about {left} more clean reps.'
+    else:
+        text = f'{lo} to {hi} reps{each}; stop when {left} more clean reps are left. All sets at {hi}? Go heavier, back to {lo}.'
+    return text + NO_MACHINE.get(slug, '')
 
 
 def gym_plan():
@@ -148,11 +153,12 @@ def gym_plan():
             items = [WARM]
             for (slug, lo, hi, small), counts in zip(moves, SETS[name]):
                 each = ' each leg' if slug == 'reverse-lunge' else ' each arm' if slug == 'dumbbell-row' else ''
-                items.append(sets(slug, counts[phase], lo, cue(w, lo, hi, small, each)))
+                # The app suggests more weight once every set reaches the prescribed reps, so prescribe the top of the range.
+                items.append(sets(slug, counts[phase], hi, cue(w, slug, lo, hi, small, each)))
             items.append(COOL)
             sessions.append({'week': w, 'day': day, 'title': title, 'items': items})
     return {'slug': 'gym-foundations-v2', 'category': 'gym', 'title': 'Gym Foundations', 'weeks': 8,
-            'summary': 'Eight weeks to build your first muscle in a gym, 3 full-body days a week, 35 to 55 minutes. Six moves a day, 8 to 12 reps, never to failure. Add reps, then weight, then sets.',
+            'summary': 'Eight weeks to build your first muscle in a gym, 3 full-body days a week, 35 to 55 minutes. Six moves a day, 8 to 20 reps, never to failure. Add reps, then weight, then sets.',
             'sessions': sessions}
 
 

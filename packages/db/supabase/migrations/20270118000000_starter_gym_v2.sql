@@ -11,7 +11,7 @@ select public.seed_starter($cards$[
    "Feet flat, shoulder blades squeezed together and down.",
    "Press both dumbbells up until your arms are straight over your shoulders.",
    "Lower them slowly to the sides of your upper chest, elbows at about 45 degrees.",
-   "After the last rep, bring the dumbbells to your chest and sit up with them on your thighs."
+   "After the last rep, bring the dumbbells to your chest, lift your knees to meet them, and rock up to sit."
   ],
   "notes": [
    {
@@ -67,8 +67,8 @@ select public.seed_starter($cards$[
   "dose": [
    {
     "label": "Incline press",
-    "value": "3 x 10",
-    "note": "Rest 2 min between sets."
+    "value": "2 to 3 x 8 to 12",
+    "note": "Rest 90 s to 2 min between sets."
    }
   ],
   "mistakes": "Bench too steep. Dumbbells crash together. Elbows flare."
@@ -286,7 +286,7 @@ select public.seed_starter($cards$[
    },
    {
     "kind": "easier",
-    "body": "a lighter weight."
+    "body": "a lighter weight. No machine? Lie face down and curl a light dumbbell held between your feet, or slide your heels in on the floor."
    },
    {
     "kind": "harder",
@@ -369,7 +369,7 @@ select public.seed_starter($cards$[
    },
    {
     "kind": "easier",
-    "body": "a lighter weight."
+    "body": "a lighter weight. No cable? Hold one dumbbell overhead in both hands and lower it behind your head."
    },
    {
     "kind": "harder",
@@ -415,7 +415,7 @@ select public.seed_starter($cards$[
   "category": "gym",
   "title": "Gym Foundations",
   "weeks": 8,
-  "summary": "Eight weeks to build your first muscle in a gym, 3 full-body days a week, 35 to 55 minutes. Six moves a day, 8 to 12 reps, never to failure. Add reps, then weight, then sets.",
+  "summary": "Eight weeks to build your first muscle in a gym, 3 full-body days a week, 35 to 55 minutes. Six moves a day, 8 to 20 reps, never to failure. Add reps, then weight, then sets.",
   "sessions": [
    {
     "week": 1,
@@ -434,54 +434,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps. Learn it: pick a weight that leaves about 4 reps in the tank."
+      "cue": "Aim for 8 to 12 reps. Pick a weight that leaves about 4 more clean reps."
      },
      {
       "item": "dumbbell-bench-press",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps. Learn it: pick a weight that leaves about 4 reps in the tank."
+      "cue": "Aim for 8 to 12 reps. Pick a weight that leaves about 4 more clean reps."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps each arm. Learn it: pick a weight that leaves about 4 reps in the tank."
+      "cue": "Aim for 8 to 12 reps each arm. Pick a weight that leaves about 4 more clean reps."
      },
      {
       "item": "romanian-deadlift",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps. Learn it: pick a weight that leaves about 4 reps in the tank."
+      "cue": "Aim for 8 to 12 reps. Pick a weight that leaves about 4 more clean reps."
      },
      {
       "item": "dumbbell-lateral-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps. Learn it: pick a weight that leaves about 4 reps in the tank."
+      "cue": "Aim for 12 to 20 reps. Pick a weight that leaves about 4 more clean reps."
      },
      {
       "item": "dumbbell-curl",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps. Learn it: pick a weight that leaves about 4 reps in the tank."
+      "cue": "Aim for 10 to 15 reps. Pick a weight that leaves about 4 more clean reps."
      },
      {
       "item": "full-body-cool-down",
@@ -509,54 +509,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 10
       },
-      "cue": "8 to 10 reps each leg. Learn it: pick a weight that leaves about 4 reps in the tank."
+      "cue": "Aim for 8 to 10 reps each leg. Pick a weight that leaves about 4 more clean reps."
      },
      {
       "item": "incline-dumbbell-press",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps. Learn it: pick a weight that leaves about 4 reps in the tank."
+      "cue": "Aim for 8 to 12 reps. Pick a weight that leaves about 4 more clean reps."
      },
      {
       "item": "lat-pulldown",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps. Learn it: pick a weight that leaves about 4 reps in the tank."
+      "cue": "Aim for 8 to 12 reps. Pick a weight that leaves about 4 more clean reps."
      },
      {
       "item": "seated-leg-curl",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps. Learn it: pick a weight that leaves about 4 reps in the tank."
+      "cue": "Aim for 10 to 15 reps. Pick a weight that leaves about 4 more clean reps. No machine? See the lesson."
      },
      {
       "item": "cable-triceps-pushdown",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps. Learn it: pick a weight that leaves about 4 reps in the tank."
+      "cue": "Aim for 10 to 15 reps. Pick a weight that leaves about 4 more clean reps. No cable? See the lesson."
      },
      {
       "item": "standing-calf-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps. Learn it: pick a weight that leaves about 4 reps in the tank."
+      "cue": "Aim for 12 to 20 reps. Pick a weight that leaves about 4 more clean reps."
      },
      {
       "item": "full-body-cool-down",
@@ -584,54 +584,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps. Learn it: pick a weight that leaves about 4 reps in the tank."
+      "cue": "Aim for 8 to 12 reps. Pick a weight that leaves about 4 more clean reps."
      },
      {
       "item": "dumbbell-bench-press",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps. Learn it: pick a weight that leaves about 4 reps in the tank."
+      "cue": "Aim for 8 to 12 reps. Pick a weight that leaves about 4 more clean reps."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps each arm. Learn it: pick a weight that leaves about 4 reps in the tank."
+      "cue": "Aim for 8 to 12 reps each arm. Pick a weight that leaves about 4 more clean reps."
      },
      {
       "item": "romanian-deadlift",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps. Learn it: pick a weight that leaves about 4 reps in the tank."
+      "cue": "Aim for 8 to 12 reps. Pick a weight that leaves about 4 more clean reps."
      },
      {
       "item": "dumbbell-lateral-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps. Learn it: pick a weight that leaves about 4 reps in the tank."
+      "cue": "Aim for 12 to 20 reps. Pick a weight that leaves about 4 more clean reps."
      },
      {
       "item": "standing-calf-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps. Learn it: pick a weight that leaves about 4 reps in the tank."
+      "cue": "Aim for 12 to 20 reps. Pick a weight that leaves about 4 more clean reps."
      },
      {
       "item": "full-body-cool-down",
@@ -659,54 +659,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-bench-press",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps each arm, stop with 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps each arm; stop when 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "romanian-deadlift",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-lateral-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 3 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 3 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "dumbbell-curl",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps, stop with 3 left. All sets at 15? Next weight up, back to 10."
+      "cue": "10 to 15 reps; stop when 3 more clean reps are left. All sets at 15? Go heavier, back to 10."
      },
      {
       "item": "full-body-cool-down",
@@ -734,54 +734,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 10
       },
-      "cue": "8 to 10 reps each leg, stop with 3 left. All sets at 10? Next weight up, back to 8."
+      "cue": "8 to 10 reps each leg; stop when 3 more clean reps are left. All sets at 10? Go heavier, back to 8."
      },
      {
       "item": "incline-dumbbell-press",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "lat-pulldown",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "seated-leg-curl",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps, stop with 3 left. All sets at 15? Next weight up, back to 10."
+      "cue": "10 to 15 reps; stop when 3 more clean reps are left. All sets at 15? Go heavier, back to 10. No machine? See the lesson."
      },
      {
       "item": "cable-triceps-pushdown",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps, stop with 3 left. All sets at 15? Next weight up, back to 10."
+      "cue": "10 to 15 reps; stop when 3 more clean reps are left. All sets at 15? Go heavier, back to 10. No cable? See the lesson."
      },
      {
       "item": "standing-calf-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 3 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 3 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "full-body-cool-down",
@@ -809,54 +809,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-bench-press",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps each arm, stop with 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps each arm; stop when 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "romanian-deadlift",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-lateral-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 3 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 3 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "standing-calf-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 3 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 3 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "full-body-cool-down",
@@ -884,54 +884,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-bench-press",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps each arm, stop with 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps each arm; stop when 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "romanian-deadlift",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-lateral-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 3 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 3 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "dumbbell-curl",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps, stop with 3 left. All sets at 15? Next weight up, back to 10."
+      "cue": "10 to 15 reps; stop when 3 more clean reps are left. All sets at 15? Go heavier, back to 10."
      },
      {
       "item": "full-body-cool-down",
@@ -959,54 +959,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 10
       },
-      "cue": "8 to 10 reps each leg, stop with 3 left. All sets at 10? Next weight up, back to 8."
+      "cue": "8 to 10 reps each leg; stop when 3 more clean reps are left. All sets at 10? Go heavier, back to 8."
      },
      {
       "item": "incline-dumbbell-press",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "lat-pulldown",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "seated-leg-curl",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps, stop with 3 left. All sets at 15? Next weight up, back to 10."
+      "cue": "10 to 15 reps; stop when 3 more clean reps are left. All sets at 15? Go heavier, back to 10. No machine? See the lesson."
      },
      {
       "item": "cable-triceps-pushdown",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps, stop with 3 left. All sets at 15? Next weight up, back to 10."
+      "cue": "10 to 15 reps; stop when 3 more clean reps are left. All sets at 15? Go heavier, back to 10. No cable? See the lesson."
      },
      {
       "item": "standing-calf-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 3 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 3 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "full-body-cool-down",
@@ -1034,54 +1034,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-bench-press",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps each arm, stop with 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps each arm; stop when 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "romanian-deadlift",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-lateral-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 3 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 3 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "standing-calf-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 3 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 3 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "full-body-cool-down",
@@ -1109,54 +1109,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 or 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 or 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-bench-press",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 or 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 or 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps each arm, stop with 2 or 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps each arm; stop when 2 or 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "romanian-deadlift",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 or 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 or 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-lateral-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 2 or 3 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 2 or 3 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "dumbbell-curl",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps, stop with 2 or 3 left. All sets at 15? Next weight up, back to 10."
+      "cue": "10 to 15 reps; stop when 2 or 3 more clean reps are left. All sets at 15? Go heavier, back to 10."
      },
      {
       "item": "full-body-cool-down",
@@ -1184,54 +1184,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 10
       },
-      "cue": "8 to 10 reps each leg, stop with 2 or 3 left. All sets at 10? Next weight up, back to 8."
+      "cue": "8 to 10 reps each leg; stop when 2 or 3 more clean reps are left. All sets at 10? Go heavier, back to 8."
      },
      {
       "item": "incline-dumbbell-press",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 or 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 or 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "lat-pulldown",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 or 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 or 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "seated-leg-curl",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps, stop with 2 or 3 left. All sets at 15? Next weight up, back to 10."
+      "cue": "10 to 15 reps; stop when 2 or 3 more clean reps are left. All sets at 15? Go heavier, back to 10. No machine? See the lesson."
      },
      {
       "item": "cable-triceps-pushdown",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps, stop with 2 or 3 left. All sets at 15? Next weight up, back to 10."
+      "cue": "10 to 15 reps; stop when 2 or 3 more clean reps are left. All sets at 15? Go heavier, back to 10. No cable? See the lesson."
      },
      {
       "item": "standing-calf-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 2 or 3 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 2 or 3 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "full-body-cool-down",
@@ -1259,54 +1259,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 or 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 or 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-bench-press",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 or 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 or 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps each arm, stop with 2 or 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps each arm; stop when 2 or 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "romanian-deadlift",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 or 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 or 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-lateral-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 2 or 3 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 2 or 3 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "standing-calf-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 2 or 3 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 2 or 3 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "full-body-cool-down",
@@ -1334,54 +1334,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 or 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 or 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-bench-press",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 or 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 or 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps each arm, stop with 2 or 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps each arm; stop when 2 or 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "romanian-deadlift",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 or 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 or 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-lateral-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 2 or 3 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 2 or 3 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "dumbbell-curl",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps, stop with 2 or 3 left. All sets at 15? Next weight up, back to 10."
+      "cue": "10 to 15 reps; stop when 2 or 3 more clean reps are left. All sets at 15? Go heavier, back to 10."
      },
      {
       "item": "full-body-cool-down",
@@ -1409,54 +1409,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 10
       },
-      "cue": "8 to 10 reps each leg, stop with 2 or 3 left. All sets at 10? Next weight up, back to 8."
+      "cue": "8 to 10 reps each leg; stop when 2 or 3 more clean reps are left. All sets at 10? Go heavier, back to 8."
      },
      {
       "item": "incline-dumbbell-press",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 or 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 or 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "lat-pulldown",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 or 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 or 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "seated-leg-curl",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps, stop with 2 or 3 left. All sets at 15? Next weight up, back to 10."
+      "cue": "10 to 15 reps; stop when 2 or 3 more clean reps are left. All sets at 15? Go heavier, back to 10. No machine? See the lesson."
      },
      {
       "item": "cable-triceps-pushdown",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps, stop with 2 or 3 left. All sets at 15? Next weight up, back to 10."
+      "cue": "10 to 15 reps; stop when 2 or 3 more clean reps are left. All sets at 15? Go heavier, back to 10. No cable? See the lesson."
      },
      {
       "item": "standing-calf-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 2 or 3 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 2 or 3 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "full-body-cool-down",
@@ -1484,54 +1484,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 or 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 or 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-bench-press",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 or 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 or 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps each arm, stop with 2 or 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps each arm; stop when 2 or 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "romanian-deadlift",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 or 3 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 or 3 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-lateral-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 2 or 3 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 2 or 3 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "standing-calf-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 2 or 3 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 2 or 3 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "full-body-cool-down",
@@ -1559,54 +1559,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-bench-press",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps each arm, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps each arm; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "romanian-deadlift",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-lateral-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 2 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 2 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "dumbbell-curl",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps, stop with 2 left. All sets at 15? Next weight up, back to 10."
+      "cue": "10 to 15 reps; stop when 2 more clean reps are left. All sets at 15? Go heavier, back to 10."
      },
      {
       "item": "full-body-cool-down",
@@ -1634,54 +1634,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 10
       },
-      "cue": "8 to 10 reps each leg, stop with 2 left. All sets at 10? Next weight up, back to 8."
+      "cue": "8 to 10 reps each leg; stop when 2 more clean reps are left. All sets at 10? Go heavier, back to 8."
      },
      {
       "item": "incline-dumbbell-press",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "lat-pulldown",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "seated-leg-curl",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps, stop with 2 left. All sets at 15? Next weight up, back to 10."
+      "cue": "10 to 15 reps; stop when 2 more clean reps are left. All sets at 15? Go heavier, back to 10. No machine? See the lesson."
      },
      {
       "item": "cable-triceps-pushdown",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps, stop with 2 left. All sets at 15? Next weight up, back to 10."
+      "cue": "10 to 15 reps; stop when 2 more clean reps are left. All sets at 15? Go heavier, back to 10. No cable? See the lesson."
      },
      {
       "item": "standing-calf-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 2 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 2 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "full-body-cool-down",
@@ -1709,54 +1709,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-bench-press",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps each arm, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps each arm; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "romanian-deadlift",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-lateral-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 2 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 2 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "standing-calf-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 2 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 2 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "full-body-cool-down",
@@ -1784,54 +1784,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-bench-press",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps each arm, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps each arm; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "romanian-deadlift",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-lateral-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 1 or 2 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 1 or 2 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "dumbbell-curl",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps, stop with 1 or 2 left. All sets at 15? Next weight up, back to 10."
+      "cue": "10 to 15 reps; stop when 1 or 2 more clean reps are left. All sets at 15? Go heavier, back to 10."
      },
      {
       "item": "full-body-cool-down",
@@ -1859,54 +1859,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 10
       },
-      "cue": "8 to 10 reps each leg, stop with 2 left. All sets at 10? Next weight up, back to 8."
+      "cue": "8 to 10 reps each leg; stop when 2 more clean reps are left. All sets at 10? Go heavier, back to 8."
      },
      {
       "item": "incline-dumbbell-press",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "lat-pulldown",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "seated-leg-curl",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps, stop with 1 or 2 left. All sets at 15? Next weight up, back to 10."
+      "cue": "10 to 15 reps; stop when 1 or 2 more clean reps are left. All sets at 15? Go heavier, back to 10. No machine? See the lesson."
      },
      {
       "item": "cable-triceps-pushdown",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps, stop with 1 or 2 left. All sets at 15? Next weight up, back to 10."
+      "cue": "10 to 15 reps; stop when 1 or 2 more clean reps are left. All sets at 15? Go heavier, back to 10. No cable? See the lesson."
      },
      {
       "item": "standing-calf-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 1 or 2 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 1 or 2 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "full-body-cool-down",
@@ -1934,54 +1934,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-bench-press",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps each arm, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps each arm; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "romanian-deadlift",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-lateral-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 1 or 2 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 1 or 2 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "standing-calf-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 1 or 2 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 1 or 2 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "full-body-cool-down",
@@ -2009,54 +2009,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-bench-press",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps each arm, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps each arm; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "romanian-deadlift",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-lateral-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 2 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 2 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "dumbbell-curl",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps, stop with 2 left. All sets at 15? Next weight up, back to 10."
+      "cue": "10 to 15 reps; stop when 2 more clean reps are left. All sets at 15? Go heavier, back to 10."
      },
      {
       "item": "full-body-cool-down",
@@ -2084,54 +2084,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 10
       },
-      "cue": "8 to 10 reps each leg, stop with 2 left. All sets at 10? Next weight up, back to 8."
+      "cue": "8 to 10 reps each leg; stop when 2 more clean reps are left. All sets at 10? Go heavier, back to 8."
      },
      {
       "item": "incline-dumbbell-press",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "lat-pulldown",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "seated-leg-curl",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps, stop with 2 left. All sets at 15? Next weight up, back to 10."
+      "cue": "10 to 15 reps; stop when 2 more clean reps are left. All sets at 15? Go heavier, back to 10. No machine? See the lesson."
      },
      {
       "item": "cable-triceps-pushdown",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 10
+       "reps": 15
       },
-      "cue": "10 to 15 reps, stop with 2 left. All sets at 15? Next weight up, back to 10."
+      "cue": "10 to 15 reps; stop when 2 more clean reps are left. All sets at 15? Go heavier, back to 10. No cable? See the lesson."
      },
      {
       "item": "standing-calf-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 2 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 2 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "full-body-cool-down",
@@ -2159,54 +2159,54 @@ select public.seed_starter($cards$[
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-bench-press",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-row",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps each arm, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps each arm; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "romanian-deadlift",
       "type": "sets",
       "prescription": {
        "sets": 3,
-       "reps": 8
+       "reps": 12
       },
-      "cue": "8 to 12 reps, stop with 2 left. All sets at 12? Next weight up, back to 8."
+      "cue": "8 to 12 reps; stop when 2 more clean reps are left. All sets at 12? Go heavier, back to 8."
      },
      {
       "item": "dumbbell-lateral-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 2 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 2 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "standing-calf-raise",
       "type": "sets",
       "prescription": {
        "sets": 2,
-       "reps": 12
+       "reps": 20
       },
-      "cue": "12 to 20 reps, stop with 2 left. All sets at 20? Next weight up, back to 12."
+      "cue": "12 to 20 reps; stop when 2 more clean reps are left. All sets at 20? Go heavier, back to 12."
      },
      {
       "item": "full-body-cool-down",
