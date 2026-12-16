@@ -68,3 +68,10 @@ Confirmed and open, most urgent first:
 - Lesson: e2e tests that use "a sample lesson" break when a sample becomes real. Pick one that stays a sample, such as `cable-fly` or `med-ball-rotational-throw`.
 - Known limit: the home plan adds reps each week, but the app still suggests +2.5 kg once a week's reps are hit. Fine with a fixed dumbbell; an auto-progress rule per plan is a separate idea.
 - 2026-12-16: the owner said go. Migrations pushed (dry run, push, up to date), checked in production (4 new plans ready, 3 old retired), then #159, #160, #161 squash-merged in order. Stacked PRs after a squash merge: retarget to main, merge main in, keep the branch side of each conflict after checking main matches the parent branch.
+
+## Review fixes (2026-12-16, after the plans went live)
+- #162: a server action call rejects with a `TypeError` when the network is down. `orOffline` in the player turns that into a form error, so the set stays to retry. No offline queue.
+- #163: the builder was keyed on `programs.updated_at`, which the profile switch also moves. Now keyed on the draft (id, title, summary, weeks, session ids). A draft save rewrites session ids.
+- #164: `export_my_data` adds `bookings`, `coach_debts`, `reports_filed`. Reports about a person stay out. Codex: no P1.
+- #165: `sendFailures` makes failed sends a job failure for the health alert.
+- Lesson: run `npm run db:reset` before `npm run test:db` after e2e runs, or seeded tests fail on leftover rows.
