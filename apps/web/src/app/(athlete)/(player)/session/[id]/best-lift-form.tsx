@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react';
 import { parseLoad } from '@/lib/session-player';
 import { useHydrated } from '@/lib/use-hydrated';
 import { saveLiftMax } from './actions';
+import { offline, orOffline } from './offline';
 import type { BestLift } from './player';
 
 /** Where the planned kg comes from, and the field to enter or correct the best lift. Open while none is known. */
@@ -40,7 +41,7 @@ export function BestLiftForm({ session, item, percent, best }: { session: string
             if (!kg) return setError('Enter your best lift in kg, up to 500.');
             setError('');
             start(async () => {
-              const result = await saveLiftMax(session, item, kg);
+              const result = await orOffline(() => saveLiftMax(session, item, kg), offline('Your best lift'));
               if ('error' in result) setError(result.error);
               else setOpen(false);
             });

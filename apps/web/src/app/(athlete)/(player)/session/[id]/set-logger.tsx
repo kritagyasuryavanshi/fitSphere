@@ -8,6 +8,7 @@ import type { LastTime } from '@/lib/session-player';
 import { parseLoad } from '@/lib/session-player';
 import { useHydrated } from '@/lib/use-hydrated';
 import { logSet } from './actions';
+import { offline, orOffline } from './offline';
 import { BestLiftForm } from './best-lift-form';
 import { useTicking, useWakeLock } from './timer-hooks';
 
@@ -134,7 +135,7 @@ export function SetLogger({
     // A rest follows the set in progress; correcting an earlier set leaves any rest as it is.
     const wasOpen = current === openSet(rows);
     start(async () => {
-      const result = await logSet({ session, date, position: drill.position, ...row });
+      const result = await orOffline(() => logSet({ session, date, position: drill.position, ...row }), offline(`Set ${row.setNo}`));
       if ('error' in result) {
         setError(result.error);
         return;

@@ -109,4 +109,31 @@ test.describe('Set logger', () => {
       ['10xbw@7', '10xbw@6'],
     ]);
   });
+  test('with no connection a set stays on screen to retry, and the player stays', async ({ page, context }) => {
+    const { joinPath } = await coachWithProgram(`Offline Gym ${Date.now()}`, {
+      category: 'gym',
+      coachName: 'Ananya',
+      sessions: [{ day: 1, title: 'Upper A', items: [{ slug: 'push-up', type: 'sets', prescription: { sets: 2, reps: 10 } }] }],
+    });
+    await signInAs(page, ['athlete'], { name: 'Neha' });
+    await page.goto(joinPath);
+    await page.getByRole('button', { name: 'Join program' }).click();
+    await expect(page.getByText(/You are in/)).toBeVisible();
+    await page.goto('/today');
+    await page.getByRole('link', { name: 'Start session: Upper A' }).click();
+
+    const sets = page.getByRole('region', { name: 'Your sets' });
+    const form = sets.getByRole('form', { name: 'Set 1' });
+    await form.getByLabel('Reps').fill('9');
+    await form.getByLabel('Effort 7 of 10').check({ force: true });
+    await context.setOffline(true);
+    await form.getByRole('button', { name: 'Log set 1' }).click();
+    await expect(form.getByRole('alert')).toHaveText('No connection. Set 1 is not saved yet. Try again when you are back online.');
+    await expect(page.getByRole('heading', { level: 1, name: 'Push-up' })).toBeVisible();
+    await expect(form.getByLabel('Reps')).toHaveValue('9');
+
+    await context.setOffline(false);
+    await form.getByRole('button', { name: 'Log set 1' }).click();
+    await expect(sets.getByText('Rest before set 2')).toBeVisible();
+  });
 });

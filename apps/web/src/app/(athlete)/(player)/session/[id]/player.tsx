@@ -9,6 +9,7 @@ import { describePrescription, type Numbers, type PrescriptionType } from '@/lib
 import { firstOpen, type LastTime, timerPlan } from '@/lib/session-player';
 import { useHydrated } from '@/lib/use-hydrated';
 import { finishSession, logDrill } from './actions';
+import { offline, orOffline } from './offline';
 import { SetLogger, type SetRow } from './set-logger';
 import { useTicking, useWakeLock } from './timer-hooks';
 
@@ -117,7 +118,7 @@ function LogForm({ drill, existing, autoRounds, coach, last, review, onSaved, se
     setError('');
     const entry: Logged = { position: drill.position, rounds: drill.type === 'rounds' ? shown : null, technique, effort, note: note.trim() };
     start(async () => {
-      const result = await logDrill({ session, date, ...entry });
+      const result = await orOffline(() => logDrill({ session, date, ...entry }), offline('This drill'));
       if ('error' in result) setError(result.error);
       else onSaved(entry, last);
     });
@@ -255,7 +256,7 @@ export function Player({ session, date, isToday, title, line, coach, drills, log
 
   const finishNow = () =>
     startFinish(async () => {
-      const result = await finishSession(session, date, opened);
+      const result = await orOffline(() => finishSession(session, date, opened), offline('The session'));
       if (result && 'error' in result) {
         setFinishError(result.error);
         goTo(drills.length);
