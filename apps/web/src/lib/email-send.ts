@@ -99,5 +99,8 @@ export async function sendQueuedEmails() {
       await send(m, provider.from);
     },
     origin,
+    50,
+    // About 330 emails at one per 0.6 s, inside the function's time limit with the other daily steps.
+    Date.now() + 200_000,
   );
 }
