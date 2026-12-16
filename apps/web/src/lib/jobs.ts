@@ -7,6 +7,9 @@ function service() {
   return process.env.SUPABASE_SECRET_KEY ? createDbClient(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', process.env.SUPABASE_SECRET_KEY) : null;
 }
 
+/** Emails that did not send make the run a failure, so the health alert fires. They are retried on the next run. */
+export const sendFailures = (r: { sent: number; failed: number; skipped: number } | null) => (r && r.failed > 0 ? [`${r.failed} email${r.failed === 1 ? '' : 's'} not sent`] : []);
+
 /** Records a run. A failure to record is logged, never thrown: the job's own work matters more. */
 export async function recordJob(job: Job, failed: string[]) {
   const { error } = (await service()?.rpc('record_job', { job_name: job, ok: failed.length === 0, error: failed.join('; ') })) ?? {};
