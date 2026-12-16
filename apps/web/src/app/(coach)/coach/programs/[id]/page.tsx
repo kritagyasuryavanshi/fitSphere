@@ -26,7 +26,7 @@ async function Load({ params, searchParams }: PageProps<'/coach/programs/[id]'>)
     supabase
       .from('programs')
       .select(
-        'id, title, summary, weeks, updated_at, show_on_profile, program_versions(id, version, published_at, program_sessions(id, week, day, position, title, session_items(id, position, item_id, type, prescription, cue, content_items(title, status, athletes_only, video_id))))',
+        'id, title, summary, weeks, show_on_profile, program_versions(id, version, published_at, program_sessions(id, week, day, position, title, session_items(id, position, item_id, type, prescription, cue, content_items(title, status, athletes_only, video_id))))',
       )
       .eq('id', id)
       .eq('coach_id', viewer.userId)
@@ -87,9 +87,10 @@ async function Load({ params, searchParams }: PageProps<'/coach/programs/[id]'>)
           </form>
         ) : null}
       </div>
-      {/* Every save moves updated_at, so the builder starts again from what was saved, with nothing unsaved. */}
+      {/* A save rewrites the draft's sessions (new ids), so the builder starts again from what was saved. Listing the
+          program on the profile moves updated_at but not the draft, so unsaved edits stay. */}
       <Builder
-        key={p.updated_at}
+        key={JSON.stringify([draft?.id, p.title, p.summary, p.weeks, sessions.map((s) => s.key)])}
         program={{ id: p.id, title: p.title, summary: p.summary, weeks: p.weeks }} sessions={sessions} library={items} saved={saved === '1'} />
     </>
   );
