@@ -87,10 +87,10 @@ select public.seed_starter($cards$[
   "summary": "Light, steady punches on a heavy bag, from the jab to the combinations you know, with movement between them. It teaches distance and breathing, and builds fitness. Keep the contact light: the bag is for rhythm, not for power.",
   "steps": [
    "Setup: hand wraps and gloves on. Stand in your stance, a jab away from the bag.",
-   "Throw light jabs and touch the bag. Breathe out on each punch.",
+   "Throw light jabs and touch the bag: wrist straight, elbow almost straight but never locked. Breathe out on each punch.",
    "Bring each hand straight back to your guard.",
    "Step around the bag between punches. Do not stand still.",
-   "Add the punches you have learned, one combination at a time.",
+   "Add the cross and the 1-2. In this plan, hooks and uppercuts stay in the air, never on the bag.",
    "If the bag swings, wait and move. Do not chase it."
   ],
   "notes": [
@@ -132,7 +132,14 @@ select public.seed_starter($cards$[
     "name": "Too far away",
     "looks_like": "You reach and lean to hit the bag.",
     "cue": "A jab away.",
-    "fix": "Step in so the jab lands with a bent elbow.",
+    "fix": "Step in until the jab lands with the elbow almost straight, not locked.",
+    "check_id": null
+   },
+   {
+    "name": "Bent wrist",
+    "looks_like": "Your wrist folds as the glove lands.",
+    "cue": "Wrist straight.",
+    "fix": "Punch lighter, and land with the knuckles and forearm in one line.",
     "check_id": null
    },
    {
@@ -151,7 +158,7 @@ select public.seed_starter($cards$[
     "note": "60 s rest between rounds."
    }
   ],
-  "mistakes": "Pushing. Too far away. Holding the breath."
+  "mistakes": "Pushing. Too far away. Bent wrist. Holding the breath."
  },
  {
   "slug": "bag-safety",
@@ -166,11 +173,11 @@ select public.seed_starter($cards$[
   },
   "summary": "How to wrap your hands and set up for bag work, so your wrists and knuckles stay safe. Read it before your first bag round.",
   "steps": [
-   "Put the wrap's thumb loop on your thumb, the roll on the back of your hand.",
+   "Put the thumb loop on your thumb, the roll on the back of your hand. Keep the wrap flat, never bunched in your palm.",
    "Wrap round your wrist three times, firm but not tight.",
-   "Wrap round your knuckles three times, fingers spread.",
-   "Go between each finger once, then back round the knuckles.",
-   "Finish round the wrist and close the strap. Your fingers must not tingle.",
+   "Cross the back of your hand and wrap round your knuckles three times, fingers spread.",
+   "Go back to the wrist, then pass between each pair of fingers, returning round the back of the hand to the wrist after each pass.",
+   "Wrap once round the thumb for support, then finish round the wrist and close the strap. Your fingers must not tingle.",
    "Gloves on, then check the bag hangs still and has space round it."
   ],
   "notes": [
@@ -197,7 +204,7 @@ select public.seed_starter($cards$[
    },
    {
     "kind": "harder",
-    "body": "wrap both hands in under 2 minutes."
+    "body": "wrap your second hand without help."
    }
   ],
   "faults": [
@@ -322,7 +329,7 @@ select public.seed_starter($cards$[
   "category": "boxing",
   "title": "Boxing Foundations",
   "weeks": 6,
-  "summary": "Six weeks from your first stance to full shadow-boxing rounds, 3 days a week, 35 to 45 minutes. No kit needed; a bag is optional from week 2. Rounds grow from 1 minute to 2.",
+  "summary": "Six weeks from your first stance to full shadow-boxing rounds, 3 days a week, 35 to 45 minutes. No kit needed; a bag is optional from week 2. Rounds grow from 1 minute to 2. Form slipping? Shorten the round or repeat the week.",
   "sessions": [
    {
     "week": 1,
@@ -667,7 +674,7 @@ select public.seed_starter($cards$[
        "work_s": 60,
        "rest_s": 60
       },
-      "cue": "Wraps and gloves, light touches. No bag? In the air. Round 1: light jab. Round 2: light 1-2. Round 3: 1-2 and reset."
+      "cue": "Bag: straight punches only, light, wraps and gloves on. No bag? In the air. Round 1: light jab. Round 2: light 1-2. Round 3: 1-2 and reset."
      },
      {
       "item": "boxing-circuit",
@@ -738,7 +745,7 @@ select public.seed_starter($cards$[
        "work_s": 60,
        "rest_s": 60
       },
-      "cue": "Wraps and gloves, light touches. No bag? In the air. Round 1: light jab. Round 2: 1-2 with pauses. Round 3: free straight punches."
+      "cue": "Bag: straight punches only, light, wraps and gloves on. No bag? In the air. Round 1: light jab. Round 2: 1-2 with pauses. Round 3: free straight punches."
      },
      {
       "item": "boxing-circuit",
@@ -809,7 +816,7 @@ select public.seed_starter($cards$[
        "work_s": 90,
        "rest_s": 60
       },
-      "cue": "Wraps and gloves, light touches. No bag? In the air. Round 1: light double jab. Round 2: double jab, cross. Round 3: free straight punches."
+      "cue": "Bag: straight punches only, light, wraps and gloves on. No bag? In the air. Round 1: light double jab. Round 2: double jab, cross. Round 3: free straight punches."
      },
      {
       "item": "boxing-circuit",
@@ -880,7 +887,7 @@ select public.seed_starter($cards$[
        "work_s": 90,
        "rest_s": 60
       },
-      "cue": "Wraps and gloves, light touches. No bag? In the air. Round 1: jab and move. Round 2: 1-2 and move. Round 3: free movement and straight punches."
+      "cue": "Bag: straight punches only, light, wraps and gloves on. No bag? In the air. Round 1: jab and move. Round 2: 1-2 and move. Round 3: free movement and straight punches."
      },
      {
       "item": "boxing-circuit",
@@ -951,7 +958,7 @@ select public.seed_starter($cards$[
        "work_s": 90,
        "rest_s": 60
       },
-      "cue": "Wraps and gloves, light touches. No bag? In the air. Round 1: jab and reset. Round 2: 1-2 and reset. Round 3: shadow box with a parry after each punch."
+      "cue": "Bag: straight punches only, light, wraps and gloves on. No bag? In the air. Round 1: jab and reset. Round 2: 1-2 and reset. Round 3: shadow box with a parry after each punch."
      },
      {
       "item": "boxing-circuit",
@@ -1022,7 +1029,7 @@ select public.seed_starter($cards$[
        "work_s": 90,
        "rest_s": 60
       },
-      "cue": "Wraps and gloves, light touches. No bag? In the air. Round 1: light jab. Round 2: light 1-2. Round 3: shadow box with lead hooks, in the air."
+      "cue": "Bag: straight punches only, light, wraps and gloves on. No bag? In the air. Round 1: light jab. Round 2: light 1-2. Round 3: shadow box with lead hooks, in the air."
      },
      {
       "item": "boxing-circuit",
@@ -1093,7 +1100,7 @@ select public.seed_starter($cards$[
        "work_s": 90,
        "rest_s": 60
       },
-      "cue": "Wraps and gloves, light touches. No bag? In the air. Round 1: light double jab. Round 2: light 1-2. Round 3: shadow box with uppercuts, in the air."
+      "cue": "Bag: straight punches only, light, wraps and gloves on. No bag? In the air. Round 1: light double jab. Round 2: light 1-2. Round 3: shadow box with uppercuts, in the air."
      },
      {
       "item": "boxing-circuit",
@@ -1164,7 +1171,7 @@ select public.seed_starter($cards$[
        "work_s": 90,
        "rest_s": 60
       },
-      "cue": "Wraps and gloves, light touches. No bag? In the air. Round 1: jab while moving. Round 2: 1-2 while moving. Round 3: mixed shadow boxing."
+      "cue": "Bag: straight punches only, light, wraps and gloves on. No bag? In the air. Round 1: jab while moving. Round 2: 1-2 while moving. Round 3: mixed shadow boxing."
      },
      {
       "item": "boxing-circuit",
@@ -1235,7 +1242,7 @@ select public.seed_starter($cards$[
        "work_s": 120,
        "rest_s": 60
       },
-      "cue": "Wraps and gloves, light touches. No bag? In the air. Round 1: light jab and reset. Round 2: 1-2 and reset. Round 3: shadow box with slips."
+      "cue": "Bag: straight punches only, light, wraps and gloves on. No bag? In the air. Round 1: light jab and reset. Round 2: 1-2 and reset. Round 3: shadow box with slips."
      },
      {
       "item": "boxing-circuit",
@@ -1306,7 +1313,7 @@ select public.seed_starter($cards$[
        "work_s": 120,
        "rest_s": 60
       },
-      "cue": "Wraps and gloves, light touches. No bag? In the air. Round 1: light jab and step away. Round 2: 1-2 and move round. Round 3: shadow box with pivots."
+      "cue": "Bag: straight punches only, light, wraps and gloves on. No bag? In the air. Round 1: light jab and step away. Round 2: 1-2 and move round. Round 3: shadow box with pivots."
      },
      {
       "item": "boxing-circuit",
@@ -1377,7 +1384,7 @@ select public.seed_starter($cards$[
        "work_s": 120,
        "rest_s": 60
       },
-      "cue": "Wraps and gloves, light touches. No bag? In the air. Round 1: light straight punches. Round 2: 1-2 and move round. Round 3: shadow box with all three defences."
+      "cue": "Bag: straight punches only, light, wraps and gloves on. No bag? In the air. Round 1: light straight punches. Round 2: 1-2 and move round. Round 3: shadow box with all three defences."
      },
      {
       "item": "boxing-circuit",
@@ -1448,7 +1455,7 @@ select public.seed_starter($cards$[
        "work_s": 120,
        "rest_s": 60
       },
-      "cue": "Wraps and gloves, light touches. No bag? In the air. Round 1: jab and double jab. Round 2: 1-2 and move. Round 3: free shadow boxing."
+      "cue": "Bag: straight punches only, light, wraps and gloves on. No bag? In the air. Round 1: jab and double jab. Round 2: 1-2 and move. Round 3: free shadow boxing."
      },
      {
       "item": "boxing-circuit",
@@ -1519,7 +1526,7 @@ select public.seed_starter($cards$[
        "work_s": 120,
        "rest_s": 60
       },
-      "cue": "Wraps and gloves, light touches. No bag? In the air. Round 1: light jab rhythm. Round 2: 1-2 rhythm. Round 3: free shadow boxing."
+      "cue": "Bag: straight punches only, light, wraps and gloves on. No bag? In the air. Round 1: light jab rhythm. Round 2: 1-2 rhythm. Round 3: free shadow boxing."
      },
      {
       "item": "boxing-circuit",
@@ -1590,7 +1597,7 @@ select public.seed_starter($cards$[
        "work_s": 120,
        "rest_s": 60
       },
-      "cue": "Wraps and gloves, light touches. No bag? In the air. Round 1: controlled jabs. Round 2: straight combinations. Round 3: your own round: show all you learned."
+      "cue": "Bag: straight punches only, light, wraps and gloves on. No bag? In the air. Round 1: controlled jabs. Round 2: straight combinations. Round 3: your own round: show all you learned."
      },
      {
       "item": "boxing-circuit",

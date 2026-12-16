@@ -40,10 +40,10 @@ BOXING_CARDS = [
         'summary': 'Light, steady punches on a heavy bag, from the jab to the combinations you know, with movement between them. It teaches distance and breathing, and builds fitness. Keep the contact light: the bag is for rhythm, not for power.',
         'steps': [
             'Setup: hand wraps and gloves on. Stand in your stance, a jab away from the bag.',
-            'Throw light jabs and touch the bag. Breathe out on each punch.',
+            'Throw light jabs and touch the bag: wrist straight, elbow almost straight but never locked. Breathe out on each punch.',
             'Bring each hand straight back to your guard.',
             'Step around the bag between punches. Do not stand still.',
-            'Add the punches you have learned, one combination at a time.',
+            'Add the cross and the 1-2. In this plan, hooks and uppercuts stay in the air, never on the bag.',
             'If the bag swings, wait and move. Do not chase it.',
         ],
         'notes': [
@@ -56,23 +56,24 @@ BOXING_CARDS = [
         ],
         'faults': [
             fault('Pushing', 'The bag swings far after each punch.', 'Snap, do not push.', 'Touch the bag and bring the hand back at once.'),
-            fault('Too far away', 'You reach and lean to hit the bag.', 'A jab away.', 'Step in so the jab lands with a bent elbow.'),
+            fault('Too far away', 'You reach and lean to hit the bag.', 'A jab away.', 'Step in until the jab lands with the elbow almost straight, not locked.'),
+            fault('Bent wrist', 'Your wrist folds as the glove lands.', 'Wrist straight.', 'Punch lighter, and land with the knuckles and forearm in one line.'),
             fault('Holding the breath', 'You go red and stop breathing.', 'Breathe out on every punch.', 'Make a short "tss" sound on each punch.'),
         ],
         'safety': 'always wear hand wraps and gloves. Light contact only. Stop if your wrists or knuckles hurt.',
         'dose': [{'label': 'Bag', 'value': '3 rounds', 'note': '60 s rest between rounds.'}],
-        'mistakes': 'Pushing. Too far away. Holding the breath.',
+        'mistakes': 'Pushing. Too far away. Bent wrist. Holding the breath.',
     },
     {
         'slug': 'bag-safety',
         'new': {'cat': 'boxing', 'disc': 'technical', 'kind': 'drill', 'title': 'Hand wraps and bag safety', 'min': 3, 'type': 'technical', 'supports': []},
         'summary': 'How to wrap your hands and set up for bag work, so your wrists and knuckles stay safe. Read it before your first bag round.',
         'steps': [
-            'Put the wrap\'s thumb loop on your thumb, the roll on the back of your hand.',
+            'Put the thumb loop on your thumb, the roll on the back of your hand. Keep the wrap flat, never bunched in your palm.',
             'Wrap round your wrist three times, firm but not tight.',
-            'Wrap round your knuckles three times, fingers spread.',
-            'Go between each finger once, then back round the knuckles.',
-            'Finish round the wrist and close the strap. Your fingers must not tingle.',
+            'Cross the back of your hand and wrap round your knuckles three times, fingers spread.',
+            'Go back to the wrist, then pass between each pair of fingers, returning round the back of the hand to the wrist after each pass.',
+            'Wrap once round the thumb for support, then finish round the wrist and close the strap. Your fingers must not tingle.',
             'Gloves on, then check the bag hangs still and has space round it.',
         ],
         'notes': [
@@ -81,7 +82,7 @@ BOXING_CARDS = [
             {'kind': 'cue', 'body': 'Light contact only.'},
             {'kind': 'drill', 'title': 'Wrap check', 'body': 'make a fist: it should feel solid, and your fingers should keep their colour.'},
             {'kind': 'easier', 'body': 'ask someone at your gym to show you the first time.'},
-            {'kind': 'harder', 'body': 'wrap both hands in under 2 minutes.'},
+            {'kind': 'harder', 'body': 'wrap your second hand without help.'},
         ],
         'faults': [
             fault('Too tight', 'Your fingers tingle or go pale.', 'Firm, not tight.', 'Unwrap and wrap again with less pull.'),
@@ -160,13 +161,13 @@ def boxing_plan():
                 items.append({'item': 'bag-safety', 'type': 'time', 'prescription': {'seconds': 180}, 'cue': 'Before your first bag round. No bag? Skip this.'})
             app_cue = rounds_cue(a_r)
             if bag:
-                app_cue = ('Wraps and gloves, light touches. No bag? In the air. ' + app_cue)
+                app_cue = 'Bag: straight punches only, light, wraps and gloves on. No bag? In the air. ' + app_cue
             items.append(rounds(bag or 'shadow-boxing', 3, WORK[w], 60, app_cue))
             items.append({'item': 'boxing-circuit', 'type': 'time', 'prescription': {'seconds': 240}, 'cue': f'Circuit {circuit}.'})
             items.append(COOL)
             sessions.append({'week': w, 'day': day, 'title': title, 'items': items})
     return {'slug': 'boxing-foundations', 'category': 'boxing', 'title': 'Boxing Foundations', 'weeks': 6,
-            'summary': 'Six weeks from your first stance to full shadow-boxing rounds, 3 days a week, 35 to 45 minutes. No kit needed; a bag is optional from week 2. Rounds grow from 1 minute to 2.',
+            'summary': 'Six weeks from your first stance to full shadow-boxing rounds, 3 days a week, 35 to 45 minutes. No kit needed; a bag is optional from week 2. Rounds grow from 1 minute to 2. Form slipping? Shorten the round or repeat the week.',
             'sessions': sessions}
 
 
