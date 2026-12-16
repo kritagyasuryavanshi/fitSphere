@@ -76,3 +76,10 @@ Confirmed and open, most urgent first:
 - #165: `sendFailures` makes failed sends a job failure for the health alert.
 - Lesson: run `npm run db:reset` before `npm run test:db` after e2e runs, or seeded tests fail on leftover rows.
 - 2026-12-16: the owner said yes. Migration `20270120000000` pushed (dry run, push, up to date, function checked), then #164, #162, #163, #165 merged.
+
+## Last review fixes (2026-12-17)
+- #166: `bundleSizeOptimizations` in `withSentryConfig` works under Turbopack (measured; the `webpack.treeshake` options do not).
+- #167: `drainOutbox` claims until a short batch or a 200 s deadline. `claim_emails` locks a claimed row for 10 minutes.
+- #168: `lib/all-rows.ts` pages an ordered query past `max_rows = 1000`.
+- #169: builder optimistic lock, `lib/program-stamp.ts`. The builder is keyed on its own save (`?saved=<time>`) and keeps the stamp it loaded. Codex two rounds. Shortcut kept: two saves in the same split second; the fix would be the check inside `save_program_draft`.
+- #170: the +2.5 kg hint adds "No heavier weight? Do 2 more reps". The rule already keeps the weight when a plan raises the reps.
