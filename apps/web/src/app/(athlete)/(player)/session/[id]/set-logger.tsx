@@ -179,7 +179,9 @@ export function SetLogger({
             Last time ({shortDate.format(new Date(`${last.date}T00:00:00Z`))}) you did <strong>{describeSets(last.sets)}</strong>.{' '}
             {target?.change === 'increase' ? (
               <>
-                Every set hit {topReps}, so today try <strong>{target.loadKg} kg</strong>.
+                Every set hit {topReps}, so today try <strong>{target.loadKg} kg</strong>.{' '}
+                {/* At home there is often one fixed weight: more reps is the other way to progress. */}
+                No heavier weight? Do 2 more reps at {(Math.round(target.loadKg * 100) - 250) / 100} kg.
               </>
             ) : target ? (
               <>
