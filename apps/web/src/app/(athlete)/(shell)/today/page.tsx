@@ -145,15 +145,17 @@ async function Today() {
 
   if (!programs.length) {
     // Point at the athlete's own sport, never boxing by default; with no live sport chosen, the whole library.
-    const [prefs, live, starters] = await Promise.all([
+    const [prefs, live, starters, basics] = await Promise.all([
       supabase.from('athlete_prefs').select('category_id, answers').eq('user_id', viewer.userId),
       supabase.from('categories').select('id, name').eq('is_live', true).order('sort'),
       supabase.rpc('starter_plans'),
+      supabase.from('athlete_basics').select('equipment').eq('user_id', viewer.userId).maybeSingle(),
     ]);
     if (prefs.error) throw prefs.error;
+    if (basics.error) throw basics.error;
     if (live.error) throw live.error;
     if (starters.error) throw starters.error;
-    const suggested = recommendStarter(prefs.data, live.data, starters.data);
+    const suggested = recommendStarter(prefs.data, live.data, starters.data, basics.data?.equipment ?? []);
     const plan = suggested?.plan;
     const sport = live.data.find(
       (c) =>

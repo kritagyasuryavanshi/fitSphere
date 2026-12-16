@@ -38,19 +38,20 @@ test('a new boxer starts the plan from Today and logs a drill that only they see
 });
 
 // New-user path M7: S&C Athletic Base and Gym Foundations, and the suggestion rules of section 6.
-test('the start page lists all three free plans', async ({ page }) => {
+test('the start page lists the free plans', async ({ page }) => {
   await page.goto('/start');
-  for (const t of ['Boxing Basics', 'S&C Athletic Base', 'Gym Foundations']) await expect(page.getByRole('link', { name: new RegExp(t) })).toBeVisible();
+  for (const slug of ['boxing-basics', 'sc-build-your-base', 'sc-build-your-base-home', 'gym-foundations']) await expect(page.locator(`a[href="/start/${slug}"]`)).toBeVisible();
+  await expect(page.locator('a[href="/start/sc-athletic-base"]')).toHaveCount(0);
   await page.getByRole('link', { name: /Gym Foundations/ }).click();
   await expect(page.getByText('Day A').first()).toBeVisible();
 });
 
-test('a home-gym lifter is offered S&C Athletic Base, and an experienced lifter sees "Find a coach" first', async ({ page, browser }) => {
+test('a home-gym lifter is offered Build Your Base: Home, and an experienced lifter sees "Find a coach" first', async ({ page, browser }) => {
   const home = await createUser(['athlete']);
   expect((await admin().from('athlete_prefs').insert({ user_id: home.id, category_id: 'gym', answers: { place: 'home', lifting: 'new' } })).error).toBeNull();
   await signInWithEmail(page, home.email);
   await page.goto('/today');
-  await expect(page.getByRole('region', { name: 'S&C Athletic Base' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Build Your Base: Home' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Find a coach' })).toHaveCount(0);
 
   const pro = await createUser(['athlete']);
@@ -61,4 +62,16 @@ test('a home-gym lifter is offered S&C Athletic Base, and an experienced lifter 
   const offer = other.getByRole('region', { name: 'Gym Foundations' });
   await expect(offer.getByRole('link', { name: 'Find a coach' })).toHaveAttribute('href', '/coaches');
   await other.close();
+});
+
+// Starter plans, second version (docs/memory/decision-starter-plans-v2.md): S&C with a gym gets the barbell plan.
+test('an S&C athlete with gym access starts Build Your Base on a squat day', async ({ page }) => {
+  const { id, email } = await createUser(['athlete']);
+  expect((await admin().from('athlete_prefs').insert({ user_id: id, category_id: 'sc' })).error).toBeNull();
+  expect((await admin().from('athlete_basics').update({ equipment: ['gym'] }).eq('user_id', id)).error).toBeNull();
+  await signInWithEmail(page, email);
+  await page.goto('/today');
+  const offer = page.getByRole('region', { name: 'Build Your Base' });
+  await offer.getByRole('button', { name: 'Start your first session' }).click();
+  await expect(page.getByRole('article', { name: 'Squat and push' })).toContainText('Build Your Base, week 1 · FitSphere plan');
 });
