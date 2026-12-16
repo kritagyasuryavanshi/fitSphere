@@ -53,7 +53,7 @@ test.describe('lesson pages', () => {
     const slug = test.info().project.name === 'phone' ? 'parry' : 'slip';
     await db.from('content_items').update({ video_id: 'dQw4w9WgXcQ' }).eq('slug', slug);
     try {
-      await page.goto(`/learn/${category}/${slug}`);
+      await page.goto(`/learn/boxing/${slug}`);
       await expect(page.locator('iframe')).toHaveCount(0);
       await page.getByRole('button', { name: /Play the video/ }).click();
       await expect(page.locator('iframe')).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
