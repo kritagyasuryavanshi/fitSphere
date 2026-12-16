@@ -8,6 +8,7 @@ import { isUuid } from '@/lib/programs';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/viewer';
 import { setProgramListed } from '../actions';
+import { draftStamp } from '@/lib/program-stamp';
 import { Builder, type LibraryItem } from './builder';
 
 export const metadata: Metadata = { title: 'Program builder · FitSphere Coach' };
@@ -65,6 +66,7 @@ async function Load({ params, searchParams }: PageProps<'/coach/programs/[id]'>)
           cue: it.cue,
         })),
     }));
+  const stamp = draftStamp({ draftId: draft?.id, title: p.title, summary: p.summary, weeks: p.weeks, sessionIds: sessions.map((s) => s.key) });
   const items: LibraryItem[] = library.data
     .filter((c) => !c.athletes_only || c.video_id)
     .sort((a, b) => a.disciplines.categories.sort - b.disciplines.categories.sort || Number(b.athletes_only) - Number(a.athletes_only) || a.title.localeCompare(b.title))
@@ -87,11 +89,12 @@ async function Load({ params, searchParams }: PageProps<'/coach/programs/[id]'>)
           </form>
         ) : null}
       </div>
-      {/* A save rewrites the draft's sessions (new ids), so the builder starts again from what was saved. Listing the
-          program on the profile moves updated_at but not the draft, so unsaved edits stay. */}
+      {/* Only this tab's own save starts the builder again. Anything else that refreshes the page (the profile switch,
+          another tab's save) keeps the unsaved edits; the builder keeps the stamp it loaded, so a stale save is refused. */}
       <Builder
-        key={JSON.stringify([draft?.id, p.title, p.summary, p.weeks, sessions.map((s) => s.key)])}
-        program={{ id: p.id, title: p.title, summary: p.summary, weeks: p.weeks }} sessions={sessions} library={items} saved={saved === '1'} />
+        key={String(saved ?? 'loaded')}
+        stamp={stamp}
+        program={{ id: p.id, title: p.title, summary: p.summary, weeks: p.weeks }} sessions={sessions} library={items} saved={!!saved} />
     </>
   );
 }
