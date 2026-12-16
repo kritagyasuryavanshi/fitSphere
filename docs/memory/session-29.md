@@ -59,3 +59,11 @@ Confirmed and open, most urgent first:
 - Codex on gpt-6.3-astra reviewed 62 screenshots. Report: https://claude.ai/artifact/At7GSvXfqy6283HRR5uWAb. The owner said "fix everything". Four PRs, all merged: #155 numbers that misled, #156 public pages, #157 athlete screens, #158 coach screens.
 - Lesson photos: open sources (Commons, Openverse) had almost nothing that shows a movement. Pexels had 8. Each photo was checked by eye for the right hand and shape, since a wrong one teaches the wrong technique. The map is `lessonPhotos` in `apps/web/src/components/lesson-picture.tsx`; an owner photo needs one line there and no credit.
 - Lesson: the local dev server times out under e2e load after hours of running. Run e2e against a production build (`npm run build`, then `CI=1`).
+
+## New free starter plans (2026-12-16)
+- The owner asked for real programs behind the free plans. Codex researched with web search (reports in `docs/plans/research/`, with #159). Plan page: https://claude.ai/artifact/DHkLgzZ2vkRvCQmRvj4huG. The owner approved it and asked for no credits.
+- Three stacked PRs: #159 S&C (gym and home), #160 Gym, #161 Boxing. Each is a content migration built by `docs/plans/starter-v2/build.py`, with pgTAP tests and a Codex review.
+- Lesson: the app suggests more weight once every set reaches the prescribed reps, so a plan prescribes the top of a rep range (Codex P1 on #160).
+- Lesson: retiring a plan must wait until its replacement is ready, or new athletes get no plan (Codex P1 on #159). `retire_starters` fails the migration instead.
+- Lesson: e2e tests that use "a sample lesson" break when a sample becomes real. Pick one that stays a sample, such as `cable-fly` or `med-ball-rotational-throw`.
+- Known limit: the home plan adds reps each week, but the app still suggests +2.5 kg once a week's reps are hit. Fine with a fixed dumbbell; an auto-progress rule per plan is a separate idea.
