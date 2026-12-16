@@ -42,13 +42,16 @@ const numberFields: Record<PrescriptionType, { key: keyof Numbers; label: string
   ],
 };
 
-export function Builder({ program, sessions: initial, library, saved }: { program: Program; sessions: DraftSession[]; library: LibraryItem[]; saved: boolean }) {
+export function Builder({ program, stamp, sessions: initial, library, saved }: { program: Program; stamp: string; sessions: DraftSession[]; library: LibraryItem[]; saved: boolean }) {
   const [state, action, pending] = useActionState(saveProgram, {});
   const hydrated = useHydrated();
   const counter = useRef(0);
   const newKey = () => `new-${++counter.current}`;
 
+  // The draft as this tab loaded it: kept across page refreshes, so a save after another tab's save is refused.
+  const [loaded] = useState(stamp);
   const [title, setTitle] = useState(program.title);
+  const [summary, setSummary] = useState(program.summary);
   const [weeks, setWeeks] = useState(program.weeks);
   const [sessions, setSessionsRaw] = useState(initial);
   // Any edit makes the draft dirty; a save reloads the page from the server, which starts clean.
@@ -163,6 +166,7 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
       className="grid gap-10 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
     >
       <input type="hidden" name="id" value={program.id} />
+      <input type="hidden" name="stamp" value={state.stamp ?? loaded} />
       <input type="hidden" name="sessions" value={JSON.stringify(toPayload(sessions))} />
 
       <div className="flex flex-col gap-6">
@@ -187,7 +191,17 @@ export function Builder({ program, sessions: initial, library, saved }: { progra
           maxLength={120}
           error={state.field === 'title' ? state.error : undefined}
         />
-        <TextArea label="Summary" name="summary" defaultValue={program.summary} rows={2} maxLength={500} onChange={() => setDirty(true)} />
+        <TextArea
+          label="Summary"
+          name="summary"
+          value={summary}
+          rows={2}
+          maxLength={500}
+          onChange={(e) => {
+            setSummary(e.target.value);
+            setDirty(true);
+          }}
+        />
         <label className="flex flex-col gap-2 text-[15px] font-medium">
           Length
           <select
