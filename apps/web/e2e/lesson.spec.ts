@@ -64,7 +64,8 @@ test.describe('lesson pages', () => {
 
   test("a lesson with a clip window loops just the movement, with key positions and do/don't pairs", async ({ page }) => {
     const db = admin();
-    const slug = test.info().project.name === 'phone' ? 'heavy-bag-rhythm' : 'rear-uppercut';
+    // Sample lessons, so no real card's content is touched; one per project so they can run at once.
+    const [category, slug] = test.info().project.name === 'phone' ? ['gym', 'cable-fly'] : ['sc', 'battle-rope-intervals'];
     const reset = { video_id: null, video_start: null, video_end: null, positions: [], faults: [] };
     await db
       .from('content_items')
@@ -77,7 +78,7 @@ test.describe('lesson pages', () => {
       })
       .eq('slug', slug);
     try {
-      await page.goto(`/learn/boxing/${slug}`);
+      await page.goto(`/learn/${category}/${slug}`);
       await expect(page.getByRole('heading', { name: 'Key positions' })).toBeVisible();
       await expect(page.getByText('Turn the lead hip in.')).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Do this, not that' })).toBeVisible();

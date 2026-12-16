@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+from content_boxing import BOXING_CARDS, boxing_plans
 from content_gym import GYM_CARDS, gym_plans
 from content_sc import SC_CARDS, sc_plans
 
@@ -17,6 +18,7 @@ SPORTS = {
     # sport: (stamp, cards, plans, old plan slugs to retire)
     'sc': ('20270117000000', SC_CARDS, sc_plans, ['sc-athletic-base']),
     'gym': ('20270118000000', GYM_CARDS, gym_plans, ['gym-foundations']),
+    'boxing': ('20270119000000', BOXING_CARDS, boxing_plans, ['boxing-basics']),
 }
 
 SETUP = """-- The retire switch and the seed function, used by every second-version starter plan migration.

@@ -13,9 +13,9 @@ test('the sitemap lists reviewed lessons and exercises, not samples', async ({ p
   const xml = await (await request.get('/sitemap.xml')).text();
   expect(xml).toContain('/learn/boxing/jab</loc>');
   expect((xml.match(/\/exercises\//g) ?? []).length).toBeGreaterThan(500);
-  // The rear uppercut is a seeded sample: out of the sitemap, and noindex on its page.
-  expect(xml).not.toContain('/learn/boxing/rear-uppercut<');
-  await page.goto('/learn/boxing/rear-uppercut');
+  // The med ball throw is a seeded sample: out of the sitemap, and noindex on its page.
+  expect(xml).not.toContain('/learn/sc/med-ball-rotational-throw<');
+  await page.goto('/learn/sc/med-ball-rotational-throw');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
 });
 

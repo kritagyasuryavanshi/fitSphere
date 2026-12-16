@@ -9,20 +9,22 @@ test('a new boxer opts into reminders, finishes day 1, and sees what they learne
   await signInWithEmail(page, email);
 
   await page.goto('/today');
-  const offer = page.getByRole('region', { name: 'Boxing Basics' });
+  const offer = page.getByRole('region', { name: 'Boxing Foundations' });
   await offer.getByLabel('Email me a reminder before my sessions').check();
   await offer.getByRole('button', { name: 'Start your first session' }).click();
   // The goal is the plan's session days left this week, up to 3, so it depends on the weekday the test runs.
   await expect(page.getByText(/^0 of [1-3] training days? this week$/)).toBeVisible();
 
-  // Log all 4 drills of week 1, day 1.
-  await page.getByRole('link', { name: 'Start session: Stance and guard' }).click();
+  // Log all 7 drills of week 1, day 1.
+  await page.getByRole('link', { name: 'Start session: Your first stance' }).click();
   const log = page.getByRole('region', { name: 'Log it' });
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 7; i++) {
+    // Seven drills: bring the log form into view each time before checking (phone CI once found it off screen).
+    await log.scrollIntoViewIfNeeded();
     await log.getByLabel('Technique 4 of 5').check({ force: true });
     await log.getByLabel('Effort 5 of 10').check({ force: true });
     await log.getByRole('button', { name: /Save and (next drill|finish)/ }).click();
-    if (i < 3) await expect(page.getByText(`Drill ${i + 2} of 4`)).toBeVisible();
+    if (i < 6) await expect(page.getByText(`Drill ${i + 2} of 7`)).toBeVisible();
   }
   await expect(page.getByRole('heading', { name: 'Session done.' })).toBeVisible();
   const learned = page.getByRole('region', { name: 'What you learned' });
@@ -46,7 +48,7 @@ test('a lesson offers questions for the AI guide, and the guide opens with one f
 });
 
 test('the plan preview tells a visitor how to get an invite, and the landing page hooks the form check', async ({ page }) => {
-  await page.goto('/start/boxing-basics');
+  await page.goto('/start/boxing-foundations');
   await expect(page.getByText(/No invite yet\? Ask the friend or coach/)).toBeVisible();
   await page.goto('/');
   await expect(page.getByRole('link', { name: /^Check your form/ })).toHaveAttribute('href', '/form-check');
