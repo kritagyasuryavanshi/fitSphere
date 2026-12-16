@@ -12,10 +12,16 @@ const row = (id: number, to: string, over: Partial<OutboxRow> = {}): OutboxRow =
 // A fake outbox: the rows waiting, and which ids got marked sent.
 function fakeDb(rows: OutboxRow[]) {
   const marked: number[] = [];
+  const claimed = new Set<number>();
   return {
     marked,
     db: {
-      claim: async (templates: string[], limit: number) => rows.filter((r) => !marked.includes(r.id) && templates.includes(r.template)).slice(0, limit),
+      // Like claim_emails: a claimed row stays locked, so a later claim in the same run skips it.
+      claim: async (templates: string[], limit: number) => {
+        const batch = rows.filter((r) => !claimed.has(r.id) && templates.includes(r.template)).slice(0, limit);
+        batch.forEach((r) => claimed.add(r.id));
+        return batch;
+      },
       markSent: async (id: number) => {
         marked.push(id);
       },
@@ -24,6 +30,19 @@ function fakeDb(rows: OutboxRow[]) {
 }
 
 describe('drainOutbox', () => {
+  it('claims batch after batch until the queue is empty', async () => {
+    const { db, marked } = fakeDb(Array.from({ length: 120 }, (_, i) => row(i + 1, `a${i}@t.test`)));
+    expect(await drainOutbox(db, async () => {}, '', 50)).toEqual({ sent: 120, failed: 0, skipped: 0 });
+    expect(marked).toHaveLength(120);
+  });
+
+  it('stops claiming once the time budget is spent, leaving the rest queued', async () => {
+    const { db } = fakeDb(Array.from({ length: 120 }, (_, i) => row(i + 1, `a${i}@t.test`)));
+    let t = 0;
+    const result = await drainOutbox(db, async () => void (t += 1000), '', 50, 30_000, () => t);
+    expect(result.sent).toBe(50);
+  });
+
   it('sends one email per feedback note and marks each sent', async () => {
     const { db, marked } = fakeDb([row(1, 'neha@t.test'), row(2, 'ravi@t.test')]);
     const send = vi.fn(async () => {});

@@ -3,11 +3,13 @@
 import type { Database } from '@fitsphere/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { draftStamp } from '@/lib/program-stamp';
 import { isUuid } from '@/lib/programs';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/viewer';
 
-export type ProgramState = { error?: string; field?: string };
+// stamp: the draft as saved, when a save went through but the publish after it failed (lib/program-stamp.ts).
+export type ProgramState = { error?: string; field?: string; stamp?: string };
 
 
 const messages: Record<string, [string, string]> = {
@@ -56,6 +58,15 @@ export async function copyProgram(formData: FormData): Promise<void> {
   redirect(`/coach/programs/${data}`);
 }
 
+/** The stamp of the stored draft; null when the program is not this coach's (the save then refuses it as not_owner). */
+async function storedStamp(supabase: Awaited<ReturnType<typeof supabaseServer>>, id: string) {
+  const { data, error } = await supabase.from('programs').select('title, summary, weeks, program_versions(id, published_at, program_sessions(id))').eq('id', id).maybeSingle();
+  if (error) return { error };
+  if (!data) return { stamp: null };
+  const draft = data.program_versions.find((v) => !v.published_at);
+  return { stamp: draftStamp({ ...data, draftId: draft?.id, sessionIds: (draft?.program_sessions ?? []).map((s) => s.id) }) };
+}
+
 /** Save draft or Publish changes. The builder sends its whole state; the database checks every number again. */
 export async function saveProgram(_prev: ProgramState, formData: FormData): Promise<ProgramState> {
   await requireRole('coach');
@@ -68,6 +79,11 @@ export async function saveProgram(_prev: ProgramState, formData: FormData): Prom
     return { error: 'We could not read the sessions. Reload the page and try again.' };
   }
   const supabase = await supabaseServer();
+  // A stale tab must not overwrite a newer save, or publish it (lib/program-stamp.ts).
+  const current = await storedStamp(supabase, id);
+  if (current.error) return fail(current.error, 'reading the program');
+  if (current.stamp && formData.get('stamp') !== current.stamp)
+    return { error: 'This program changed in another tab or on another device. Your edits here are not saved: copy what you need, then reload the page.' };
   const { error } = await supabase.rpc('save_program_draft', {
     program: id,
     title: String(formData.get('title') ?? ''),
@@ -79,10 +95,15 @@ export async function saveProgram(_prev: ProgramState, formData: FormData): Prom
   revalidatePath('/coach/programs');
   if (formData.get('intent') === 'publish') {
     const { data: version, error: publishError } = await supabase.rpc('publish_program', { program: id });
-    if (publishError) return fail(publishError, 'publish_program');
+    if (publishError) {
+      // The draft is saved, with new session ids: hand the builder the new stamp so its next save is not refused.
+      const saved = await storedStamp(supabase, id);
+      return { ...fail(publishError, 'publish_program'), ...(saved.stamp ? { stamp: saved.stamp } : {}) };
+    }
     redirect(`/coach/programs?published=${version}`);
   }
-  redirect(`/coach/programs/${id}?saved=1`);
+  // A new value each save, so the builder starts again from what was saved (the page keys it on this).
+  redirect(`/coach/programs/${id}?saved=${Date.now()}`);
 }
 
 /** Lists or unlists a published program on the coach's public profile. Nothing is listed by default. */

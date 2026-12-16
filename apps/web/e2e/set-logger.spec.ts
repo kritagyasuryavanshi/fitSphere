@@ -39,7 +39,7 @@ test.describe('Set logger', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Barbell bench press' })).toBeVisible();
     await expect(page.getByText('Exercise 1 of 2')).toBeVisible();
     const sets = page.getByRole('region', { name: 'Your sets' });
-    await expect(sets).toContainText('you did 3 × 8 at 50 kg. Every set hit 8, so today try 52.5 kg.');
+    await expect(sets).toContainText('you did 3 × 8 at 50 kg. Every set hit 8, so today try 52.5 kg. No heavier weight? Do 2 more reps at 50 kg.');
     const form = sets.getByRole('form', { name: 'Set 1' });
     await expect(form.getByLabel('Reps')).toHaveValue('8');
     await expect(form.getByLabel('Load (kg)')).toHaveValue('52.5');

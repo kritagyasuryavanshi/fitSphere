@@ -83,3 +83,4 @@ Confirmed and open, most urgent first:
 - #168: `lib/all-rows.ts` pages an ordered query past `max_rows = 1000`.
 - #169: builder optimistic lock, `lib/program-stamp.ts`. The builder is keyed on its own save (`?saved=<time>`) and keeps the stamp it loaded. Codex two rounds. Shortcut kept: two saves in the same split second; the fix would be the check inside `save_program_draft`.
 - #170: the +2.5 kg hint adds "No heavier weight? Do 2 more reps". The rule already keeps the weight when a plan raises the reps.
+- 2026-12-17: the owner said yes; #166 to #170 merged.
