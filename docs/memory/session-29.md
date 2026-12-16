@@ -75,3 +75,4 @@ Confirmed and open, most urgent first:
 - #164: `export_my_data` adds `bookings`, `coach_debts`, `reports_filed`. Reports about a person stay out. Codex: no P1.
 - #165: `sendFailures` makes failed sends a job failure for the health alert.
 - Lesson: run `npm run db:reset` before `npm run test:db` after e2e runs, or seeded tests fail on leftover rows.
+- 2026-12-16: the owner said yes. Migration `20270120000000` pushed (dry run, push, up to date, function checked), then #164, #162, #163, #165 merged.
