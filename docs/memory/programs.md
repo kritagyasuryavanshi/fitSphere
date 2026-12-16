@@ -22,3 +22,5 @@ Hub for milestone M3's program work. Schema in [[db]]; built in [[session-11]] a
 - Helpers: `isUuid` and `ownProgram` in `apps/web/src/lib/programs.ts`; `coachWithProgram` and `newPage` in `apps/web/e2e/helpers.ts`.
 
 Open follow-ups: [[owner-decisions]]. Hub: [[project-overview]].
+
+- Free starter plans v2 (S&C gym and home, Gym, Boxing), live 2026-12-16: [[decision-starter-plans-v2]].
