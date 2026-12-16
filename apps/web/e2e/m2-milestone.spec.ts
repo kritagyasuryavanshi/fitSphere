@@ -40,8 +40,8 @@ test('M2: browse to the jab, filter drills, save and complete, drafts 404, searc
   await expect(results.first()).toContainText('The Jab');
   await expect(results.filter({ hasText: /^Drill/ }).first()).toBeVisible();
 
-  // The jab is a reviewed card now (20270102000000_movement_cards.sql); the rear uppercut is still a sample.
-  await page.goto('/learn/boxing/rear-uppercut');
+  // The jab is a reviewed card now (20270102000000_movement_cards.sql); the med ball throw is still a sample.
+  await page.goto('/learn/sc/med-ball-rotational-throw');
   await expect(page.getByText('Sample, awaiting a coach')).toBeVisible();
   await expect(page.getByText('Coach-verified')).toHaveCount(0);
 });

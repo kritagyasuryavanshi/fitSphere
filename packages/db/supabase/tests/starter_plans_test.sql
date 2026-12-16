@@ -19,8 +19,9 @@ insert into public.athlete_basics (user_id, days_per_week, injury_notes) values
 insert into public.athlete_prefs (user_id, category_id, answers) values
   ('c0000000-0000-0000-0000-0000000000c2', 'boxing', '{}'), ('d0000000-0000-0000-0000-0000000000d2', 'boxing', '{}');
 
--- The guard card is approved; the rear uppercut is still a sample.
+-- The guard card is approved; the rear uppercut is made a sample again here (it became real work in 20270119000000).
 update public.content_items set status = 'published', published_at = now() where slug = 'guard';
+update public.content_items set is_sample = true where slug = 'rear-uppercut';
 
 -- Two starter plans: one uses only reviewed lessons, the other a sample. Starter plans have no coach.
 insert into public.programs (id, kind, slug, category_id, title) values

@@ -13,8 +13,8 @@ create temp table plan_items as
 
 select is((select array_agg(slug || ':' || category_id || ':' || coalesce(coach_id::text, 'none') order by slug) from public.programs where slug in ('sc-athletic-base', 'gym-foundations')),
   array['gym-foundations:gym:none', 'sc-athletic-base:sc:none'], 'two starter plans with no coach');
-select ok(public.starter_ready((select id from public.programs where slug = 'sc-athletic-base')), 'S&C Athletic Base is ready');
-select ok(public.starter_ready((select id from public.programs where slug = 'gym-foundations')), 'Gym Foundations is ready');
+select ok(not public.starter_ready((select id from public.programs where slug = 'sc-athletic-base')), 'S&C Athletic Base is retired by 20270117000000');
+select ok(not public.starter_ready((select id from public.programs where slug = 'gym-foundations')), 'the first Gym Foundations is retired by 20270118000000');
 select is((select count(*)::int from (select distinct plan, week, day from plan_items) x), 24, '4 weeks of 3 sessions each');
 select is_empty($$ select 1 from plan_items where status <> 'published' or is_sample $$, 'no session uses a sample or an unpublished lesson');
 select is_empty($$ select 1 from (select plan, week, day, min(position) f, max(position) l from plan_items group by 1, 2, 3) s
@@ -29,7 +29,7 @@ select is_empty($$ select 1 from public.content_items i join public.disciplines 
 
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
-select is((select count(*)::int from public.starter_plans()), 3, 'a visitor sees all three free plans');
+select is((select count(*)::int from public.starter_plans()), 4, 'a visitor sees four free plans: boxing, gym and the two new S&C ones');
 reset role;
 
 select * from finish();

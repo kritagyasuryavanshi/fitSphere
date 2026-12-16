@@ -43,7 +43,7 @@ test.describe('coach lesson editor', () => {
     await expect(page.getByLabel('Video time')).toHaveValue('0:52');
     await expect(page.getByLabel('Do 1')).toHaveValue('Rear glove stays on the chin.');
 
-    await page.getByLabel('Safety').fill('Keep the rear hand at the chin.');
+    await page.getByLabel('Safety', { exact: true }).fill('Keep the rear hand at the chin.');
     await expect(submit).toBeEnabled();
     await submit.click();
     await expect(page).toHaveURL(/\/coach\/lessons\?submitted=1/);

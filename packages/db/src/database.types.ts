@@ -1119,14 +1119,14 @@ isOneToOne: false
                   ]
                 },"programs": {
                   Row: {
-                    "category_id": string,"coach_id": string | null,"created_at": string,"id": string,"kind": string,"show_on_profile": boolean,"slug": string | null,"summary": string,"title": string,"updated_at": string,"weeks": number
+                    "category_id": string,"coach_id": string | null,"created_at": string,"id": string,"kind": string,"retired_at": string | null,"show_on_profile": boolean,"slug": string | null,"summary": string,"title": string,"updated_at": string,"weeks": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "category_id": string,"coach_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"show_on_profile"?: boolean,"slug"?: string | null,"summary"?: string,"title": string,"updated_at"?: string,"weeks"?: number
+                    "category_id": string,"coach_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"retired_at"?: string | null,"show_on_profile"?: boolean,"slug"?: string | null,"summary"?: string,"title": string,"updated_at"?: string,"weeks"?: number
                   }
                   Update: {
-                    "category_id"?: string,"coach_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"show_on_profile"?: boolean,"slug"?: string | null,"summary"?: string,"title"?: string,"updated_at"?: string,"weeks"?: number
+                    "category_id"?: string,"coach_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"retired_at"?: string | null,"show_on_profile"?: boolean,"slug"?: string | null,"summary"?: string,"title"?: string,"updated_at"?: string,"weeks"?: number
                   }
                   Relationships: [
                     {
@@ -2037,6 +2037,9 @@ isOneToOne: false
 "reset_invite":
 { Args: { "program": string }; Returns: string
                            },
+"retire_starters":
+{ Args: { "old": (string)[],"replacements": (string)[] }; Returns: undefined
+                           },
 "retrieve_for_ai":
 { Args: { "k"?: number,"question": string }; Returns: {
               "category_id": string,"coaching": string,"dose": Json,"item_id": string,"kind": Database["public"]['Enums']["content_kind"],"mistakes": string,"rank": number,"safety": string,"slug": string,"steps": string,"summary": string,"title": string
@@ -2111,6 +2114,9 @@ isOneToOne: false
                            },
 "seed_sc_gym_starters":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"seed_starter":
+{ Args: { "cards": Json,"plans": Json }; Returns: undefined
                            },
 "send_message":
 { Args: { "body": string,"conversation": string }; Returns: number
