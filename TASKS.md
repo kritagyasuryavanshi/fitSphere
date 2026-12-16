@@ -3,6 +3,7 @@
 Build tasks live on the board: `docs/plans/board.json` (rendered at https://claude.ai/artifact/BPCG8ghatzZkV7v1haJ1z1). This file keeps owner-level items only.
 
 ## Now
+- [ ] Owner: yes to merge #166 to #170 (last review fixes, no migrations).
 - [ ] Owner: photos for 6 boxing lessons: Cross, Lead Hook, 1-2, Parry, Slip, Pivot. Landscape, whole body, plain background. Claude adds each in one line (`lessonPhotos` in `apps/web/src/components/lesson-picture.tsx`).
 - [ ] Owner: ask the lawyer about coach videos that go out without a review.
 - [ ] Owner: try "Count live with the camera" on the form check preview on your phone (iPhone Safari and Android), then say yes to merge it.
