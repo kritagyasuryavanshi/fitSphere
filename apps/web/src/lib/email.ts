@@ -303,34 +303,46 @@ function coachingEmail(
  * Sends queued emails one by one. A sent email is marked at once, so a crash part-way never sends it twice on the
  * next run; a failed send stays queued and is retried after a rest. Unknown templates are never claimed.
  */
-export async function drainOutbox(db: Outbox, send: (m: Email) => Promise<void>, origin = '', limit = 50) {
+// Claims batch after batch until the queue is empty or the deadline passes. A claimed row stays locked for 10 minutes
+// (claim_emails), so a failed one is not claimed again in the same run.
+export async function drainOutbox(
+  db: Outbox,
+  send: (m: Email) => Promise<void>,
+  origin = '',
+  limit = 50,
+  deadline = Infinity,
+  now = Date.now,
+) {
   const result = { sent: 0, failed: 0, skipped: 0 };
-  for (const row of await db.claim(TEMPLATES, limit)) {
-    const email = renderEmail(row.template, row.data, origin);
-    if (!email) {
-      result.skipped++;
-      continue;
+  for (;;) {
+    const batch = await db.claim(TEMPLATES, limit);
+    for (const row of batch) {
+      const email = renderEmail(row.template, row.data, origin);
+      if (!email) {
+        result.skipped++;
+        continue;
+      }
+      try {
+        await send({ id: row.id, to: row.to_email, ...email });
+      } catch (e) {
+        result.failed++;
+        const reason = e instanceof Error ? e.message : String(e);
+        console.error(
+          (row.attempts ?? 0) >= MAX_ATTEMPTS ? 'email failed and gave up' : 'email failed, will retry',
+          row.id,
+          row.template,
+          reason,
+        );
+        continue;
+      }
+      result.sent++;
+      // Sent already: a failed mark must not stop the run. The idempotency key stops the provider sending it twice.
+      try {
+        await db.markSent(row.id);
+      } catch (e) {
+        console.error('email sent but not marked', row.id, e instanceof Error ? e.message : String(e));
+      }
     }
-    try {
-      await send({ id: row.id, to: row.to_email, ...email });
-    } catch (e) {
-      result.failed++;
-      const reason = e instanceof Error ? e.message : String(e);
-      console.error(
-        (row.attempts ?? 0) >= MAX_ATTEMPTS ? 'email failed and gave up' : 'email failed, will retry',
-        row.id,
-        row.template,
-        reason,
-      );
-      continue;
-    }
-    result.sent++;
-    // Sent already: a failed mark must not stop the run. The idempotency key stops the provider sending it twice.
-    try {
-      await db.markSent(row.id);
-    } catch (e) {
-      console.error('email sent but not marked', row.id, e instanceof Error ? e.message : String(e));
-    }
+    if (batch.length < limit || now() >= deadline) return result;
   }
-  return result;
 }
