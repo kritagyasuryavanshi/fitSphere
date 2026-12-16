@@ -1,3 +1,4 @@
+import { allRows } from '@/lib/all-rows';
 import { addDays, adherence, calendarWeek, indiaToday, programDay, sessionsOn, versionOn } from '@fitsphere/core';
 import { buttonClass } from '@fitsphere/ui';
 import Link from 'next/link';
@@ -29,14 +30,18 @@ export async function Dashboard({ supabase, name, programIds }: { supabase: Db; 
     // RLS already limits a coach to active enrollments; the filter keeps it so whatever other read rule appears.
     supabase.from('enrollments').select('id, athlete_id, program_id, start_date').in('program_id', programIds).eq('status', 'active'),
     supabase.from('program_versions').select('id, program_id, version, effective_from, title, weeks').in('program_id', programIds).not('published_at', 'is', null),
-    // shortcut: loads the coach's logs from the last 8 weeks in one query; page by athlete past a few hundred athletes.
-    supabase
-      .from('session_logs')
-      .select('athlete_id, program_id, session_id, on_date, created_at, completed_at, note, item_logs(effort, set_logs(rpe))')
-      .in('program_id', programIds)
-      .gte('on_date', since)
-      .order('on_date', { ascending: false })
-      .order('created_at', { ascending: false }),
+    // The coach's logs from the last 8 weeks, page by page past the API's 1,000-row cap.
+    allRows((from, to) =>
+      supabase
+        .from('session_logs')
+        .select('athlete_id, program_id, session_id, on_date, created_at, completed_at, note, item_logs(effort, set_logs(rpe))')
+        .in('program_id', programIds)
+        .gte('on_date', since)
+        .order('on_date', { ascending: false })
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(from, to),
+    ),
   ]);
   for (const r of [enrollments, versions, logs]) if (r.error) throw r.error;
   const rows = enrollments.data!;
@@ -50,7 +55,7 @@ export async function Dashboard({ supabase, name, programIds }: { supabase: Db; 
   const athleteIds = [...new Set(rows.map((e) => e.athlete_id))];
   const [sessions, profiles, counts, pains] = await Promise.all([
     used.size
-      ? supabase.from('program_sessions').select('id, version_id, week, day, position').in('version_id', [...used])
+      ? allRows((from, to) => supabase.from('program_sessions').select('id, version_id, week, day, position').in('version_id', [...used]).order('id').range(from, to))
       : Promise.resolve({ data: [], error: null }),
     rows.length ? supabase.from('profiles').select('id, display_name').in('id', [...new Set(rows.map((e) => e.athlete_id))]) : Promise.resolve({ data: [], error: null }),
     // shortcut: one adherence() call per enrollment; move to a set-returning SQL function past ~50 athletes.

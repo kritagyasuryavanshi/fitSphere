@@ -1,3 +1,4 @@
+import { allRows } from '@/lib/all-rows';
 import { adherence, calendarWeek, indiaToday } from '@fitsphere/core';
 import { buttonClass } from '@fitsphere/ui';
 import Link from 'next/link';
@@ -68,13 +69,18 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
 
   const [counts, history, ratings, muscles, weights] = await Promise.all([
     Promise.all(mine.map((p) => supabase.rpc('adherence', { athlete: userId, program: p.program_id }))),
-    // shortcut: loads every log of the group, capped at 1,000 by the API; move records into SQL once an athlete nears that.
-    supabase
-      .from('session_logs')
-      .select('on_date, item_logs!inner(item_id, type, content_items(title), set_logs(reps, load_kg))')
-      .eq('athlete_id', userId)
-      .in('category_id', [...SPORTS[sport]])
-      .eq('item_logs.type', 'sets'),
+    // Every log of the group, page by page past the API's 1,000-row cap.
+    allRows((from, to) =>
+      supabase
+        .from('session_logs')
+        .select('on_date, item_logs!inner(item_id, type, content_items(title), set_logs(reps, load_kg))')
+        .eq('athlete_id', userId)
+        .in('category_id', [...SPORTS[sport]])
+        .eq('item_logs.type', 'sets')
+        .order('on_date')
+        .order('id')
+        .range(from, to),
+    ),
     gym ? Promise.resolve({ data: [], error: null }) : supabase.rpc('skill_ratings', { athlete: userId }),
     gym ? supabase.rpc('hard_sets_per_muscle', { athlete: userId, from_date: week[0]!.date, to_date: week[6]!.date }) : Promise.resolve({ data: [], error: null }),
     gym
