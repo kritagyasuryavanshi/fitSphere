@@ -19,6 +19,8 @@ test('a new boxer opts into reminders, finishes day 1, and sees what they learne
   await page.getByRole('link', { name: 'Start session: Your first stance' }).click();
   const log = page.getByRole('region', { name: 'Log it' });
   for (let i = 0; i < 7; i++) {
+    // Seven drills: bring the log form into view each time before checking (phone CI once found it off screen).
+    await log.scrollIntoViewIfNeeded();
     await log.getByLabel('Technique 4 of 5').check({ force: true });
     await log.getByLabel('Effort 5 of 10').check({ force: true });
     await log.getByRole('button', { name: /Save and (next drill|finish)/ }).click();
