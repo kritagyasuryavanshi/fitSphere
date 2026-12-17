@@ -11,7 +11,7 @@ const sections: Sections = [
     [
       'FitSphere gives athletes lessons, training programs from their coach, and a log of their training. Coaches build programs, invite athletes and give feedback.',
       'Lessons marked "Sample" are examples, not coaching advice from a named coach.',
-      'During the invite beta, coaches can be browsed but not hired, and messages are closed. Ask AI is off.',
+      'During the invite beta, coaches can be browsed but not hired, and messages are closed. Athletes can ask up to five AI questions a day, subject to availability.',
     ],
   ],
   [
