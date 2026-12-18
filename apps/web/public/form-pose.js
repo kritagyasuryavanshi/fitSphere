@@ -4,9 +4,9 @@ let marker;
 self.onmessage = async ({ data }) => {
   try {
     if (data.init) {
-      const base = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0';
+      const base = '/form-engine-1.3.0';
       importScripts(base + '/vision_bundle.js');
-      const files = await Vision.FilesetResolver.forVisionTasks(base + '/wasm');
+      const files = await Vision.FilesetResolver.forVisionTasks(base);
       const make = (delegate) =>
         Vision.PoseLandmarker.createFromOptions(files, {
           baseOptions: {

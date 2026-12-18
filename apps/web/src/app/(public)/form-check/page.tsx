@@ -8,10 +8,10 @@ import { Checker } from './checker';
 export const metadata: Metadata = { title: 'Free form check for squats, push-ups and punches · FitSphere', description: 'Film a set and get instant feedback on your form. Your video stays on your phone.' };
 
 async function WithMovement({ searchParams }: PageProps<'/form-check'>) {
-  const [{ m }, viewer] = await Promise.all([searchParams, getViewer()]);
+  const [{ m, trial }, viewer] = await Promise.all([searchParams, getViewer()]);
   const admin = !!viewer?.roles.includes('admin');
   const list = movementsFor(admin);
-  return <Checker initial={list.find((x) => x.id === m)?.id} list={list} admin={admin} />;
+  return <Checker trial={trial === '1'} initial={list.find((x) => x.id === m)?.id} list={list} admin={admin} />;
 }
 
 export default function FormCheckPage(props: PageProps<'/form-check'>) {

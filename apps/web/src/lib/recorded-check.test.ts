@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analyse, trimIdle, type Frame } from './form-check';
-import { recordedSetup, rateFor, targetFps } from './recorded-check';
+import { poorCoverage, recordedSetup, rateFor, targetFps } from './recorded-check';
 
 describe('Recorded video on phones', () => {
   it('keeps five squats and original video times after a delayed entrance', () => {
@@ -22,6 +22,21 @@ describe('Recorded video on phones', () => {
       return { t, pose };
     });
     expect(recordedSetup('squat', frames, 1)).toBeNull();
+    expect(poorCoverage('squat', frames, 39)).toBe(false);
+    expect(
+      poorCoverage(
+        'squat',
+        frames.filter((f) => f.t < 10 || f.t > 12),
+        39,
+      ),
+    ).toBe(true);
+    expect(
+      poorCoverage(
+        'squat',
+        frames.map((f) => (f.t > 10 && f.t < 12 ? { ...f, pose: null } : f)),
+        39,
+      ),
+    ).toBe(true);
     const kept = trimIdle('squat', frames);
     expect(kept[0]?.t).toBe(3.2);
     expect(analyse('squat', kept)).toMatchObject({ reps: 5 });

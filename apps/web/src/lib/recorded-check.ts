@@ -122,3 +122,16 @@ export function playSamples(
     video.play().catch(finish);
   });
 }
+
+// A missing middle section can conceal an entire rep, even when the average looks good.
+export function poorCoverage(m: Movement, frames: Frame[], duration: number) {
+  const fast = targetFps(m) > 10;
+  const visible = frames.filter((f) => inFrame(m, f.pose));
+  if (!visible.length || duration - (frames.at(-1)?.t ?? 0) > 0.6) return true;
+  const span = visible.at(-1)!.t - visible[0]!.t;
+  return (
+    span < 0.25 ||
+    visible.length < span * (fast ? 10 : 7) ||
+    visible.some((f, i) => i > 0 && f.t - visible[i - 1]!.t > (fast ? 0.2 : 0.3) + 1e-6)
+  );
+}
