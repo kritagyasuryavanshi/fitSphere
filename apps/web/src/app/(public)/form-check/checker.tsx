@@ -192,6 +192,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
   const [state, setState] = useState<State>({ step: 'idle' });
   // video: check a filmed or chosen clip. live: count reps with the camera as they happen, then check the set.
   const [mode, setMode] = useState<'video' | 'live'>('video');
+  const [testPass,setTestPass]=useState(0);
   const [liveBusy, setLiveBusy] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -201,8 +202,8 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
   useEffect(() => () => void (src && URL.revokeObjectURL(src)), [src]);
   // On a phone the results sit below the video, out of sight: bring them up when they arrive.
   useEffect(() => {
-    if (state.step === 'done') document.getElementById('result')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [state.step]);
+    if (state.step === 'done') document.getElementById(testPass === 2 ? 'phone-results' : 'result')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [state.step,testPass]);
 
   function choose(file: File | undefined) {
     if (!file) return;
@@ -291,12 +292,25 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
 
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), []);
-  async function run() {
+  const [testSummary,setTestSummary]=useState('');
+  const [copyLabel,setCopyLabel]=useState('Copy results');
+
+  async function run(pass:0|1|2=0, first=''):Promise<void> {
     const v = video.current;
     if (!v || active.current) return;
     const controller = new AbortController();
     active.current = controller;
     const {signal} = controller;
+    setTestPass(pass);
+    setTestSummary(first);
+    setCopyLabel('Copy results');
+    let lastTick=performance.now(), maxDelay=0;
+    const tick=()=>{
+      const now=performance.now();
+      maxDelay=Math.max(maxDelay,now-lastTick-100);
+      lastTick=now;
+    };
+    const pulse=pass?setInterval(tick,100):undefined;
     setState({step:'loading'});
     let worker: ReturnType<typeof background> | undefined;
     let marker: import('@mediapipe/tasks-vision').PoseLandmarker | undefined;
@@ -439,13 +453,27 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
         frames: kept,
         read: `Read ${out.length} frames of ${end.toFixed(1)} s of video in ${since(started)} s using ${mode}.${retry} ${diagnostics(audit)}`,
       } as const;
-      setState(done);
-      after = () => void addStills(report, kept);
+      if(pass){
+        tick();
+        const outcome='error' in report ? report.error : report.hold ? report.reps+' s held' :
+          report.reps+' reps, '+report.good+' clean, '+report.unclear.length+' unclear, '+report.frames.seen+'/'+report.frames.total+' clear frames';
+        const summary='Run '+pass+' - '+outcome+'. '+done.read.trim()+' Max timer delay '+Math.round(maxDelay)+' ms.';
+        if(pass===1){
+          after=()=>void run(2,movement+' / FitSphere phone test 2\n'+summary);
+        }else{
+          setTestSummary(first+'\n'+summary);
+        }
+      }
+      if(pass!==1){
+        setState(done);
+        after = () => void addStills(report, kept);
+      }
     } catch (e) {
       if(signal.aborted) return;
       console.error('form check failed', e);
       setState({ step: 'failed' });
     } finally {
+      clearInterval(pulse);
       worker?.close();
       marker?.close();
       active.current = null;
@@ -607,11 +635,25 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
                 active.current?.abort();
                 video.current?.pause(); draw(canvas.current,null);
                 setState({step:'idle'});
-              } : run}
+              } : () => void run()}
               className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-pill bg-volt px-6 text-[18px] font-semibold text-ink transition-transform hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:translate-y-px disabled:cursor-not-allowed disabled:opacity-70"
             >
               {state.step === 'loading' ? (trial ? 'Cancel - Loading checker' : 'Loading checker') : state.step === 'reading' && state.retry ? 'Cancel - Rechecking uncertain reps' : state.step === 'reading' ? `${trial ? 'Cancel - ' : ''}Checking ${state.done}%` : state.step === 'done' ? 'Check again' : 'Check my form'}
             </button>
+            {adaptive && !busy ? (
+              <button type="button" onClick={()=>void run(1)} className="min-h-12 rounded-pill border border-ink px-4 font-semibold">Run twice</button>
+            ) : null}
+            {adaptive && busy && testPass ? <p role="status">Run {testPass} of 2. Keep this page open.</p> : null}
+            {adaptive && !busy && testSummary && (state.step==='done'||state.step==='failed') ? (
+              <div id="phone-results" className="rounded-card bg-mist p-4">
+                <h3 className="font-semibold">Phone test results</h3>
+                <p className="whitespace-pre-line select-text text-sm">{testSummary}</p>
+                <button type="button" className="min-h-12 underline" onClick={async()=>{
+                  try{ await navigator.clipboard.writeText(testSummary); setCopyLabel('Copied'); }
+                  catch{ setCopyLabel('Select the results above to copy'); }
+                }}>{copyLabel}</button>
+              </div>
+            ) : null}
           </div>
 
           <div aria-live="polite" className="flex flex-col gap-6">
