@@ -11,7 +11,7 @@ const sections: Sections = [
     [
       'FitSphere gives athletes lessons, training programs from their coach, and a log of their training. Coaches build programs, invite athletes and give feedback.',
       'Lessons marked "Sample" are examples, not coaching advice from a named coach.',
-      'During the invite beta, coaches can be browsed but not hired, and messages are closed. Ask AI is off.',
+      'During the invite beta, coaches can be browsed but not hired, and messages are closed.',
     ],
   ],
   [
@@ -26,7 +26,6 @@ const sections: Sections = [
     [
       'Training carries a risk of injury. Warm up, train within your limits and stop if you feel pain.',
       'FitSphere and its coaches do not give medical advice. For pain or injury, see a doctor or physiotherapist first.',
-      'Ask AI answers come from a computer, not a coach. They can be wrong. Check anything that matters with your coach or a doctor.',
     ],
   ],
   [
