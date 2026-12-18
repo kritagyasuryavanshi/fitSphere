@@ -2,7 +2,7 @@
 
 import {selectBackend,forgetBackend,diagnostics,recover,recheckWindows,resample} from '@/lib/adaptive-video';
 import type {SamplingAudit} from '@/lib/form-check';
-import { background, playSamples, recordedSetup, targetFps, poorCoverage } from '@/lib/recorded-check';
+import { background, appleMobile, missingVideo, playSamples, recordedSetup, targetFps, poorCoverage } from '@/lib/recorded-check';
 import { Tag } from '@fitsphere/ui';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/layout/icons';
@@ -32,7 +32,7 @@ type State =
   | { step: 'loading' }
   | { step: 'reading'; done: number; retry?:boolean }
   | { step: 'done'; report: Report; cut: boolean; frames: Frame[]; read: string; stills?: { rep: number; shots: Still[] } }
-  | { step: 'failed' };
+  | { step: 'failed'; reason?: string };
 
 /** Seconds since `from` (a performance.now() reading), to one decimal. */
 const since = (from: number) => ((performance.now() - from) / 1000).toFixed(1);
@@ -292,13 +292,33 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
 
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), []);
+  // Only prepare after local file selection. No image is sent before Start.
+  const prepared = useRef<{controller:AbortController; worker:ReturnType<typeof background>; ready:Promise<boolean>} | null>(null);
+  useEffect(()=>{
+    if(!adaptive || !src || mode!=='video' || !appleMobile(navigator.userAgent,navigator.maxTouchPoints))return;
+    const controller=new AbortController();
+    try {
+      const worker=background(controller.signal,'CPU');
+      prepared.current={controller,worker,ready:worker.send().then(()=>true,()=>{worker.close();return false;})};
+    } catch {return;}
+    const release=()=>{
+      if(prepared.current?.controller===controller){
+        prepared.current=null;
+        controller.abort();
+      }
+    };
+    const expiry=setTimeout(release,60000);
+    return ()=>{clearTimeout(expiry);release();};
+  },[adaptive,src,mode]);
   const [testSummary,setTestSummary]=useState('');
   const [copyLabel,setCopyLabel]=useState('Copy results');
 
   async function run(pass:0|1|2=0, first=''):Promise<void> {
     const v = video.current;
     if (!v || active.current) return;
-    const controller = new AbortController();
+    const warm=prepared.current;
+    prepared.current=null;
+    const controller = warm?.controller ?? new AbortController();
     active.current = controller;
     const {signal} = controller;
     setTestPass(pass);
@@ -312,7 +332,10 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
     };
     const pulse=pass?setInterval(tick,100):undefined;
     setState({step:'loading'});
-    let worker: ReturnType<typeof background> | undefined;
+    let worker: ReturnType<typeof background> | undefined=warm?.worker;
+    const startTime=clockNow();
+    let stage='model setup',restarted='',setup=0;
+    const ios=adaptive && appleMobile(navigator.userAgent,navigator.maxTouchPoints);
     let marker: import('@mediapipe/tasks-vision').PoseLandmarker | undefined;
     let after: (() => void) | undefined;
     try {
@@ -362,17 +385,21 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
         if(adaptive){
           if(!(await seek(v,0)))throw Error('Frame unavailable');
           signal.throwIfAborted();
-          backend=await selectBackend(signal,capture);
+          backend=ios?'CPU':await selectBackend(signal,capture);
           signal.throwIfAborted();
         }
-        worker = background(signal,backend);
-        await worker.send();
+        if(!warm || !(await warm.ready)){
+          signal.throwIfAborted();
+          worker = background(signal,backend);
+          await worker.send();
+        }
       } catch {
         if(adaptive)forgetBackend();
         worker?.close();
         worker = undefined;
         signal.throwIfAborted();
       }
+      setup=clockNow()-startTime;
       const read = async (t:number) => {
         const pose = await detect(Math.round(t*1000));
         signal.throwIfAborted();
@@ -384,12 +411,16 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
       let seekOnly = !('requestVideoFrameCallback' in v);
       for (let attempt = 0; ; attempt++) {
         try {
+          stage='video start';
           if (!(await seek(v,0))) throw Error('First frame unavailable');
           signal.throwIfAborted();
+          stage='first frame';
           await read(0);
+          stage='video sampling';
           signal.throwIfAborted();
           if (!seekOnly) {
-            await playSamples(v,end,fps,signal,read,adaptive ? {limit:worker?2:1} : undefined);
+            await playSamples(v,end,fps,signal,read,adaptive ? {limit:worker?(attempt?1.5:3):1,monitor:true} : undefined);
+            if(adaptive && !attempt && missingVideo(out,end,fps))throw Error('Incomplete frame sequence');
           } else {
             let misses = 0;
             for(let i=1;i/fps<end;i++){
@@ -405,13 +436,20 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
           signal.throwIfAborted();
           if (attempt || document.hidden) throw error;
           if (error instanceof DOMException && error.name === 'NotAllowedError') seekOnly = true;
-          else if (!worker) throw error;
+          else if (!worker && !adaptive) throw error;
+          if(adaptive)restarted=' Retried after '+(error instanceof Error && ['Incomplete frame sequence','Playback stalled','Video skipped frames','Worker stopped'].includes(error.message)?error.message:stage)+'.';
           v.pause();
           if(adaptive)forgetBackend();
           worker?.close();
           worker = undefined;
           marker?.close();
           marker = undefined;
+          if(adaptive && backend && surface){
+            stage='worker restart';
+            worker=background(signal,'CPU');
+            backend='CPU';
+            await worker.send();
+          }
           shown = -1;
           out.length = 0;
           setState({step:'loading'});
@@ -420,6 +458,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
       signal.throwIfAborted();
       let kept = trimIdle(movement,out);
       const problem = recordedSetup(movement,out,aspect);
+      let missing=adaptive && missingVideo(out,end,fps);
       let sparse = poorCoverage(movement,out,end);
       let audit:SamplingAudit = {step:0,windows:[]};
       let report:Report = problem ? {error:problem} : analyse(movement,kept,aspect,adaptive?audit:undefined);
@@ -440,18 +479,20 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
             report=result.report;
             audit=result.audit;
             sparse=false;
+            missing=missingVideo(result.frames,end,fps);
             retry=' Confirmed on recheck: '+result.recovered.join(', ')+'.';
           }
         }catch{signal.throwIfAborted();}
       }
-      if(sparse)report={error:'Tracking was interrupted. Keep the page open and your full body visible. Try a shorter clip.'};
+      if(adaptive && (sparse || missing))report={error:missing?'Video frames were skipped even after retrying. No score was saved. Keep Safari visible and try again.':'The video played, but body tracking had gaps. Check the full-body view and lighting.'};
+      else if(sparse)report={error:'Tracking was interrupted. Keep the page open and your full body visible. Try a shorter clip.'};
       frames.current = kept;
       const done = {
         step: 'done',
         report,
         cut: v.duration > MAX_SECONDS,
         frames: kept,
-        read: `Read ${out.length} frames of ${end.toFixed(1)} s of video in ${since(started)} s using ${mode}.${retry} ${diagnostics(audit)}`,
+        read: `Read ${out.length} frames of ${end.toFixed(1)} s of video in ${since(started)} s using ${mode}.${adaptive?' Setup '+(setup/1000).toFixed(1)+' s.'+restarted:''}${retry} ${diagnostics(audit)}`,
       } as const;
       if(pass){
         tick();
@@ -459,7 +500,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
           report.reps+' reps, '+report.good+' clean, '+report.unclear.length+' unclear, '+report.frames.seen+'/'+report.frames.total+' clear frames';
         const summary='Run '+pass+' - '+outcome+'. '+done.read.trim()+' Max timer delay '+Math.round(maxDelay)+' ms.';
         if(pass===1){
-          after=()=>void run(2,movement+' / FitSphere phone test 2\n'+summary);
+          after=()=>void run(2,movement+' / FitSphere phone test 3\n'+summary);
         }else{
           setTestSummary(first+'\n'+summary);
         }
@@ -471,7 +512,13 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
     } catch (e) {
       if(signal.aborted) return;
       console.error('form check failed', e);
-      setState({ step: 'failed' });
+      const reason='Could not complete '+stage+'. Keep this tab visible and retry.';
+      if(pass){
+        const summary='Run '+pass+' - '+reason+restarted+' Elapsed '+since(startTime)+' s.';
+        if(pass===1)after=()=>void run(2,movement+' / FitSphere phone test 3\n'+summary);
+        else setTestSummary(first+'\n'+summary);
+      }
+      if(pass!==1)setState({step:'failed',reason:adaptive?reason:undefined});
     } finally {
       clearInterval(pulse);
       worker?.close();
@@ -627,7 +674,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
                 </div>
               ) : null}
             </div>
-            {trial ? <p className="text-sm text-muted">{adaptive?'Phone test 2 - Automatic processing':'Phone test - Adaptive video check'}</p> : null}
+            {trial ? <p className="text-sm text-muted">{adaptive?'Phone test 3 - Automatic processing':'Phone test - Adaptive video check'}</p> : null}
             <button
               type="button"
               disabled={!trial && busy}
@@ -669,7 +716,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
                 <p className="m-0 text-[16px] text-ink-soft">{state.step === 'loading' ? 'Loading the checker. The first run downloads it once.' : state.step==='reading' && state.retry ? 'Checking uncertain reps again.' : 'Tracking your joints, frame by frame.'}</p>
               </div>
             ) : null}
-            {state.step === 'failed' ? <p className="m-0 bg-danger-soft p-6 text-[16px] text-danger">The checker could not run. Check your connection, then try again. An older phone may not support it.</p> : null}
+            {state.step === 'failed' ? <p className="m-0 bg-danger-soft p-6 text-[16px] text-danger">{state.reason ?? 'The checker could not run. Check your connection, then try again. An older phone may not support it.'}</p> : null}
             {state.step === 'done' ? (
               'error' in state.report ? (
                 <p className="m-0 bg-mist p-6 text-[16px] rounded-card">{state.report.error}</p>

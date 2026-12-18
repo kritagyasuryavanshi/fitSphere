@@ -56,7 +56,19 @@ export function background(signal: AbortSignal, delegate?: 'GPU' | 'CPU') {
 }
 
 export function adaptiveRate(cost: number, fps: number, limit: number) {
-  return Math.max(0.25, Math.min(limit, fps > 12 ? 1 : 2, 800 / (fps * Math.max(cost, 1))));
+  return Math.max(0.25, Math.min(limit, fps > 12 ? 1 : 3, 800 / (fps * Math.max(cost, 1))));
+}
+
+// Test timestamps separately from landmark visibility. A decoder stall is not a framing problem.
+export function missingVideo(frames: Frame[], end: number, fps: number) {
+  const gap = fps > 12 ? 0.2 : 0.3;
+  return !frames.length || end - frames[frames.length-1]!.t > 0.6 ||
+    frames.length < end * fps * 0.9 ||
+    frames.some((frame,i) => i > 0 && frame.t - frames[i-1]!.t > gap + 1e-6);
+}
+
+export function appleMobile(ua: string, touches: number) {
+  return /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && touches > 1);
 }
 
 export function playSamples(
@@ -65,7 +77,7 @@ export function playSamples(
   fps: number,
   signal: AbortSignal,
   sample: (t: number) => Promise<void>,
-  tuning?: { from?: number; limit: number },
+  tuning?: { from?: number; limit: number; monitor?: boolean },
 ) {
   return new Promise<void>((resolve, reject) => {
     let stopped = false,
@@ -94,16 +106,30 @@ export function playSamples(
     };
     const watch = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => finish(Error('Playback stalled')), 8000);
+      timer = setTimeout(() => finish(Error('Playback stalled')), tuning?.monitor ? 4000 : 8000);
     };
+    let ceiling = tuning?.limit ?? 1;
+    let anchor = last, count = 0;
     let next = last + 1 / fps;
     const tick: VideoFrameRequestCallback = (_, meta) => {
       if (stopped || ended) return;
       const t = meta.mediaTime;
       if (t > end) return onEnd();
-      watch();
+      if (!tuning?.monitor) watch();
       id = video.requestVideoFrameCallback(tick);
       if (pending || t < next - 0.005 || t <= last) return;
+      if (tuning?.monitor) {
+        if (t - last > 0.65) return finish(Error('Video skipped frames'));
+        // Inference speed alone misses decoder and display callback bottlenecks.
+        if (++count >= 10) {
+          const lag = (t-anchor)*fps - count;
+          if (lag > 0.85) ceiling = Math.max(0.75, ceiling * 0.8);
+          else if (lag < 0.35) ceiling = Math.min(tuning.limit, ceiling + 0.2);
+          count=0;
+          anchor=t;
+        }
+        watch();
+      }
       pending = true;
       last = t;
       next = Math.max(next + 1 / fps, t + 0.5 / fps);
@@ -119,7 +145,7 @@ export function playSamples(
             : cost
               ? cost * 0.75 + elapsed * 0.25
               : elapsed;
-          const rate = tuning ? adaptiveRate(cost, fps, tuning.limit) : rateFor(cost, fps);
+          const rate = tuning ? adaptiveRate(cost, fps, ceiling) : rateFor(cost, fps);
           if (Math.abs(rate - video.playbackRate) > 0.12) video.playbackRate = rate;
         })
         .catch(finish);

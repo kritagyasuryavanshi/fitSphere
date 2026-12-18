@@ -1,6 +1,6 @@
 import { recover, recheckWindows, winner } from './adaptive-video';
 import type { SamplingAudit } from './form-check';
-import { adaptiveRate } from './recorded-check';
+import { adaptiveRate, appleMobile, missingVideo } from './recorded-check';
 import { it, expect } from 'vitest';
 import { analyse, trimIdle, type Frame } from './form-check';
 import { poorCoverage, targetFps } from './recorded-check';
@@ -56,4 +56,23 @@ it('uses speed headroom while protecting fast movements', () => {
   expect(winner(20, 19)).toBe('CPU');
   expect(winner(60, 20)).toBe('GPU');
   expect(winner(Infinity, 20)).toBe('GPU');
+});
+
+it('skips GPU probes for iPhone Safari and desktop-mode iPad', () => {
+  expect(appleMobile('iPhone', 5)).toBe(true);
+  expect(appleMobile('Macintosh', 5)).toBe(true);
+  expect(appleMobile('Macintosh', 0)).toBe(false);
+  expect(appleMobile('Windows', 10)).toBe(false);
+});
+it('separates lost video timestamps from pose visibility', () => {
+  const frames = Array.from({length:393}, (_,i) => ({t:i/10,pose:null}));
+  expect(missingVideo(frames,39.3,10)).toBe(false);
+  expect(missingVideo([frames[0]!,frames[392]!],39.3,10)).toBe(true);
+  expect(missingVideo(frames.slice(0,-10),39.3,10)).toBe(true);
+  expect(missingVideo(frames.filter((_,i)=>i<100||i>105),39.3,10)).toBe(true);
+});
+it('allows fast playback only when inference fits the sampling budget', () => {
+  expect(adaptiveRate(20,10,3)).toBe(3);
+  expect(adaptiveRate(50,10,3)).toBe(1.6);
+  expect(adaptiveRate(20,20,3)).toBe(1);
 });
