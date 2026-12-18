@@ -132,7 +132,7 @@ export function recover(
   before: Report,
   fresh: Frame[],
 ) {
-  const repeat: SamplingAudit = { step: first.step, windows: [] };
+  const repeat: SamplingAudit = { step: first.step, windows: [], strictRange: first.strictRange ?? false };
   const independent = analyse(m, fresh, aspect, repeat);
   if ('error' in independent || repeat.side !== first.side) return;
   const eligible = first.windows.filter(
@@ -153,7 +153,7 @@ export function recover(
       frames.splice(idx, 0, f);
   }
   if (poorCoverage(m, frames, end)) return;
-  const final: SamplingAudit = { step: first.step, windows: [] };
+  const final: SamplingAudit = { step: first.step, windows: [], strictRange: first.strictRange ?? false };
   const report = analyse(m, trimIdle(m,frames), aspect, final);
   if ('error' in report || first.side !== final.side || first.windows.length !== final.windows.length) return;
   const recovered: number[] = [];

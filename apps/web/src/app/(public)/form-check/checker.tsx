@@ -4,17 +4,20 @@ import {selectBackend,forgetBackend,diagnostics,recover,recheckWindows,resample}
 import type {SamplingAudit} from '@/lib/form-check';
 import { background, appleMobile, missingVideo, playSamples, recordedSetup, targetFps, poorCoverage } from '@/lib/recorded-check';
 import { Tag } from '@fitsphere/ui';
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Icon } from '@/components/layout/icons';
-import { analyse, CHECKER_VERSION, faultsOf, inFrame, liveCount, playbackRate, type Finding, type Frame, type Movement, type MovementInfo, type Point, type Report, setupCheck, trimIdle } from '@/lib/form-check';
+import { analyse, CHECKER_VERSION, faultsOf, inFrame, liveCount, type Finding, type Frame, type Movement, type MovementInfo, type Point, type Report, setupCheck, trimIdle } from '@/lib/form-check';
 
 // shortcut: the WASM runtime and the model load from public CDNs (pinned versions); self-host them if a CDN is blocked.
 const LOCAL_WASM = '/form-engine-1.3.0';
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 const MODEL_NAME = 'pose_landmarker_lite/float16/1';
-const FPS = 10;
 const MAX_SECONDS = 60;
+// A file selected before React attaches onChange cannot be replayed reliably.
+const subscribeHydration = () => () => {};
+const browserReady = () => true;
+const serverReady = () => false;
 // Shoulders, arms, torso and legs: the joints the rules read.
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]] as const;
 
@@ -125,49 +128,6 @@ function seek(video: HTMLVideoElement, t: number) {
   });
 }
 
-/**
- * Read frames by playing the video at `rate`: each presented frame comes with its own media time, so every pose gets its real
- * timestamp. A frame the phone drops while busy is a gap, which the rules handle. onFrame returns false to stop early.
- */
-function playFrames(video: HTMLVideoElement, end: number, rate: number, onFrame: (t: number) => boolean, from = -1) {
-  return new Promise<void>((resolve, reject) => {
-    let last = from;
-    let stopped = false;
-    let stall: ReturnType<typeof setTimeout> | undefined;
-    const finish = () => {
-      if (stopped) return;
-      stopped = true;
-      clearTimeout(stall);
-      video.pause();
-      video.removeEventListener('ended', finish);
-      resolve();
-    };
-    // A paused or hidden tab stops frames: end with what was read rather than wait forever.
-    const watch = () => {
-      clearTimeout(stall);
-      stall = setTimeout(finish, 5000);
-    };
-    const tick: VideoFrameRequestCallback = (_now, meta) => {
-      if (stopped) return;
-      if (meta.mediaTime > end) return finish();
-      if (meta.mediaTime > last) {
-        last = meta.mediaTime;
-        if (!onFrame(meta.mediaTime)) return finish();
-      }
-      watch();
-      video.requestVideoFrameCallback(tick);
-    };
-    video.addEventListener('ended', finish);
-    video.playbackRate = rate;
-    watch();
-    video.requestVideoFrameCallback(tick);
-    video.play().catch((e: unknown) => {
-      finish();
-      reject(e);
-    });
-  });
-}
-
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-4">
@@ -184,7 +144,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 
 /** list: the movements this person may pick (movementsFor), so admins also get the ones waiting for calibration. */
 /** admin: shows Save test clip after a check. */
-export function Checker({ initial, list, admin = false, trial = false, adaptive = false }: { adaptive?: boolean; trial?: boolean; initial?: Movement; list: MovementInfo[]; admin?: boolean }) {
+export function Checker({ initial, list, admin = false, trial = false, adaptive = true, strictRange = false }: { strictRange?: boolean; adaptive?: boolean; trial?: boolean; initial?: Movement; list: MovementInfo[]; admin?: boolean }) {
   const [movement, setMovement] = useState<Movement>(initial ?? 'squat');
   const [src, setSrc] = useState<string | null>(null);
   const [fileName, setFileName] = useState('');
@@ -197,6 +157,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const hydrated = useSyncExternalStore(subscribeHydration, browserReady, serverReady);
   const frames = useRef<Frame[]>([]);
 
   useEffect(() => () => void (src && URL.revokeObjectURL(src)), [src]);
@@ -212,82 +173,6 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
     setState({ step: 'idle' });
     frames.current = [];
     draw(canvas.current, null);
-  }
-
-  async function standardRun() {
-    const v = video.current;
-    if (!v) return;
-    setState({ step: 'loading' });
-    let marker: import('@mediapipe/tasks-vision').PoseLandmarker | undefined;
-    let after: (() => void) | undefined;
-    try {
-      marker = await loadMarker();
-      const pm = marker;
-      v.pause();
-      if (canvas.current) Object.assign(canvas.current, { width: v.videoWidth, height: v.videoHeight });
-      const end = Math.min(v.duration, MAX_SECONDS);
-      const aspect = v.videoWidth / v.videoHeight;
-      const out: Frame[] = [];
-      let lastMs = -1;
-      let problem: string | null = null;
-      let checked = false;
-      let shown = -1;
-      // Detect the video's current picture; the model needs rising timestamps.
-      const read = (t: number) => {
-        const ms = Math.max(Math.round(t * 1000), lastMs + 1);
-        lastMs = ms;
-        const pose = pm.detectForVideo(v, ms).landmarks[0] ?? null;
-        out.push({ t, pose });
-        draw(canvas.current, pose);
-        const done = Math.round((t / end) * 100);
-        if (done !== shown && done % 5 === 0) setState({ step: 'reading', done: (shown = done) });
-        // The setup check: after 2 seconds, stop early if the body is cut off or the view is wrong for this movement.
-        if (!checked && t >= 2) {
-          checked = true;
-          problem = setupCheck(movement, out, aspect);
-        }
-        return !problem;
-      };
-      const started = clockNow();
-      await seek(v, 0);
-      const byPlayback = 'requestVideoFrameCallback' in v;
-      // The model's first detection is slow while it warms up; playing meanwhile would skip the first second or two.
-      // So read the first frame while paused, then play from there.
-      let rate = 1;
-      if (byPlayback) {
-        if (read(0)) {
-          // Time 3 more detections on the paused frame, then pick the speed this phone can keep up with.
-          const t0 = clockNow();
-          for (let i = 0; i < 3; i++) pm.detectForVideo(v, (lastMs += 1));
-          rate = playbackRate((clockNow() - t0) / 3);
-          await playFrames(v, end, rate, read, 0);
-        }
-      } else
-        for (let i = 0; i / FPS <= end; i++) {
-          // A seek that never finishes leaves a gap rather than a stale frame.
-          if (!(await seek(v, i / FPS))) continue;
-          if (!read(i / FPS)) break;
-        }
-      if (!checked) problem = setupCheck(movement, out, aspect);
-      frames.current = out;
-      const report: Report = problem ? { error: problem } : analyse(movement, out, aspect);
-      const done = {
-        step: 'done',
-        report,
-        cut: v.duration > MAX_SECONDS,
-        frames: out,
-        read: `Read ${out.length} frames of ${end.toFixed(1)} s of video in ${since(started)} s, ${byPlayback ? `by playback at ${rate === 1 ? 'normal' : 'half'} speed` : 'by seeking'}.`,
-      } as const;
-      setState(done);
-      after = () => void addStills(report, out);
-    } catch (e) {
-      console.error('form check failed', e);
-      setState({ step: 'failed' });
-    } finally {
-      marker?.close();
-    }
-    // After the model is closed, to keep memory down on a phone.
-    after?.();
   }
 
   const active = useRef<AbortController | null>(null);
@@ -460,7 +345,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
       const problem = recordedSetup(movement,out,aspect);
       let missing=adaptive && missingVideo(out,end,fps);
       let sparse = poorCoverage(movement,out,end);
-      let audit:SamplingAudit = {step:0,windows:[]};
+      let audit:SamplingAudit = {step:0,windows:[],strictRange};
       let report:Report = problem ? {error:problem} : analyse(movement,kept,aspect,adaptive?audit:undefined);
       let retry='';
       const mode=worker ? (backend ? backend+' worker' : 'worker') : 'compatibility mode';
@@ -484,7 +369,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
           }
         }catch{signal.throwIfAborted();}
       }
-      if(adaptive && (sparse || missing))report={error:missing?'Video frames were skipped even after retrying. No score was saved. Keep Safari visible and try again.':'The video played, but body tracking had gaps. Check the full-body view and lighting.'};
+      if(adaptive && (sparse || missing))report={error:missing?'Video frames were skipped even after retrying. No score was saved. Keep this tab visible and try again.':'The video played, but body tracking had gaps. Check the full-body view and lighting.'};
       else if(sparse)report={error:'Tracking was interrupted. Keep the page open and your full body visible. Try a shorter clip.'};
       frames.current = kept;
       const done = {
@@ -584,7 +469,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
                 onChange={() => {
                   setMovement(m.id);
                   if (state.step === 'done') {
-                    const report = analyse(m.id, frames.current, ratio);
+                    const report = analyse(m.id, frames.current, ratio, {step:0,windows:[],strictRange});
                     setState({ ...state, report, stills: undefined });
                     void addStills(report, frames.current);
                   }
@@ -630,7 +515,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
             src ? 'self-start rounded-pill border border-line-strong py-2 pl-2 pr-6 hover:border-ink' : 'min-h-[168px] flex-col justify-center border-2 border-dashed border-line-strong bg-mist p-8 text-center hover:border-ink'
           }`}
         >
-          <input ref={input} id="form-video" type="file" accept="video/*" disabled={busy} onChange={(e) => choose(e.target.files?.[0])} className="sr-only" />
+          <input ref={input} id="form-video" type="file" accept="video/*" disabled={!hydrated || busy} onChange={(e) => choose(e.target.files?.[0])} className="sr-only" />
           <span aria-hidden="true" className={`inline-flex flex-none items-center justify-center rounded-pill bg-ink text-paper ${src ? 'size-10' : 'size-14'}`}>
             <Icon name="play" size={src ? 20 : 26} />
           </span>
@@ -674,24 +559,24 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
                 </div>
               ) : null}
             </div>
+            {strictRange ? <p className="text-sm text-muted">Range of motion preview · recorded video only. Estimates can vary with camera angle.</p> : null}
             {trial ? <p className="text-sm text-muted">{adaptive?'Phone test 3 - Automatic processing':'Phone test - Adaptive video check'}</p> : null}
             <button
               type="button"
-              disabled={!trial && busy}
-              onClick={!trial ? standardRun : busy ? () => {
+              onClick={busy ? () => {
                 active.current?.abort();
                 video.current?.pause(); draw(canvas.current,null);
                 setState({step:'idle'});
               } : () => void run()}
               className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-pill bg-volt px-6 text-[18px] font-semibold text-ink transition-transform hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:translate-y-px disabled:cursor-not-allowed disabled:opacity-70"
             >
-              {state.step === 'loading' ? (trial ? 'Cancel - Loading checker' : 'Loading checker') : state.step === 'reading' && state.retry ? 'Cancel - Rechecking uncertain reps' : state.step === 'reading' ? `${trial ? 'Cancel - ' : ''}Checking ${state.done}%` : state.step === 'done' ? 'Check again' : 'Check my form'}
+              {state.step === 'loading' ? 'Cancel - Loading checker' : state.step === 'reading' && state.retry ? 'Cancel - Rechecking uncertain reps' : state.step === 'reading' ? `Cancel - Checking ${state.done}%` : state.step === 'done' ? 'Check again' : 'Check my form'}
             </button>
-            {adaptive && !busy ? (
+            {trial && adaptive && !busy ? (
               <button type="button" onClick={()=>void run(1)} className="min-h-12 rounded-pill border border-ink px-4 font-semibold">Run twice</button>
             ) : null}
-            {adaptive && busy && testPass ? <p role="status">Run {testPass} of 2. Keep this page open.</p> : null}
-            {adaptive && !busy && testSummary && (state.step==='done'||state.step==='failed') ? (
+            {trial && adaptive && busy && testPass ? <p role="status">Run {testPass} of 2. Keep this page open.</p> : null}
+            {trial && adaptive && !busy && testSummary && (state.step==='done'||state.step==='failed') ? (
               <div id="phone-results" className="rounded-card bg-mist p-4">
                 <h3 className="font-semibold">Phone test results</h3>
                 <p className="whitespace-pre-line select-text text-sm">{testSummary}</p>
@@ -725,7 +610,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
               )
             ) : null}
             {trial && state.step === 'done' ? <p className="text-sm text-muted">{state.read}</p> : null}
-            {admin && state.step === 'done' && state.frames.length ? <SaveClip info={info} frames={state.frames} aspect={ratio} read={state.read} /> : null}
+            {admin && !strictRange && state.step === 'done' && state.frames.length ? <SaveClip info={info} frames={state.frames} aspect={ratio} read={state.read} /> : null}
           </div>
         </div>
       ) : null}

@@ -160,6 +160,15 @@ const pushSag = (b: Side) => b.H.y > b.S.y + ((b.A.y - b.S.y) * (b.H.x - b.S.x))
 /** The bell's highest point between swings: the wrist highest in the picture. */
 const bellHigh = (r: Rep) => r.afterFrames.reduce((w, b) => (b.near.W.y < w.near.W.y ? b : w), r.after.body);
 
+// Crossing the detection zone ends a rep, but doesn't by itself show full extension.
+// Use the most extended observed position on each side of the rep, never infer 180 degrees.
+function fullReturn(reps: Rep[], joint: string) {
+  return rule(reps, (r) => Math.min(r.restV,r.after.v) < 165,
+    'Range: full extension was visible at both ends.',
+    (n) => `Range: ${n} started or ended short of full ${joint} extension.`,
+    'Show the full start and finish in the frame. Use your comfortable range without forcing the joint.');
+}
+
 const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
   squat: {
     faults: ['Depth', 'Chest', 'Knees'],
@@ -594,7 +603,7 @@ function pickSide(spec: Pick<Spec, 'pick'>, frames: Frame[]): 'left' | 'right' {
 
 /** aspect: the video's width over its height. The model's x is a share of the width and y of the height, so x is scaled to match y before any angle. */
 export type RepWindow = { n:number; from:number; turn:number; to:number; reason: 'sampling'|'tracking'|null };
-export type SamplingAudit = { step:number; windows:RepWindow[]; side?:'left'|'right' };
+export type SamplingAudit = { strictRange?: boolean; step:number; windows:RepWindow[]; side?:'left'|'right' };
 export function analyse(m: Movement, raw: Frame[], aspect = 1, audit?: SamplingAudit): Report {
   const frames = aspect === 1 ? raw : raw.map((f) => ({ ...f, pose: f.pose && f.pose.map((p) => ({ ...p, x: p.x * aspect })) }));
   if (m === 'plank' || m === 'stance-guard') return analyseHold(holds[m], frames, pickSide(holds[m], frames));
@@ -623,6 +632,14 @@ export function analyse(m: Movement, raw: Frame[], aspect = 1, audit?: SamplingA
   if (!reps.length) return { error: `We could not see your reps clearly. Film in good light, keep the phone still, and keep your whole body in frame.` };
   const halves = (r: Rep): [number, number] => [Math.round((r.at.t - r.from) * 10) / 10, Math.round((r.to - r.at.t) * 10) / 10];
   const findings = [...spec.rules(reps), ...tempo(spec, reps, halves), ...consistency(spec, reps)];
+  // Experimental extension checks are restricted to recorded clips with explicit opt-in.
+  if (audit?.strictRange) {
+    if (m === 'squat' || m === 'lunge' || m === 'push-up')
+      findings.push(fullReturn(reps, m === 'push-up' ? 'elbow' : 'knee'));
+    if (m === 'deadlift') findings.push(rule(reps, r=>knee(r.body.near)<165,
+      'Range: knees extended at the top.', n=>`Range: ${n} did not show full knee extension at the top.`,
+      'Keep your knees visible at the finish.'));
+  }
   const perRep: RepResult[] = reps.map((r) => {
     const faults = findings.filter((f) => f.reps?.includes(r.n)).map((f) => f.text.split(':')[0]!);
     return { n: r.n, t: r.at.t, from: r.from, to: r.to, angle: Math.round(r.v), phases: halves(r), faults, notes: faults.map((label) => repNote(spec, reps, r, label, halves)) };
@@ -641,6 +658,12 @@ function repNote(spec: Spec, reps: Rep[], r: Rep, label: string, halves: (r: Rep
   if (label === 'Consistency') {
     const best = reps.reduce((a, x) => ((spec.extreme === 'min' ? x.v < a.v : x.v > a.v) ? x : a));
     return { label, moment: main[1], text: `${Math.round(Math.abs(best.v - r.v))} degrees short of your best rep, rep ${best.n}`, t: r.at.t };
+  }
+  if (label === 'Range' && !spec.notes.Range) {
+    const pull = spec === specs.deadlift;
+    const start = !pull && r.restV < 165;
+    const joint = spec === specs['push-up'] ? 'elbow' : 'knee';
+    return { label, moment:start?'Start':'Top', text:`full ${joint} extension not verified`, t:start?r.from:pull?r.at.t:r.to };
   }
   const [when, moment, text] = spec.notes[label] ?? ['turn', main[1], label.toLowerCase()];
   return { label, moment, text: typeof text === 'function' ? text(r) : text, t: whenT(r, when) };

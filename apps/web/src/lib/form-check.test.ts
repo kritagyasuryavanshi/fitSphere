@@ -1,3 +1,5 @@
+import { missingVideo, poorCoverage, recordedSetup, targetFps } from './recorded-check';
+import type { Movement, SamplingAudit } from './form-check';
 import { describe, expect, it } from 'vitest';
 import { exercises } from './exercises';
 import { analyse, angle, faultsOf, type Frame, inFrame, liveCount, movementFor, movements, movementsFor, playbackRate, type Point, setupCheck, trimIdle } from './form-check';
@@ -38,6 +40,40 @@ function clip(keys: Point[][], steps = 8): Frame[] {
 
 const ok = (r: ReturnType<typeof analyse>, word: string) => ('error' in r ? undefined : r.findings.find((f) => f.text.toLowerCase().includes(word))?.ok);
 
+// Known synthetic poses exercise the same setup, cadence, coverage and audit checks as the recorded path.
+function recordedPair(m: Movement, rest: Point[], peak: Point[], fault: Point[], label: string) {
+  for (const [name, apex, expected] of [['correct', peak, true], ['faulty', fault, false]] as const) {
+    it('recorded '+name+' '+m+' checks '+label, () => {
+      const fps=targetFps(m);
+      const frames=clip([rest,apex,rest,apex,rest],fps===20?14:15).map((frame,i)=>({...frame,t:i/fps}));
+      const end=frames.length/fps;
+      expect(recordedSetup(m,frames,1)).toBeNull();
+      expect(missingVideo(frames,end,fps)).toBe(false);
+      expect(poorCoverage(m,frames,end)).toBe(false);
+      const audit: SamplingAudit={step:0,windows:[]};
+      const result=analyse(m,trimIdle(m,frames),1,audit);
+      expect(result).toMatchObject({reps:2,unclear:[]});
+      expect(ok(result,label)).toBe(expected);
+      expect(result).toEqual(analyse(m,frames,1));
+      // Same authored joint trajectory at a 60 Hz reference cadence.
+      const dense=clip([rest,apex,rest,apex,rest],fps===20?42:90).map((frame,i)=>({...frame,t:i/60}));
+      const reference=analyse(m,dense);
+      if ('error' in reference || 'error' in result) throw Error('Unscored sequence');
+      expect(result.reps).toEqual(reference.reps);
+      expect(result.perRep.map(r=>r.faults)).toEqual(reference.perRep.map(r=>r.faults));
+      expect(analyse(m,frames.slice(0,(frames.length-1)/4+1))).toHaveProperty('error');
+      expect(analyse(m,frames.map(f=>({...f,pose:rest})))).toHaveProperty('error');
+      const broken=frames.filter(f=>f.t<end*0.25 || f.t>end*0.75);
+      expect(missingVideo(broken,end,fps)).toBe(true);
+      expect(poorCoverage(m,broken,end)).toBe(true);
+    });
+  }
+}
+
+function rangePreview(m:Movement, frames:Frame[]) {
+  return analyse(m,frames,1,{step:0,windows:[],strictRange:true});
+}
+
 describe('angle', () => {
   it('measures the angle at the middle point in degrees', () => {
     expect(angle({ x: 0, y: 1 }, { x: 0, y: 0 }, { x: 1, y: 0 })).toBeCloseTo(90);
@@ -52,6 +88,7 @@ const shallow = pose({ S: [0.47, 0.32], H: [0.42, 0.6], K: [0.55, 0.7], A: [0.5,
 const leaning = pose({ S: [0.65, 0.55], H: [0.4, 0.7], K: [0.6, 0.7], A: [0.5, 0.9] });
 
 describe('squat', () => {
+  recordedPair('squat',stand,deep,shallow,'depth');
   it('counts reps and passes depth when the hips reach knee height', () => {
     const r = analyse('squat', clip([stand, deep, stand, deep, stand]));
     expect('error' in r ? r.error : r.reps).toBe(2);
@@ -149,6 +186,11 @@ describe('push-up', () => {
   const bottom = pose({ S: [0.3, 0.65], E: [0.4, 0.62], W: [0.3, 0.7], H: [0.55, 0.66], K: [0.7, 0.66], A: [0.85, 0.65] });
   const sag = pose({ S: [0.3, 0.65], E: [0.4, 0.62], W: [0.3, 0.7], H: [0.55, 0.76], K: [0.7, 0.7], A: [0.85, 0.65] });
 
+  it('rejects a bent-elbow finish even after reaching depth', () => {
+    const bent=pose({S:[0.3,0.5],E:[0.318,0.6],W:[0.3,0.7],H:[0.55,0.55],K:[0.7,0.6],A:[0.85,0.65]});
+    expect(rangePreview('push-up',clip([top,bottom,bent],15))).toMatchObject({reps:1,good:0,perRep:[{faults:['Range']}]});
+  });
+  recordedPair('push-up',top,bottom,sag,'body line');
   it('passes a straight body that goes low', () => {
     const r = analyse('push-up', clip([top, bottom, top]));
     expect('error' in r ? r.error : r.reps).toBe(1);
@@ -172,6 +214,11 @@ describe('jab', () => {
   const out = pose({ ...body, E: [0.35, 0.3], W: [0.2, 0.3] }, guardR);
   const outDropped = pose({ ...body, E: [0.35, 0.3], W: [0.2, 0.3] }, { ...guardR, W: [0.62, 0.55] });
 
+  it('does not praise a jab that stops just short of extension', () => {
+    const bent=pose({...body,E:[0.35,0.335],W:[0.2,0.3]},guardR);
+    expect(ok(analyse('jab',clip([guard,bent,guard],12)),'extension')).toBe(false);
+  });
+  recordedPair('jab',guard,out,outDropped,'rear hand');
   it('passes a full extension with the rear hand up', () => {
     const r = analyse('jab', clip([guard, out, guard, out, guard]));
     expect('error' in r ? r.error : r.reps).toBe(2);
@@ -200,6 +247,11 @@ describe('overhead press', () => {
   const up = pose({ S: [0.5, 0.3], E: [0.5, 0.18], W: [0.5, 0.06], H: [0.5, 0.6], K: [0.5, 0.75], A: [0.5, 0.9] });
   const leanBack = pose({ S: [0.38, 0.32], E: [0.4, 0.2], W: [0.42, 0.08], H: [0.5, 0.6], K: [0.5, 0.75], A: [0.5, 0.9] });
 
+  it('does not praise a press stopped short of elbow extension', () => {
+    const bent=pose({ S:[0.5,0.3], E:[0.526,0.18], W:[0.5,0.06], H:[0.5,0.6], K:[0.5,0.75], A:[0.5,0.9] });
+    expect(ok(analyse('overhead-press',clip([rack,bent,rack],15)),'lockout')).toBe(false);
+  });
+  recordedPair('overhead-press',rack,up,leanBack,'lean');
   it('passes a straight lockout overhead', () => {
     const r = analyse('overhead-press', clip([rack, up, rack]));
     expect('error' in r ? r.error : r.reps).toBe(1);
@@ -217,6 +269,11 @@ describe('deadlift', () => {
   const lockout = pose({ S: [0.5, 0.22], H: [0.5, 0.5], K: [0.5, 0.7], A: [0.5, 0.9] });
   const soft = pose({ S: [0.58, 0.28], H: [0.48, 0.52], K: [0.53, 0.71], A: [0.5, 0.9] });
 
+  it('rejects bent knees at the top even with straight hips', () => {
+    const bent=pose({ S:[0.5,0.22],H:[0.5,0.5],K:[0.5,0.7],A:[0.42,0.9] });
+    expect(ok(rangePreview('deadlift',clip([floor,bent,floor],15)),'range:')).toBe(false);
+  });
+  recordedPair('deadlift',floor,lockout,soft,'lockout');
   it('passes a full lockout', () => {
     const r = analyse('deadlift', clip([floor, lockout, floor, lockout]));
     expect('error' in r ? r.error : r.reps).toBe(1);
@@ -236,6 +293,11 @@ describe('deadlift', () => {
 describe('lunge', () => {
   const tall = pose({ S: [0.5, 0.2], H: [0.5, 0.5], K: [0.55, 0.7], A: [0.55, 0.9] }, { K: [0.45, 0.7], A: [0.4, 0.9] });
   const low = pose({ S: [0.5, 0.45], H: [0.5, 0.72], K: [0.7, 0.72], A: [0.7, 0.9] }, { K: [0.4, 0.88], A: [0.25, 0.9] });
+  it('does not praise a partial return from a deep lunge', () => {
+    const bent=pose({ S:[0.5,0.2],H:[0.5,0.5],K:[0.57,0.7],A:[0.57,0.9] });
+    expect(ok(rangePreview('lunge',clip([tall,low,bent],15)),'range:')).toBe(false);
+  });
+  recordedPair('lunge',tall,low,pose({S:[0.5,0.36],H:[0.5,0.65],K:[0.7,0.72],A:[0.7,0.9]},{K:[0.4,0.8],A:[0.25,0.9]}),'depth');
   it('counts a rep and passes depth', () => {
     const r = analyse('lunge', clip([tall, low, tall]));
     expect('error' in r ? r.error : r.reps).toBe(1);
@@ -523,6 +585,16 @@ function knee(deg: number): Point[] {
   const r = (deg * Math.PI) / 180;
   return pose({ S: [0.5, 0.2], H: [0.5, 0.5], K: [0.5, 0.7], A: [0.5 + 0.2 * Math.sin(r), 0.7 - 0.2 * Math.cos(r)] });
 }
+
+describe('range of motion', () => {
+  for (const [moment,keys] of [['Start',[knee(160),knee(90),stand]],['Top',[stand,knee(90),knee(160)]]] as const) {
+    it('counts partial knee extension at '+moment+' but never praises it', () => {
+      expect(analyse('squat',clip([...keys],15))).toMatchObject({reps:1,good:1});
+      const result=rangePreview('squat',clip([...keys],15));
+      expect(result).toMatchObject({reps:1,good:0,perRep:[{faults:['Range']}]});
+    });
+  }
+});
 
 describe('frames the camera missed', () => {
   const two = () => clip([stand, deep, stand, deep, stand]);
