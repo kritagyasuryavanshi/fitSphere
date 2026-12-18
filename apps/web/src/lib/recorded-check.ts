@@ -56,7 +56,7 @@ export function background(signal: AbortSignal, delegate?: 'GPU' | 'CPU') {
 }
 
 export function adaptiveRate(cost: number, fps: number, limit: number) {
-  return Math.max(0.25, Math.min(limit, fps > 12 ? 1 : 3, 800 / (fps * Math.max(cost, 1))));
+  return Math.max(0.25, Math.min(limit, fps > 12 ? 1 : 2, 800 / (fps * Math.max(cost, 1))));
 }
 
 // Test timestamps separately from landmark visibility. A decoder stall is not a framing problem.

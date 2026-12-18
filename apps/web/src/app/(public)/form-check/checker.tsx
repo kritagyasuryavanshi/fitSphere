@@ -419,7 +419,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
           stage='video sampling';
           signal.throwIfAborted();
           if (!seekOnly) {
-            await playSamples(v,end,fps,signal,read,adaptive ? {limit:worker?(attempt?1.5:3):1,monitor:true} : undefined);
+            await playSamples(v,end,fps,signal,read,adaptive ? {limit:worker?(attempt?1.5:2):1,monitor:true} : undefined);
             if(adaptive && !attempt && missingVideo(out,end,fps))throw Error('Incomplete frame sequence');
           } else {
             let misses = 0;

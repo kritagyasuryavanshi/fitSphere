@@ -72,7 +72,7 @@ it('separates lost video timestamps from pose visibility', () => {
   expect(missingVideo(frames.filter((_,i)=>i<100||i>105),39.3,10)).toBe(true);
 });
 it('allows fast playback only when inference fits the sampling budget', () => {
-  expect(adaptiveRate(20,10,3)).toBe(3);
+  expect(adaptiveRate(20,10,3)).toBe(2);
   expect(adaptiveRate(50,10,3)).toBe(1.6);
   expect(adaptiveRate(20,20,3)).toBe(1);
 });
