@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { exercises } from './exercises';
-import { analyse, angle, faultsOf, type Frame, movementFor, movements, movementsFor, playbackRate, type Point, setupCheck } from './form-check';
+import { analyse, angle, faultsOf, type Frame, inFrame, liveCount, movementFor, movements, movementsFor, playbackRate, type Point, setupCheck, trimIdle } from './form-check';
 import { type Fixture, fixtureMisses, loadFixtures } from './form-check-fixtures';
 
 // MediaPipe pose indices: 0 nose, 11/12 shoulders, 13/14 elbows, 15/16 wrists, 23/24 hips, 25/26 knees, 27/28 ankles.
@@ -648,6 +648,78 @@ describe('playback speed', () => {
   it('halves the speed on a slower phone, so it still reads at least 10 frames per second of video', () => {
     expect(playbackRate(70)).toBe(0.5);
     expect(playbackRate(150)).toBe(0.5);
+  });
+});
+
+describe('rep by rep: which moment fell short', () => {
+  it('names the moment and what went wrong in the weak rep, and marks the rep to copy', () => {
+    const r = analyse('squat', clip([stand, deep, stand, deep, stand, shallow, stand], 15));
+    if ('error' in r) throw new Error(r.error);
+    expect(r.perRep.map((x) => x.notes.map((n) => `${n.moment}: ${n.text}`))).toEqual([[], [], ['Bottom: stopped above knee height', expect.stringMatching(/^Bottom: \d+ degrees short of your best rep, rep 1$/)]]);
+    // Each note points at the rep's bottom, for "Show me".
+    expect(r.perRep[2]!.notes[0]!.t).toBe(r.perRep[2]!.t);
+    expect(r.perRep.filter((x) => x.best).map((x) => x.n)).toEqual([1]);
+  });
+
+  it('marks no rep to copy when there is only one, or none is clean', () => {
+    const one = analyse('squat', clip([stand, deep, stand], 15));
+    const none = analyse('squat', clip([stand, shallow, stand, shallow, stand], 15));
+    for (const r of [one, none]) expect('error' in r ? r.error : r.perRep.some((x) => x.best)).toBe(false);
+  });
+
+  it('says a fast rep took too little time on the way down', () => {
+    const r = analyse('squat', clip([stand, deep, stand], 5));
+    if ('error' in r) throw new Error(r.error);
+    const note = r.perRep[0]!.notes.find((n) => n.label === 'Tempo')!;
+    expect(note.moment).toBe('Way down');
+    expect(note.text).toMatch(/^took \d\.\d s, too fast$/);
+    expect(note.t).toBeLessThan(r.perRep[0]!.t);
+  });
+
+  it('says which way the hips went in a push-up', () => {
+    const top = pose({ S: [0.3, 0.5], E: [0.3, 0.6], W: [0.3, 0.7], H: [0.55, 0.55], K: [0.7, 0.6], A: [0.85, 0.65] });
+    const sag = pose({ S: [0.3, 0.65], E: [0.4, 0.62], W: [0.3, 0.7], H: [0.55, 0.76], K: [0.7, 0.7], A: [0.85, 0.65] });
+    const r = analyse('push-up', clip([top, sag, top]));
+    if ('error' in r) throw new Error(r.error);
+    expect(r.perRep[0]!.notes.find((n) => n.label === 'Body line')).toMatchObject({ moment: 'Through the rep', text: 'hips sagged' });
+  });
+});
+
+describe('live counting', () => {
+  it('counts a rep once it is back at rest, not halfway', () => {
+    const frames = clip([stand, deep, stand, deep, stand], 15);
+    const half = frames.filter((f) => f.t <= 4.5);
+    expect(liveCount('squat', half)).toBe(1);
+    expect(liveCount('squat', frames)).toBe(2);
+  });
+
+  it('counts while the person walks in, before the whole body shows', () => {
+    const walkIn: Frame[] = Array.from({ length: 20 }, (_, i) => ({ t: i / 10, pose: null }));
+    const set = clip([stand, deep, stand, deep, stand], 15).map((f) => ({ ...f, t: f.t + 2 }));
+    expect(liveCount('squat', [...walkIn, ...set])).toBe(2);
+  });
+
+  it('counts seconds in position for a hold', () => {
+    const straight = pose({ S: [0.3, 0.6], E: [0.3, 0.7], W: [0.3, 0.8], H: [0.55, 0.65], K: [0.7, 0.68], A: [0.85, 0.71] });
+    const frames: Frame[] = Array.from({ length: 121 }, (_, i) => ({ t: i / 10, pose: straight }));
+    expect(liveCount('plank', frames)).toBe(12);
+  });
+
+  it('trims the walk to and from the phone, so the check after the set reads only the set', () => {
+    const away: Frame[] = Array.from({ length: 10 }, (_, i) => ({ t: i / 10, pose: null }));
+    const cut = pose({ S: [0.5, 0.2], H: [0.5, 0.5], K: [0.5, 0.7], A: [0.5, 0.9] }).map((p, i) => (i >= 25 ? { ...p, visibility: 0.1 } : p));
+    const set = clip([stand, deep, stand], 15).map((f) => ({ ...f, t: f.t + 1 }));
+    const back = [{ t: 5, pose: cut }, { t: 5.1, pose: null }];
+    const kept = trimIdle('squat', [...away, ...set, ...back]);
+    expect(kept[0]!.t).toBe(1);
+    expect(kept.at(-1)!.t).toBe(set.at(-1)!.t);
+    expect(trimIdle('squat', away)).toEqual([]);
+  });
+
+  it('knows when the legs are out of view', () => {
+    expect(inFrame('squat', stand)).toBe(true);
+    expect(inFrame('squat', stand.map((p, i) => (i >= 25 ? { ...p, visibility: 0.1 } : p)))).toBe(false);
+    expect(inFrame('squat', null)).toBe(false);
   });
 });
 
