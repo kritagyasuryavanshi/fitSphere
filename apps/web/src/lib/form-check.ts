@@ -593,23 +593,32 @@ function pickSide(spec: Pick<Spec, 'pick'>, frames: Frame[]): 'left' | 'right' {
 }
 
 /** aspect: the video's width over its height. The model's x is a share of the width and y of the height, so x is scaled to match y before any angle. */
-export function analyse(m: Movement, raw: Frame[], aspect = 1): Report {
+export type RepWindow = { n:number; from:number; turn:number; to:number; reason: 'sampling'|'tracking'|null };
+export type SamplingAudit = { step:number; windows:RepWindow[]; side?:'left'|'right' };
+export function analyse(m: Movement, raw: Frame[], aspect = 1, audit?: SamplingAudit): Report {
   const frames = aspect === 1 ? raw : raw.map((f) => ({ ...f, pose: f.pose && f.pose.map((p) => ({ ...p, x: p.x * aspect })) }));
   if (m === 'plank' || m === 'stance-guard') return analyseHold(holds[m], frames, pickSide(holds[m], frames));
   const spec = specs[m];
-  const seen = bodies(spec, frames, pickSide(spec, frames));
+  const side = pickSide(spec,frames);
+  if (audit) audit.side = side;
+  const seen = bodies(spec, frames, side);
   if (!frames.length || seen.length < 0.6 * frames.length)
     return { error: `We could not see your whole body in most of the video. Film from 2 to 3 metres away, side on to the camera, with your whole body in frame.` };
   const reps = findReps(spec, seen, PUNCHES.includes(m) ? 0.2 : 0.3);
   if (!reps.length) return { error: `No reps found. Start in the starting position, film at least one full rep, and stay side on to the camera with your whole body in frame.` };
-  const step = frameStep(raw);
-  const clear = (r: Rep) => {
-    const ts = seen.filter((s) => s.t >= r.from - 1e-6 && s.t <= r.to + 1e-6).map((s) => s.t);
+  const step = audit?.step || frameStep(raw);
+  if (audit) audit.step = step;
+  const clear = (r: Rep, samples: {t:number}[]) => {
+    const ts = samples.filter((s) => s.t >= r.from - 1e-6 && s.t <= r.to + 1e-6).map((s) => s.t);
     if (ts.some((t, i) => i > 0 && t - ts[i - 1]! > MAX_GAP + 1e-6)) return false;
     const enough = (a: number, b: number) => ts.filter((t) => t >= a - 1e-6 && t <= b + 1e-6).length >= 0.8 * ((b - a) / step + 1);
     return enough(r.from, r.at.t) && enough(r.at.t, r.to);
   };
-  const unclear = reps.filter((r) => !clear(r)).map((r) => r.n);
+  const unclear = reps.filter((r) => {
+    const ok = clear(r,seen);
+    if(audit) audit.windows.push({n:r.n,from:r.from,to:r.to,turn:r.at.t,reason:ok?null:clear(r,raw)?'tracking':'sampling'});
+    return !ok;
+  }).map((r) => r.n);
   reps.splice(0, reps.length, ...reps.filter((r) => !unclear.includes(r.n)));
   if (!reps.length) return { error: `We could not see your reps clearly. Film in good light, keep the phone still, and keep your whole body in frame.` };
   const halves = (r: Rep): [number, number] => [Math.round((r.at.t - r.from) * 10) / 10, Math.round((r.to - r.at.t) * 10) / 10];

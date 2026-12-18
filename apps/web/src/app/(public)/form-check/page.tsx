@@ -11,7 +11,7 @@ async function WithMovement({ searchParams }: PageProps<'/form-check'>) {
   const [{ m, trial }, viewer] = await Promise.all([searchParams, getViewer()]);
   const admin = !!viewer?.roles.includes('admin');
   const list = movementsFor(admin);
-  return <Checker trial={trial === '1'} initial={list.find((x) => x.id === m)?.id} list={list} admin={admin} />;
+  return <Checker trial={trial === '1' || trial === '2'} adaptive={trial === '2'} initial={list.find((x) => x.id === m)?.id} list={list} admin={admin} />;
 }
 
 export default function FormCheckPage(props: PageProps<'/form-check'>) {
