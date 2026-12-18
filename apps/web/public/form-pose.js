@@ -18,7 +18,7 @@ self.onmessage = async ({ data }) => {
           numPoses: 1,
           canvas: new OffscreenCanvas(1, 1),
         });
-      marker = await make('GPU').catch(() => make('CPU'));
+      marker = data.delegate ? await make(data.delegate) : await make('GPU').catch(() => make('CPU'));
       self.postMessage({ ready: true });
     } else {
       const pose = marker.detectForVideo(data.image, data.ms).landmarks[0] ?? null;

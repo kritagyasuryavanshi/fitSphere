@@ -15,10 +15,10 @@ export function rateFor(ms: number, fps: number) {
   return Math.max(0.25, Math.min(fps > 12 ? 1 : 1.5, 800 / (fps * Math.max(ms, 1))));
 }
 
-export function background(signal: AbortSignal) {
+export function background(signal: AbortSignal, delegate?: 'GPU' | 'CPU') {
   if (typeof OffscreenCanvas === 'undefined' || !OffscreenCanvas.prototype.transferToImageBitmap)
     throw Error('No bitmap transfer');
-  const worker = new Worker('/form-pose.js');
+  const worker = new Worker(delegate ? '/form-pose.js?v=2' : '/form-pose.js');
   let cancel: (() => void) | undefined;
   const close = () => {
     cancel?.();
@@ -45,7 +45,7 @@ export function background(signal: AbortSignal) {
         resolve(data.pose ?? null);
       };
       try {
-        worker.postMessage(image ? { image, ms } : { init: true }, image ? [image] : []);
+        worker.postMessage(image ? { image, ms } : { init: true, delegate }, image ? [image] : []);
       } catch {
         image?.close();
         fail();
@@ -55,18 +55,23 @@ export function background(signal: AbortSignal) {
   return { send, close };
 }
 
+export function adaptiveRate(cost: number, fps: number, limit: number) {
+  return Math.max(0.25, Math.min(limit, fps > 12 ? 1 : 2, 800 / (fps * Math.max(cost, 1))));
+}
+
 export function playSamples(
   video: HTMLVideoElement,
   end: number,
   fps: number,
   signal: AbortSignal,
   sample: (t: number) => Promise<void>,
+  tuning?: { from?: number; limit: number },
 ) {
   return new Promise<void>((resolve, reject) => {
     let stopped = false,
       pending = false,
       ended = false,
-      last = 0,
+      last = tuning?.from ?? 0,
       cost = 0,
       id = 0;
     let timer: ReturnType<typeof setTimeout>;
@@ -91,7 +96,7 @@ export function playSamples(
       clearTimeout(timer);
       timer = setTimeout(() => finish(Error('Playback stalled')), 8000);
     };
-    let next = 1 / fps;
+    let next = last + 1 / fps;
     const tick: VideoFrameRequestCallback = (_, meta) => {
       if (stopped || ended) return;
       const t = meta.mediaTime;
@@ -109,8 +114,12 @@ export function playSamples(
           pending = false;
           if (ended) return finish();
           const elapsed = performance.now() - start;
-          cost = cost ? cost * 0.75 + elapsed * 0.25 : elapsed;
-          const rate = rateFor(cost, fps);
+          cost = tuning
+            ? Math.max(elapsed, cost * 0.85 + elapsed * 0.15)
+            : cost
+              ? cost * 0.75 + elapsed * 0.25
+              : elapsed;
+          const rate = tuning ? adaptiveRate(cost, fps, tuning.limit) : rateFor(cost, fps);
           if (Math.abs(rate - video.playbackRate) > 0.12) video.playbackRate = rate;
         })
         .catch(finish);
@@ -119,6 +128,7 @@ export function playSamples(
     video.addEventListener('ended', onEnd);
     watch();
     id = video.requestVideoFrameCallback(tick);
+    if (tuning) video.playbackRate = Math.min(1, tuning.limit);
     video.play().catch(finish);
   });
 }

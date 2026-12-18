@@ -1,5 +1,7 @@
 'use client';
 
+import {selectBackend,forgetBackend,diagnostics,recover,recheckWindows,resample} from '@/lib/adaptive-video';
+import type {SamplingAudit} from '@/lib/form-check';
 import { background, playSamples, recordedSetup, targetFps, poorCoverage } from '@/lib/recorded-check';
 import { Tag } from '@fitsphere/ui';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
@@ -28,7 +30,7 @@ async function loadMarker(wasm = WASM) {
 type State =
   | { step: 'idle' }
   | { step: 'loading' }
-  | { step: 'reading'; done: number }
+  | { step: 'reading'; done: number; retry?:boolean }
   | { step: 'done'; report: Report; cut: boolean; frames: Frame[]; read: string; stills?: { rep: number; shots: Still[] } }
   | { step: 'failed' };
 
@@ -182,7 +184,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 
 /** list: the movements this person may pick (movementsFor), so admins also get the ones waiting for calibration. */
 /** admin: shows Save test clip after a check. */
-export function Checker({ initial, list, admin = false, trial = false }: { trial?: boolean; initial?: Movement; list: MovementInfo[]; admin?: boolean }) {
+export function Checker({ initial, list, admin = false, trial = false, adaptive = false }: { adaptive?: boolean; trial?: boolean; initial?: Movement; list: MovementInfo[]; admin?: boolean }) {
   const [movement, setMovement] = useState<Movement>(initial ?? 'squat');
   const [src, setSrc] = useState<string | null>(null);
   const [fileName, setFileName] = useState('');
@@ -314,13 +316,17 @@ export function Checker({ initial, list, admin = false, trial = false }: { trial
       const out: Frame[] = [];
       const fps = targetFps(movement);
       let shown = -1;
+      let backend: 'CPU'|'GPU'|undefined;
+      const capture=()=>{
+        const ctx=surface?.getContext('2d');
+        if(!ctx || !surface) throw Error('Canvas unavailable');
+        ctx.drawImage(v,0,0,width,height);
+        return surface.transferToImageBitmap();
+      };
       const detect = async (ms:number) => {
         if (worker && surface) {
           try {
-            const ctx = surface.getContext('2d');
-            if (!ctx) throw Error('Canvas unavailable');
-            ctx.drawImage(v,0,0,width,height);
-            return await worker.send(surface.transferToImageBitmap(),ms);
+            return await worker.send(capture(),ms);
           } catch {
             // Replace the failed worker with a fresh instance. The outstanding video frame
             // cannot be reconstructed, so restart the pass rather than mislabel a later image.
@@ -339,9 +345,16 @@ export function Checker({ initial, list, admin = false, trial = false }: { trial
       };
       try {
         surface = new OffscreenCanvas(width,height);
-        worker = background(signal);
+        if(adaptive){
+          if(!(await seek(v,0)))throw Error('Frame unavailable');
+          signal.throwIfAborted();
+          backend=await selectBackend(signal,capture);
+          signal.throwIfAborted();
+        }
+        worker = background(signal,backend);
         await worker.send();
       } catch {
+        if(adaptive)forgetBackend();
         worker?.close();
         worker = undefined;
         signal.throwIfAborted();
@@ -362,7 +375,7 @@ export function Checker({ initial, list, admin = false, trial = false }: { trial
           await read(0);
           signal.throwIfAborted();
           if (!seekOnly) {
-            await playSamples(v,end,fps,signal,read);
+            await playSamples(v,end,fps,signal,read,adaptive ? {limit:worker?2:1} : undefined);
           } else {
             let misses = 0;
             for(let i=1;i/fps<end;i++){
@@ -380,6 +393,7 @@ export function Checker({ initial, list, admin = false, trial = false }: { trial
           if (error instanceof DOMException && error.name === 'NotAllowedError') seekOnly = true;
           else if (!worker) throw error;
           v.pause();
+          if(adaptive)forgetBackend();
           worker?.close();
           worker = undefined;
           marker?.close();
@@ -390,17 +404,40 @@ export function Checker({ initial, list, admin = false, trial = false }: { trial
         }
       }
       signal.throwIfAborted();
-      const kept = trimIdle(movement,out);
+      let kept = trimIdle(movement,out);
       const problem = recordedSetup(movement,out,aspect);
-      const sparse = poorCoverage(movement,out,end);
+      let sparse = poorCoverage(movement,out,end);
+      let audit:SamplingAudit = {step:0,windows:[]};
+      let report:Report = problem ? {error:problem} : analyse(movement,kept,aspect,adaptive?audit:undefined);
+      let retry='';
+      const mode=worker ? (backend ? backend+' worker' : 'worker') : 'compatibility mode';
+      if(adaptive && worker && backend && !seekOnly && audit.windows.some(w=>w.reason)){
+        const ranges=recheckWindows(audit,end);
+        worker.close();
+        worker=undefined;
+        setState({step:'reading',done:100,retry:true});
+        retry=' Recheck could not confirm additional reps.';
+        try{
+          const fresh=await resample(v,signal,backend,capture,ranges,fps,seek);
+          signal.throwIfAborted();
+          const result=recover(movement,out,aspect,end,audit,report,fresh);
+          if(result){
+            kept=trimIdle(movement,result.frames);
+            report=result.report;
+            audit=result.audit;
+            sparse=false;
+            retry=' Confirmed on recheck: '+result.recovered.join(', ')+'.';
+          }
+        }catch{signal.throwIfAborted();}
+      }
+      if(sparse)report={error:'Tracking was interrupted. Keep the page open and your full body visible. Try a shorter clip.'};
       frames.current = kept;
-      const report: Report = problem ? {error:problem} : sparse ? {error:'Tracking was interrupted. Keep the page open and your full body visible. Try a shorter clip.'} : analyse(movement,kept,aspect);
       const done = {
         step: 'done',
         report,
         cut: v.duration > MAX_SECONDS,
         frames: kept,
-        read: `Read ${out.length} frames of ${end.toFixed(1)} s of video in ${since(started)} s using ${worker ? 'worker' : 'compatibility mode'}.`,
+        read: `Read ${out.length} frames of ${end.toFixed(1)} s of video in ${since(started)} s using ${mode}.${retry} ${diagnostics(audit)}`,
       } as const;
       setState(done);
       after = () => void addStills(report, kept);
@@ -562,7 +599,7 @@ export function Checker({ initial, list, admin = false, trial = false }: { trial
                 </div>
               ) : null}
             </div>
-            {trial ? <p className="text-sm text-muted">Phone test - Adaptive video check</p> : null}
+            {trial ? <p className="text-sm text-muted">{adaptive?'Phone test 2 - Automatic processing':'Phone test - Adaptive video check'}</p> : null}
             <button
               type="button"
               disabled={!trial && busy}
@@ -573,7 +610,7 @@ export function Checker({ initial, list, admin = false, trial = false }: { trial
               } : run}
               className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-pill bg-volt px-6 text-[18px] font-semibold text-ink transition-transform hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:translate-y-px disabled:cursor-not-allowed disabled:opacity-70"
             >
-              {state.step === 'loading' ? (trial ? 'Cancel - Loading checker' : 'Loading checker') : state.step === 'reading' ? `${trial ? 'Cancel - ' : ''}Checking ${state.done}%` : state.step === 'done' ? 'Check again' : 'Check my form'}
+              {state.step === 'loading' ? (trial ? 'Cancel - Loading checker' : 'Loading checker') : state.step === 'reading' && state.retry ? 'Cancel - Rechecking uncertain reps' : state.step === 'reading' ? `${trial ? 'Cancel - ' : ''}Checking ${state.done}%` : state.step === 'done' ? 'Check again' : 'Check my form'}
             </button>
           </div>
 
@@ -587,7 +624,7 @@ export function Checker({ initial, list, admin = false, trial = false }: { trial
             {busy ? (
               <div className="flex flex-col gap-2 bg-mist p-6 rounded-card">
                 <p className="m-0 font-display text-[64px] uppercase leading-[0.9]">{percent ?? 0}%</p>
-                <p className="m-0 text-[16px] text-ink-soft">{state.step === 'loading' ? 'Loading the checker. The first run downloads it once.' : 'Tracking your joints, frame by frame.'}</p>
+                <p className="m-0 text-[16px] text-ink-soft">{state.step === 'loading' ? 'Loading the checker. The first run downloads it once.' : state.step==='reading' && state.retry ? 'Checking uncertain reps again.' : 'Tracking your joints, frame by frame.'}</p>
               </div>
             ) : null}
             {state.step === 'failed' ? <p className="m-0 bg-danger-soft p-6 text-[16px] text-danger">The checker could not run. Check your connection, then try again. An older phone may not support it.</p> : null}
@@ -595,7 +632,7 @@ export function Checker({ initial, list, admin = false, trial = false }: { trial
               'error' in state.report ? (
                 <p className="m-0 bg-mist p-6 text-[16px] rounded-card">{state.report.error}</p>
               ) : (
-                <Results report={state.report} name={name} cut={state.cut} show={show} again={() => input.current?.click()} stills={state.stills} front={info.camera === 'front'} />
+                <Results adaptive={adaptive} report={state.report} name={name} cut={state.cut} show={show} again={() => input.current?.click()} stills={state.stills} front={info.camera === 'front'} />
               )
             ) : null}
             {trial && state.step === 'done' ? <p className="text-sm text-muted">{state.read}</p> : null}
@@ -634,6 +671,7 @@ function RepSummary({ report }: { report: Exclude<Report, { error: string }> }) 
 }
 
 function Results({
+  adaptive=false,
   report,
   name,
   cut,
@@ -643,6 +681,7 @@ function Results({
   stills,
   front,
 }: {
+  adaptive?:boolean;
   report: Exclude<Report, { error: string }>;
   name: string;
   cut: boolean;
@@ -685,7 +724,7 @@ function Results({
 
       {report.unclear.length ? (
         <p className="m-0 rounded-card bg-mist p-5 text-[16px] text-ink-soft">
-          <span className="font-semibold text-ink">Couldn&rsquo;t see clearly: {report.unclear.length === 1 ? 'rep' : 'reps'} {report.unclear.join(', ')}.</span> {report.unclear.length === 1 ? 'It is' : 'They are'} left out of the count. Film in good light with the phone held still.
+          <span className="font-semibold text-ink">Couldn&rsquo;t see clearly: {report.unclear.length === 1 ? 'rep' : 'reps'} {report.unclear.join(', ')}.</span> {report.unclear.length === 1 ? 'It is' : 'They are'} left out of the count. {adaptive ? 'See the tracking details below.' : 'Film in good light with the phone held still.'}
         </p>
       ) : null}
 
