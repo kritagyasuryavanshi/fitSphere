@@ -5,6 +5,7 @@ import { useActionState } from 'react';
 import { Group, Pills, SubmitRow, TextArea, YesNo } from '../fields';
 import { boxingExperience, boxingWants, equipment, trainingDays } from '../options';
 import { saveStepTwo, type StepTwoValues } from './actions';
+import { ASK_AI_VISIBLE } from '@/lib/athlete-links';
 
 export function StepTwoForm({ boxing, saved }: { boxing: boolean; saved: StepTwoValues }) {
   const [state, action, pending] = useActionState(saveStepTwo, {});
@@ -56,13 +57,15 @@ export function StepTwoForm({ boxing, saved }: { boxing: boolean; saved: StepTwo
           defaultValue={values.injuries}
           error={errors.injuries}
         />
-        <YesNo
-          name="ai_consent"
-          legend="Use your injury notes to personalise AI answers?"
-          hint="If yes, they are sent to our AI provider outside India, without your name or contact details. You can change this any time."
-          value={values.aiConsent}
-          error={errors.aiConsent}
-        />
+        {ASK_AI_VISIBLE ? (
+          <YesNo
+            name="ai_consent"
+            legend="Use your injury notes to personalise AI answers?"
+            hint="If yes, they are sent to our AI provider outside India, without your name or contact details. You can change this any time."
+            value={values.aiConsent}
+            error={errors.aiConsent}
+          />
+        ) : null}
       </div>
 
       {errors.form ? (

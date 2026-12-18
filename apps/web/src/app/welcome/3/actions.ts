@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { signUpUser } from '../guard';
 import { AI_METRICS_NOTICE, gymGoals, gymPlaces, liftingExperience, pick, yesNo } from '../options';
+import { ASK_AI_VISIBLE } from '@/lib/athlete-links';
 
 export type StepThreeValues = { goal: string; place: string; lifting: string; weight: string; height: string; aiConsent: string };
 export type StepThreeState = {
@@ -40,14 +41,14 @@ export async function saveStepThree(_prev: StepThreeState, formData: FormData): 
   if (!pick(gymPlaces, [values.place]).length) errors.place = 'Pick where you train';
   if (!pick(liftingExperience, [values.lifting]).length) errors.lifting = 'Pick your lifting experience';
   if (weight === 'bad' || height === 'bad') errors.body = 'Enter weight in kg (20 to 400) and height in cm (100 to 250), or leave them empty';
-  if (!pick(yesNo, [values.aiConsent]).length) errors.aiConsent = 'Choose yes or no';
+  if (ASK_AI_VISIBLE && !pick(yesNo, [values.aiConsent]).length) errors.aiConsent = 'Choose yes or no';
   if (Object.keys(errors).length) return { values, errors };
 
   // One call, one transaction. Empty fields clear the saved measurement; new values replace it.
   const { error } = await supabase.rpc('save_body_metrics', {
     weight_kg: weight as number,
     height_cm: height as number,
-    ai_consent: values.aiConsent === 'yes',
+    ai_consent: ASK_AI_VISIBLE && values.aiConsent === 'yes',
     notice: AI_METRICS_NOTICE,
     sport_answers: { gym: { goal: values.goal, place: values.place, lifting: values.lifting } },
   });

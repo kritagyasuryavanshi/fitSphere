@@ -7,6 +7,7 @@ import { pendingJoin } from '@/lib/pending-join';
 import { homeFor } from '@/lib/viewer';
 import { signUpUser } from '../guard';
 import { boxingExperience, gymGoals, gymPlaces, labelOf } from '../options';
+import { ASK_AI_VISIBLE } from '@/lib/athlete-links';
 
 export const metadata: Metadata = { title: 'You’re in · FitSphere' };
 
@@ -27,8 +28,8 @@ async function Summary() {
   if (answers.gym?.goal) rows.push(['Gym goal', `${labelOf(gymGoals, answers.gym.goal)}, ${labelOf(gymPlaces, answers.gym.place).toLowerCase()}`]);
   if (answers.boxing?.experience) rows.push(['Experience', labelOf(boxingExperience, answers.boxing.experience)]);
   if (basics) rows.push(['Days a week', String(basics.days_per_week)]);
-  rows.push(['Injury notes for AI', current('ai_health_personalisation')]);
-  if (sports.includes('gym')) rows.push(['Weight and height for AI', current('ai_body_metrics')]);
+  if (ASK_AI_VISIBLE) rows.push(['Injury notes for AI', current('ai_health_personalisation')]);
+  if (ASK_AI_VISIBLE && sports.includes('gym')) rows.push(['Weight and height for AI', current('ai_body_metrics')]);
 
   const code = await pendingJoin();
   const home = homeFor(roles);

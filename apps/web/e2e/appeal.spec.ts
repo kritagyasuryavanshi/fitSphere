@@ -38,13 +38,16 @@ test('a new boxer opts into reminders, finishes day 1, and sees what they learne
   await expect(page.getByLabel('A reminder on days I have a session')).toBeChecked();
 });
 
-test('a lesson offers questions for the AI guide, and the guide opens with one filled in', async ({ page }) => {
+// Ask AI is hidden for now (ASK_AI_VISIBLE in lib/athlete-links.ts). Bring the old test back from git when it returns.
+test('while Ask AI is hidden, a lesson offers no AI questions, the menu has no Ask AI and /ask is not found', async ({ page }) => {
   const { email } = await createUser(['athlete']);
   await signInWithEmail(page, email);
   await page.goto('/learn/boxing/jab');
-  await expect(page.getByRole('heading', { name: 'Ask about this lesson' })).toBeVisible();
-  await page.getByRole('link', { name: 'How do I make the jab harder?' }).click();
-  await expect(page.getByLabel('Your question')).toHaveValue('How do I make the jab harder?');
+  await expect(page.getByRole('heading', { name: 'Safety', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ask about this lesson' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Ask AI' })).toHaveCount(0);
+  const res = await page.goto('/ask');
+  expect(res?.status()).toBe(404);
 });
 
 test('the plan preview tells a visitor how to get an invite, and the landing page hooks the form check', async ({ page }) => {

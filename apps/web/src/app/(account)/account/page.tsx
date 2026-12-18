@@ -7,6 +7,7 @@ import { requireSignedIn } from '@/lib/viewer';
 import { aiSwitches, boxingExperience, equipment as equipmentOptions, labelOf } from '../../welcome/options';
 import { logOut, setConsent } from './actions';
 import { NameForm } from './name-form';
+import { ASK_AI_VISIBLE } from '@/lib/athlete-links';
 
 export const metadata: Metadata = { title: 'Account · FitSphere' };
 
@@ -128,14 +129,16 @@ async function Account() {
         </dl>
       </section>
 
-      <section aria-labelledby="ai" className="flex flex-col rounded-panel border border-line px-6 pt-6">
-        <h2 id="ai" className="m-0 mb-2 text-[20px] font-semibold">
-          AI and privacy
-        </h2>
-        {aiSwitches.map((s) => (
-          <Switch key={s.purpose} {...s} on={isOn(s.purpose)} />
-        ))}
-      </section>
+      {ASK_AI_VISIBLE ? (
+        <section aria-labelledby="ai" className="flex flex-col rounded-panel border border-line px-6 pt-6">
+          <h2 id="ai" className="m-0 mb-2 text-[20px] font-semibold">
+            AI and privacy
+          </h2>
+          {aiSwitches.map((s) => (
+            <Switch key={s.purpose} {...s} on={isOn(s.purpose)} />
+          ))}
+        </section>
+      ) : null}
 
       <section aria-labelledby="data" className="flex flex-col gap-4 rounded-panel border border-line p-6">
         <h2 id="data" className="m-0 text-[20px] font-semibold">

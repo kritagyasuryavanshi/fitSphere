@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { admin, coachWithProgram, createUser, newPage, signInAs, signInWithEmail } from './helpers';
 
+// Ask AI is hidden for now (ASK_AI_VISIBLE in lib/athlete-links.ts): flip both when it returns.
+test.skip(true, 'Ask AI is hidden');
+
 // A published, non-sample lesson the guide can cite (seeded lessons are samples, which it never cites).
 async function citableLesson(title: string, summary: string) {
   const db = admin();
