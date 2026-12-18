@@ -1,16 +1,15 @@
 'use client';
 
+import { background, playSamples, recordedSetup, targetFps } from '@/lib/recorded-check';
 import { Tag } from '@fitsphere/ui';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/layout/icons';
-import { analyse, CHECKER_VERSION, faultsOf, inFrame, liveCount, playbackRate, type Finding, type Frame, type Movement, type MovementInfo, type Point, type Report, setupCheck, trimIdle } from '@/lib/form-check';
+import { analyse, CHECKER_VERSION, faultsOf, inFrame, liveCount, type Finding, type Frame, type Movement, type MovementInfo, type Point, type Report, setupCheck, trimIdle } from '@/lib/form-check';
 
 // shortcut: the WASM runtime and the model load from public CDNs (pinned versions); self-host them if a CDN is blocked.
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 const MODEL_NAME = 'pose_landmarker_lite/float16/1';
-// The seek fallback samples this many frames a second; playback reads every frame the phone presents.
-const FPS = 10;
 const MAX_SECONDS = 60;
 // Shoulders, arms, torso and legs: the joints the rules read.
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]] as const;
@@ -122,49 +121,6 @@ function seek(video: HTMLVideoElement, t: number) {
   });
 }
 
-/**
- * Read frames by playing the video at `rate`: each presented frame comes with its own media time, so every pose gets its real
- * timestamp. A frame the phone drops while busy is a gap, which the rules handle. onFrame returns false to stop early.
- */
-function playFrames(video: HTMLVideoElement, end: number, rate: number, onFrame: (t: number) => boolean, from = -1) {
-  return new Promise<void>((resolve, reject) => {
-    let last = from;
-    let stopped = false;
-    let stall: ReturnType<typeof setTimeout> | undefined;
-    const finish = () => {
-      if (stopped) return;
-      stopped = true;
-      clearTimeout(stall);
-      video.pause();
-      video.removeEventListener('ended', finish);
-      resolve();
-    };
-    // A paused or hidden tab stops frames: end with what was read rather than wait forever.
-    const watch = () => {
-      clearTimeout(stall);
-      stall = setTimeout(finish, 5000);
-    };
-    const tick: VideoFrameRequestCallback = (_now, meta) => {
-      if (stopped) return;
-      if (meta.mediaTime > end) return finish();
-      if (meta.mediaTime > last) {
-        last = meta.mediaTime;
-        if (!onFrame(meta.mediaTime)) return finish();
-      }
-      watch();
-      video.requestVideoFrameCallback(tick);
-    };
-    video.addEventListener('ended', finish);
-    video.playbackRate = rate;
-    watch();
-    video.requestVideoFrameCallback(tick);
-    video.play().catch((e: unknown) => {
-      finish();
-      reject(e);
-    });
-  });
-}
-
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-4">
@@ -210,77 +166,108 @@ export function Checker({ initial, list, admin = false }: { initial?: Movement; 
     draw(canvas.current, null);
   }
 
+  const active = useRef<AbortController | null>(null);
+  useEffect(() => () => active.current?.abort(), []);
   async function run() {
     const v = video.current;
-    if (!v) return;
-    setState({ step: 'loading' });
+    if (!v || active.current) return;
+    const controller = new AbortController();
+    active.current = controller;
+    const {signal} = controller;
+    setState({step:'loading'});
+    let worker: ReturnType<typeof background> | undefined;
     let marker: import('@mediapipe/tasks-vision').PoseLandmarker | undefined;
     let after: (() => void) | undefined;
     try {
-      marker = await loadMarker();
-      const pm = marker;
       v.pause();
-      if (canvas.current) Object.assign(canvas.current, { width: v.videoWidth, height: v.videoHeight });
+      if (!v.videoWidth || !Number.isFinite(v.duration) || !v.duration) throw Error('Video metadata unavailable');
       const end = Math.min(v.duration, MAX_SECONDS);
       const aspect = v.videoWidth / v.videoHeight;
-      const out: Frame[] = [];
-      let lastMs = -1;
-      let problem: string | null = null;
-      let checked = false;
-      let shown = -1;
-      // Detect the video's current picture; the model needs rising timestamps.
-      const read = (t: number) => {
-        const ms = Math.max(Math.round(t * 1000), lastMs + 1);
-        lastMs = ms;
-        const pose = pm.detectForVideo(v, ms).landmarks[0] ?? null;
-        out.push({ t, pose });
-        draw(canvas.current, pose);
-        const done = Math.round((t / end) * 100);
-        if (done !== shown && done % 5 === 0) setState({ step: 'reading', done: (shown = done) });
-        // The setup check: after 2 seconds, stop early if the body is cut off or the view is wrong for this movement.
-        if (!checked && t >= 2) {
-          checked = true;
-          problem = setupCheck(movement, out, aspect);
-        }
-        return !problem;
-      };
+      const scale = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight));
+      const width = Math.max(1,Math.round(v.videoWidth * scale));
+      const height = Math.max(1,Math.round(v.videoHeight * scale));
+      if (canvas.current) Object.assign(canvas.current, {width,height});
+      const backup = Object.assign(document.createElement('canvas'),{width,height});
+      let surface: OffscreenCanvas | undefined;
       const started = clockNow();
-      await seek(v, 0);
-      const byPlayback = 'requestVideoFrameCallback' in v;
-      // The model's first detection is slow while it warms up; playing meanwhile would skip the first second or two.
-      // So read the first frame while paused, then play from there.
-      let rate = 1;
-      if (byPlayback) {
-        if (read(0)) {
-          // Time 3 more detections on the paused frame, then pick the speed this phone can keep up with.
-          const t0 = clockNow();
-          for (let i = 0; i < 3; i++) pm.detectForVideo(v, (lastMs += 1));
-          rate = playbackRate((clockNow() - t0) / 3);
-          await playFrames(v, end, rate, read, 0);
+      const out: Frame[] = [];
+      const fps = targetFps(movement);
+      let shown = -1;
+      const detect = async (ms:number) => {
+        if (worker && surface) {
+          try {
+            const ctx = surface.getContext('2d');
+            if (!ctx) throw Error('Canvas unavailable');
+            ctx.drawImage(v,0,0,width,height);
+            return await worker.send(surface.transferToImageBitmap(),ms);
+          } catch (err) {
+            if (out.length) throw err;
+            worker.close();
+            worker = undefined;
+          }
         }
-      } else
-        for (let i = 0; i / FPS <= end; i++) {
-          // A seek that never finishes leaves a gap rather than a stale frame.
-          if (!(await seek(v, i / FPS))) continue;
-          if (!read(i / FPS)) break;
+        signal.throwIfAborted();
+        marker ??= await loadMarker();
+        signal.throwIfAborted();
+        // Compatibility path yields between calls. Never queue inference on slow phones.
+        await new Promise(resolve => setTimeout(resolve,0));
+        signal.throwIfAborted();
+        const ctx = backup.getContext('2d');
+        if (ctx) ctx.drawImage(v,0,0,width,height);
+        return marker.detectForVideo(ctx ? backup : v,ms).landmarks[0] ?? null;
+      };
+      try {
+        surface = new OffscreenCanvas(width,height);
+        worker = background(signal);
+        await worker.send();
+      } catch {
+        worker?.close();
+        worker = undefined;
+        signal.throwIfAborted();
+      }
+      const read = async (t:number) => {
+        const pose = await detect(Math.round(t*1000));
+        signal.throwIfAborted();
+        out.push({t,pose});
+        draw(canvas.current,pose);
+        const done = Math.floor(t/end*100);
+        if(done > shown) setState({step:'reading',done:(shown=done)});
+      };
+      if (!(await seek(v,0))) throw Error('First frame unavailable');
+      signal.throwIfAborted();
+      await read(0);
+      signal.throwIfAborted();
+      if ('requestVideoFrameCallback' in v) {
+        await playSamples(v,end,fps,signal,read);
+      } else {
+        for(let i=1;i/fps<=end;i++){
+          signal.throwIfAborted();
+          if(await seek(v,i/fps)) await read(i/fps);
         }
-      if (!checked) problem = setupCheck(movement, out, aspect);
-      frames.current = out;
-      const report: Report = problem ? { error: problem } : analyse(movement, out, aspect);
+      }
+      signal.throwIfAborted();
+      const kept = trimIdle(movement,out);
+      const problem = recordedSetup(movement,out,aspect);
+      const sparse = out.length < end * (fps > 10 ? 10 : 7) || end-(out.at(-1)?.t ?? 0)>0.6;
+      frames.current = kept;
+      const report: Report = sparse ? {error:'Too few frames were processed. Keep this page open and try a shorter clip.'} : problem ? {error:problem} : analyse(movement,kept,aspect);
       const done = {
         step: 'done',
         report,
         cut: v.duration > MAX_SECONDS,
-        frames: out,
-        read: `Read ${out.length} frames of ${end.toFixed(1)} s of video in ${since(started)} s, ${byPlayback ? `by playback at ${rate === 1 ? 'normal' : 'half'} speed` : 'by seeking'}.`,
+        frames: kept,
+        read: `Read ${out.length} frames of ${end.toFixed(1)} s of video in ${since(started)} s using ${worker ? 'worker' : 'compatibility mode'}.`,
       } as const;
       setState(done);
-      after = () => void addStills(report, out);
+      after = () => void addStills(report, kept);
     } catch (e) {
+      if(signal.aborted) return;
       console.error('form check failed', e);
       setState({ step: 'failed' });
     } finally {
+      worker?.close();
       marker?.close();
+      active.current = null;
     }
     // After the model is closed, to keep memory down on a phone.
     after?.();
@@ -433,11 +420,14 @@ export function Checker({ initial, list, admin = false }: { initial?: Movement; 
             </div>
             <button
               type="button"
-              onClick={run}
-              disabled={busy}
+              onClick={busy ? () => {
+                active.current?.abort();
+                video.current?.pause(); draw(canvas.current,null);
+                setState({step:'idle'});
+              } : run}
               className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-pill bg-volt px-6 text-[18px] font-semibold text-ink transition-transform hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:translate-y-px disabled:cursor-not-allowed disabled:opacity-70"
             >
-              {state.step === 'loading' ? 'Loading the checker…' : state.step === 'reading' ? `Reading your video… ${state.done}%` : state.step === 'done' ? 'Check again' : 'Check my form'}
+              {state.step === 'loading' ? 'Cancel - Loading checker' : state.step === 'reading' ? `Cancel - Checking ${state.done}%` : state.step === 'done' ? 'Check again' : 'Check my form'}
             </button>
           </div>
 
@@ -445,7 +435,7 @@ export function Checker({ initial, list, admin = false }: { initial?: Movement; 
             {state.step === 'idle' ? (
               <div className="flex flex-col gap-2 bg-mist p-6 rounded-card">
                 <p className="m-0 text-[18px] font-semibold">Ready when you are</p>
-                <p className="m-0 text-[16px] text-ink-soft">Press Check my form. The checker reads your {name.toLowerCase()} {info.hold ? 'second by second' : 'rep by rep'}. It takes about as long as your video, or twice that on an older phone.</p>
+                <p className="m-0 text-[16px] text-ink-soft">Press Check my form. The checker reads your {name.toLowerCase()} {info.hold ? 'second by second' : 'rep by rep'}. Keep this page open. Short clips with 2 to 5 reps finish sooner.</p>
               </div>
             ) : null}
             {busy ? (

@@ -1,0 +1,124 @@
+import { inFrame, setupCheck, type Frame, type Movement, type Point } from './form-check';
+
+export function recordedSetup(m: Movement, frames: Frame[], aspect: number) {
+  // Ignore walk-in time but retain all timestamps for playback and stills.
+  const start = frames.findIndex((f) => inFrame(m, f.pose));
+  if (start < 0)
+    return 'No clear full-body view found. Keep your head and feet in frame and try a shorter, well-lit clip.';
+  return setupCheck(m, frames.slice(start), aspect);
+}
+
+export const targetFps = (m: Movement) =>
+  ['jab', 'cross', 'lead-hook', 'kettlebell-swing'].includes(m) ? 20 : 10;
+export function rateFor(ms: number, fps: number) {
+  // Reserve time for decoding and UI. Slower devices trade elapsed time for coverage.
+  return Math.max(0.25, Math.min(fps > 12 ? 1 : 1.5, 800 / (fps * Math.max(ms, 1))));
+}
+
+export function background(signal: AbortSignal) {
+  if (typeof OffscreenCanvas === 'undefined' || !OffscreenCanvas.prototype.transferToImageBitmap)
+    throw Error('No bitmap transfer');
+  const worker = new Worker('/form-pose.js');
+  let cancel: (() => void) | undefined;
+  const close = () => {
+    cancel?.();
+    worker.terminate();
+    signal.removeEventListener('abort', close);
+  };
+  signal.addEventListener('abort', close, { once: true });
+  function send(image?: ImageBitmap, ms?: number) {
+    return new Promise<Point[] | null>((resolve, reject) => {
+      signal.throwIfAborted();
+      const fail = () => {
+        clearTimeout(timer);
+        cancel = undefined;
+        reject(Error('Pose worker unavailable'));
+      };
+      const timer = setTimeout(fail, image ? 5000 : 15000);
+      cancel = fail;
+      worker.onerror = fail;
+      worker.onmessageerror = fail;
+      worker.onmessage = ({ data }) => {
+        if (data.failed) return fail();
+        clearTimeout(timer);
+        cancel = undefined;
+        resolve(data.pose ?? null);
+      };
+      try {
+        worker.postMessage(image ? { image, ms } : { init: true }, image ? [image] : []);
+      } catch {
+        image?.close();
+        fail();
+      }
+    });
+  }
+  return { send, close };
+}
+
+export function playSamples(
+  video: HTMLVideoElement,
+  end: number,
+  fps: number,
+  signal: AbortSignal,
+  sample: (t: number) => Promise<void>,
+) {
+  return new Promise<void>((resolve, reject) => {
+    let stopped = false,
+      pending = false,
+      ended = false,
+      last = 0,
+      cost = 0,
+      id = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const finish = (error?: unknown) => {
+      if (stopped) return;
+      stopped = true;
+      clearTimeout(timer);
+      video.cancelVideoFrameCallback(id);
+      video.removeEventListener('ended', onEnd);
+      signal.removeEventListener('abort', abort);
+      video.pause();
+      video.playbackRate = 1;
+      if (error) reject(error);
+      else resolve();
+    };
+    const abort = () => finish(Error('Cancelled'));
+    const onEnd = () => {
+      ended = true;
+      if (!pending) finish();
+    };
+    const watch = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => finish(Error('Playback stalled')), 8000);
+    };
+    let next = 1 / fps;
+    const tick: VideoFrameRequestCallback = (_, meta) => {
+      if (stopped || ended) return;
+      const t = meta.mediaTime;
+      if (t > end) return onEnd();
+      watch();
+      id = video.requestVideoFrameCallback(tick);
+      if (pending || t < next - 0.005 || t <= last) return;
+      pending = true;
+      last = t;
+      next = Math.max(next + 1 / fps, t + 0.5 / fps);
+      const start = performance.now();
+      sample(t)
+        .then(() => {
+          if (stopped) return;
+          pending = false;
+          if (ended) return finish();
+          const elapsed = performance.now() - start;
+          cost = cost ? cost * 0.75 + elapsed * 0.25 : elapsed;
+          const rate = rateFor(cost, fps);
+          if (Math.abs(rate - video.playbackRate) > 0.12) video.playbackRate = rate;
+        })
+        .catch(finish);
+    };
+    signal.addEventListener('abort', abort, { once: true });
+    video.addEventListener('ended', onEnd);
+    watch();
+    id = video.requestVideoFrameCallback(tick);
+    video.play().catch(finish);
+  });
+}
