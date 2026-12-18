@@ -1,3 +1,17 @@
+import {copyFileSync, mkdirSync} from 'node:fs';
+import {dirname,join} from 'node:path';
+import {createRequire} from 'node:module';
+
+// Ship the recorded worker's executable assets from the lockfile, on our own origin.
+const resolveAsset = createRequire(join(process.cwd(), 'package.json')).resolve;
+const engine = join(process.cwd(), 'public', 'form-engine-1.3.0');
+mkdirSync(engine,{recursive:true});
+const bundle = resolveAsset('@mediapipe/tasks-vision/vision_bundle.js');
+for(const file of ['vision_bundle.js','vision_wasm_internal.js','vision_wasm_internal.wasm','vision_wasm_module_internal.js','vision_wasm_module_internal.wasm']){
+  copyFileSync(resolveAsset('@mediapipe/tasks-vision/'+file),join(engine,file));
+}
+for(const file of ['LICENSE','NOTICE']) copyFileSync(join(dirname(bundle),file),join(engine,file));
+
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
