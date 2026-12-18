@@ -304,9 +304,9 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
     setTestPass(pass);
     setTestSummary(first);
     setCopyLabel('Copy results');
-    let lastTick=performance.now(), maxDelay=0;
+    let lastTick=clockNow(), maxDelay=0;
     const tick=()=>{
-      const now=performance.now();
+      const now=clockNow();
       maxDelay=Math.max(maxDelay,now-lastTick-100);
       lastTick=now;
     };
