@@ -19,7 +19,7 @@ test('a full sign-up saves every answer, and the summary shows them', async ({ p
   await signUp(page, email);
   await fillAboutYou(page, 'Kabir', '1998-06-12', ['Boxing', 'Gym & Fitness']);
 
-  // Step 2: boxing experience and training basics. No to AI use of injury notes.
+  // Step 2: boxing experience and training basics. Ask AI is hidden, so no AI question is asked (consents saved as no).
   await expect(page).toHaveURL('/welcome/2');
   await page.getByRole('radio', { name: /A few classes/ }).check();
   await page.getByRole('checkbox', { name: 'Learn proper technique' }).check();
@@ -27,7 +27,7 @@ test('a full sign-up saves every answer, and the summary shows them', async ({ p
   await page.getByRole('checkbox', { name: 'Gloves and wraps' }).check();
   await page.getByRole('checkbox', { name: 'Skipping rope' }).check();
   await page.getByLabel(/Any injuries or limits/).fill('old left knee injury');
-  await choose(page, 'No');
+  await expect(page.getByText(/personalise AI answers/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Continue' }).click();
 
   // Step 3: gym goal. Weight given, height left empty.
@@ -36,7 +36,6 @@ test('a full sign-up saves every answer, and the summary shows them', async ({ p
   await choose(page, 'Full gym');
   await choose(page, 'Under 1 year');
   await page.getByLabel('Weight (kg)').fill('72');
-  await choose(page, 'Yes');
   await page.getByRole('button', { name: 'Continue' }).click();
 
   // Step 4: the summary shows the saved answers and links back to edit them.
@@ -46,8 +45,7 @@ test('a full sign-up saves every answer, and the summary shows them', async ({ p
   await expect(summary).toContainText('Boxing, Gym & Fitness');
   await expect(summary).toContainText('Build muscle, full gym');
   await expect(summary).toContainText('A few classes');
-  await expect(summary).toContainText(/Injury notes for AI\s*Not shared/);
-  await expect(summary).toContainText(/Weight and height for AI\s*Shared/);
+  await expect(summary).not.toContainText('for AI');
   await expect(page.getByRole('link', { name: 'Change answers' })).toHaveAttribute('href', '/welcome/1');
 
   expect(await savedSignUp(email)).toEqual({
@@ -59,26 +57,25 @@ test('a full sign-up saves every answer, and the summary shows them', async ({ p
     // Two purposes, each an explicit answer.
     consents: [
       { purpose: 'ai_health_personalisation', granted: false },
-      { purpose: 'ai_body_metrics', granted: true },
+      { purpose: 'ai_body_metrics', granted: false },
     ],
     metrics: [{ weight_kg: 72, height_cm: null }],
   });
 });
 
-test('boxing only skips the gym step, and a yes to AI use is stored', async ({ page }, testInfo) => {
+test('boxing only skips the gym step, and no AI consent is given while Ask AI is hidden', async ({ page }, testInfo) => {
   const email = `e2e-boxing-${testInfo.project.name}-${Date.now()}@test.fitsphere`;
   await signUp(page, email);
   await fillAboutYou(page, 'Ravi', '1995-01-20', ['Boxing']);
   await page.getByRole('radio', { name: /Brand new/ }).check();
   await choose(page, '3');
-  await choose(page, 'Yes');
   await page.getByRole('button', { name: 'Continue' }).click();
 
   await expect(page).toHaveURL('/welcome/4');
   await expect(page.locator('dl')).not.toContainText('Gym goal');
-  await expect(page.locator('dl')).toContainText('Shared');
+  await expect(page.locator('dl')).not.toContainText('Shared');
   const saved = await savedSignUp(email);
-  expect(saved.consents).toEqual([{ purpose: 'ai_health_personalisation', granted: true }]);
+  expect(saved.consents).toEqual([{ purpose: 'ai_health_personalisation', granted: false }]);
   expect(saved.metrics).toEqual([]);
 });
 
@@ -88,7 +85,7 @@ test('step 2 shows inline errors for the required answers', async ({ page }, tes
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText('Pick your boxing experience')).toBeVisible();
   await expect(page.getByText('Pick how many days a week you can train')).toBeVisible();
-  await expect(page.getByText('Choose yes or no')).toBeVisible();
+  await expect(page.getByText('Choose yes or no')).toHaveCount(0);
 });
 
 test('step 3 refuses odd numbers, and saved measurements can be cleared', async ({ page }, testInfo) => {
@@ -96,13 +93,11 @@ test('step 3 refuses odd numbers, and saved measurements can be cleared', async 
   await signUp(page, email);
   await fillAboutYou(page, 'Neha', '1996-03-03', ['Gym & Fitness']);
   await choose(page, '5');
-  await choose(page, 'No');
   await page.getByRole('button', { name: 'Continue' }).click();
 
   await page.getByRole('radio', { name: /Lose fat/ }).check();
   await choose(page, 'Bodyweight only');
   await choose(page, 'New to it');
-  await choose(page, 'No');
   await page.getByLabel('Weight (kg)').fill('0x48');
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText(/Enter weight in kg/)).toBeVisible();

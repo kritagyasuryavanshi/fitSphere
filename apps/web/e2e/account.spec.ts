@@ -2,19 +2,13 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { admin, signInAs, userIdByEmail } from './helpers';
 
-test('a consent switch takes effect at once and each change is logged', async ({ page }) => {
-  const email = await signInAs(page, ['athlete']);
+// Ask AI is hidden (ASK_AI_VISIBLE): the AI consent switches are too. Bring the old switch test back from git with it.
+test('the account page shows no AI switches while Ask AI is hidden', async ({ page }) => {
+  await signInAs(page, ['athlete']);
   await page.goto('/account');
-  const notes = page.getByRole('switch', { name: 'Use my injury notes in AI answers' });
-  await expect(notes).toHaveAttribute('aria-checked', 'false');
-
-  await notes.click();
-  await expect(notes).toHaveAttribute('aria-checked', 'true');
-  await notes.click();
-  await expect(notes).toHaveAttribute('aria-checked', 'false');
-
-  const { data } = await admin().from('consents').select('granted').eq('user_id', await userIdByEmail(email)).eq('purpose', 'ai_health_personalisation').order('created_at');
-  expect(data?.map((r) => r.granted)).toEqual([true, false]);
+  await expect(page.getByRole('heading', { name: 'Download my data' }).or(page.getByRole('link', { name: 'Download my data' })).first()).toBeVisible();
+  await expect(page.getByRole('switch', { name: /AI answers/ })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'AI and privacy' })).toHaveCount(0);
 });
 
 test('download gives a JSON file of the person’s own data', async ({ page }) => {

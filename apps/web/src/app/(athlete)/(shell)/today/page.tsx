@@ -18,6 +18,7 @@ import { recommendStarter } from '@/lib/starter';
 import { StartForm } from '@/app/(public)/start/start-form';
 import { firstSport } from '@/lib/sports';
 import { supabaseServer } from '@/lib/supabase/server';
+import { ASK_AI_VISIBLE } from '@/lib/athlete-links';
 import { requireRole } from '@/lib/viewer';
 import { InviteLinkForm } from './invite-link-form';
 
@@ -500,7 +501,7 @@ export default function TodayPage() {
         <Today />
       </Suspense>
       <Suspense fallback={null}>
-        <AddedToday />
+        {ASK_AI_VISIBLE ? <AddedToday /> : null}
       </Suspense>
     </main>
   );

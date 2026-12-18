@@ -57,7 +57,7 @@ const sections: Sections = [
     'Your consent and how to withdraw it',
     [
       'We ask before we use your data for each purpose, and we record the date of each choice.',
-      'Turn each AI switch and each email on or off on your account and Notifications pages. A change stops future use at once. It does not undo use before the change.',
+      'Turn each email on or off on your Notifications page. A change stops future use at once. It does not undo use before the change. Ask AI is switched off for now, so no AI use takes place.',
       'Stop sharing your training with a hired coach at any time, and leave any program to end that coach’s access to it.',
     ],
   ],

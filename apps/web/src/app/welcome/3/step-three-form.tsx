@@ -5,6 +5,7 @@ import { useActionState } from 'react';
 import { FieldError, Group, Pills, SubmitRow, YesNo } from '../fields';
 import { gymGoals, gymPlaces, liftingExperience } from '../options';
 import { saveStepThree, type StepThreeValues } from './actions';
+import { ASK_AI_VISIBLE } from '@/lib/athlete-links';
 
 export function StepThreeForm({ saved }: { saved: StepThreeValues }) {
   const [state, action, pending] = useActionState(saveStepThree, {});
@@ -42,13 +43,15 @@ export function StepThreeForm({ saved }: { saved: StepThreeValues }) {
         <p className="m-0 mt-3 text-[14px] text-muted">Only you and your coach see these. Leave both empty to remove them.</p>
       </fieldset>
 
-      <YesNo
-        name="ai_consent"
-        legend="Use your weight and height to personalise AI answers?"
-        hint="If yes, they are sent to our AI provider outside India, without your name or contact details. You can change this any time."
-        value={values.aiConsent}
-        error={errors.aiConsent}
-      />
+      {ASK_AI_VISIBLE ? (
+        <YesNo
+          name="ai_consent"
+          legend="Use your weight and height to personalise AI answers?"
+          hint="If yes, they are sent to our AI provider outside India, without your name or contact details. You can change this any time."
+          value={values.aiConsent}
+          error={errors.aiConsent}
+        />
+      ) : null}
 
       {errors.form ? (
         <p role="alert" className="m-0 text-[14px] font-medium text-danger">
