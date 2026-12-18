@@ -643,8 +643,8 @@ function slowdown(phases: [string, string], reps: Rep[]): Slowdown | undefined {
   const first = lift(a);
   const last = lift(b);
   if (first <= 0) return undefined;
-  const pct = Math.round(((last - first) / first) * 100);
-  return Math.abs(pct) >= 15 ? { firstRep: a.n, lastRep: b.n, first, last, pct } : undefined;
+  const change = ((last - first) / first) * 100;
+  return Math.abs(change) >= 15 ? { firstRep: a.n, lastRep: b.n, first, last, pct: Math.round(change) } : undefined;
 }
 
 /** The usual time between frames: the median, so a few dropped frames do not stretch it. */

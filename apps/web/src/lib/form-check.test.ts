@@ -696,5 +696,17 @@ describe('trust extras (2026-12-18, from the form check prompts)', () => {
     expect('error' in two ? 'error' : two.slowdown).toBeUndefined();
     const steady = analyse('squat', clip([stand, deep, stand, deep, stand, deep, stand]));
     expect('error' in steady ? 'error' : steady.slowdown).toBeUndefined();
+    const body = { S: [0.5, 0.3] as XY, H: [0.5, 0.6] as XY, K: [0.5, 0.75] as XY, A: [0.5, 0.9] as XY };
+    const guardR = { S: [0.6, 0.3] as XY, E: [0.62, 0.42] as XY, W: [0.58, 0.24] as XY };
+    const g = pose({ ...body, E: [0.42, 0.42], W: [0.45, 0.24] }, guardR);
+    const o = pose({ ...body, E: [0.35, 0.3], W: [0.2, 0.3] }, guardR);
+    const jab = analyse('jab', clipSteps([g, o, g, o, g, o, g], [6, 6, 6, 6, 6, 12]));
+    expect('error' in jab ? jab.error : jab.slowdown).toBeUndefined();
+  });
+
+  it('says shorter when the last rep came up faster', () => {
+    const r = analyse('squat', clipSteps([stand, deep, stand, deep, stand, deep, stand], [8, 16, 8, 8, 8, 8]));
+    if ('error' in r) throw new Error(r.error);
+    expect(r.slowdown!.pct).toBeLessThanOrEqual(-15);
   });
 });

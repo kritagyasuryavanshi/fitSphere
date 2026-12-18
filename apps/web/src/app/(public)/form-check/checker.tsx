@@ -204,6 +204,7 @@ export function Checker({ initial, list, admin = false }: { initial?: Movement; 
     if (!v) return;
     setState({ step: 'loading' });
     let marker: import('@mediapipe/tasks-vision').PoseLandmarker | undefined;
+    let after: (() => void) | undefined;
     try {
       const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision');
       const files = await FilesetResolver.forVisionTasks(WASM);
@@ -267,17 +268,37 @@ export function Checker({ initial, list, admin = false }: { initial?: Movement; 
         read: `Read ${out.length} frames of ${end.toFixed(1)} s of video in ${since(started)} s, ${byPlayback ? `by playback at ${rate === 1 ? 'normal' : 'half'} speed` : 'by seeking'}.`,
       } as const;
       setState(done);
-      if (!('error' in report) && !report.hold) {
-        const stills = await stillsFor(v, out, report);
-        // The stills moved the video: show the skeleton for where it now is.
-        draw(canvas.current, nearestPose(out, v.currentTime));
-        setState({ ...done, stills });
-      }
+      after = () => void addStills(report, out);
     } catch (e) {
       console.error('form check failed', e);
       setState({ step: 'failed' });
     } finally {
       marker?.close();
+    }
+    // After the model is closed, to keep memory down on a phone.
+    after?.();
+  }
+
+  /**
+   * The tracking stills, from a second hidden video so "Show me" taps on the visible one cannot interleave with its seeks. They
+   * land only if the same report is still on screen (no new video, check or movement since). A failure only skips them.
+   */
+  async function addStills(report: Report, out: Frame[]) {
+    if (!src || 'error' in report || report.hold) return;
+    const cap = Object.assign(document.createElement('video'), { src, muted: true, playsInline: true, preload: 'auto' });
+    try {
+      await new Promise<void>((ok, fail) => {
+        const timer = setTimeout(fail, 5000);
+        cap.onloadeddata = () => (clearTimeout(timer), ok());
+        cap.onerror = () => (clearTimeout(timer), fail());
+      });
+      const stills = await stillsFor(cap, out, report);
+      setState((s) => (s.step === 'done' && s.report === report ? { ...s, stills } : s));
+    } catch (e) {
+      console.warn('tracking stills skipped', e);
+    } finally {
+      cap.removeAttribute('src');
+      cap.load();
     }
   }
 
@@ -312,7 +333,11 @@ export function Checker({ initial, list, admin = false }: { initial?: Movement; 
                 checked={m.id === movement}
                 onChange={() => {
                   setMovement(m.id);
-                  if (state.step === 'done') setState({ ...state, report: analyse(m.id, frames.current, ratio) });
+                  if (state.step === 'done') {
+                    const report = analyse(m.id, frames.current, ratio);
+                    setState({ ...state, report, stills: undefined });
+                    void addStills(report, frames.current);
+                  }
                 }}
                 className="sr-only"
               />
@@ -552,7 +577,7 @@ function RepGrid({ report, show }: { report: Exclude<Report, { error: string }>;
               <button
                 type="button"
                 onClick={() => show(r.t)}
-                aria-label={`Show me rep ${r.n}: ${r.faults.length ? `fix ${r.faults.join(' and ')}` : 'good'}`}
+                aria-label={`Show me rep ${r.n}: ${r.faults.length ? `fix ${r.faults.join(' and ')}` : 'good'}. ${report.phaseNames.map((p, i) => `${p} ${r.phases[i]!.toFixed(1)} s`).join(', ')}, total ${(r.to - r.from).toFixed(1)} s`}
                 className={`flex w-full flex-col items-start gap-1 p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper ${
                   r.faults.length ? 'border border-paper/30 hover:border-paper' : 'bg-volt text-ink hover:bg-paper'
                 }`}
