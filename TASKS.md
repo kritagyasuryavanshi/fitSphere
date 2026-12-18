@@ -3,6 +3,9 @@
 Build tasks live on the board: `docs/plans/board.json` (rendered at https://claude.ai/artifact/BPCG8ghatzZkV7v1haJ1z1). This file keeps owner-level items only.
 
 ## Now
+- [ ] Owner: try one squat video on /form-check on your phone and check the new tracking stills (#173).
+- [ ] Owner: run `vercel login` once on this PC (CLI and plugin installed 2026-12-18).
+- [ ] Owner, later (launch is free): payments. Register a sole proprietorship, ask Cashfree in writing for Easy Split, and book a CA for GST, TCS and TDS. Razorpay Route needs more than ₹40 lakh turnover. See docs/memory/marketplace.md.
 - [ ] Owner: photos for 6 boxing lessons: Cross, Lead Hook, 1-2, Parry, Slip, Pivot. Landscape, whole body, plain background. Claude adds each in one line (`lessonPhotos` in `apps/web/src/components/lesson-picture.tsx`).
 - [ ] Owner: ask the lawyer about coach videos that go out without a review.
 - [ ] Owner: try "Count live with the camera" on the form check preview on your phone (iPhone Safari and Android), then say yes to merge it.
@@ -12,7 +15,7 @@ Build tasks live on the board: `docs/plans/board.json` (rendered at https://clau
 - [ ] Optional, owner: swap your own gym and coaching photos in for `apps/web/public/images/gym-curls.webp` and `coach-pads.webp`, then drop the footer credit line.
 - [ ] Owner: look at the new Today and coach dashboard on your phone.
 - [ ] Owner: after form check Phase 1, film 10 clips per movement (6 for calibration, 4 held out) and save each with "Save test clip" (roadmap Phase 2). Keep any clips already filmed: they can be run again.
-- [ ] Owner, before public launch: switch the AI to a paid Gemini or Claude key.
+- [ ] Owner, when Ask AI returns: a paid Gemini or Claude key, then set `ASK_AI_VISIBLE` to true ([[decision-ask-ai-hidden]] in docs/memory). Hidden since 2026-12-18.
 - [ ] Owner: try the new form check design on your phone.
 - [ ] Owner: invite the first 3 to 5 testers on `/admin/people` and send them the site link.
 - [ ] Owner: buy a domain, then Resend replaces Gmail so emails reach the inbox. Do it before any SEO push: set `NEXT_PUBLIC_SITE_URL`, then add the site to Google Search Console.

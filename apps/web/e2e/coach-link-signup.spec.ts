@@ -15,7 +15,6 @@ test('a new person signs up from a coach link and comes back to join', async ({ 
   await page.getByRole('radio', { name: /A few classes/ }).check();
   await page.getByRole('checkbox', { name: 'Learn proper technique' }).check();
   await choose(page, '4');
-  await choose(page, 'No');
   await page.getByRole('button', { name: 'Continue' }).click();
 
   await expect(page).toHaveURL('/welcome/4');

@@ -125,7 +125,7 @@ async function Library({ params, searchParams }: PageProps<'/learn/[category]'>)
       {shown.some((i) => i.isSample) ? (
         <p className="mt-4 mb-0 flex flex-wrap items-center gap-2 text-[14px] text-muted">
           <Tag variant="warning">Sample, awaiting a coach</Tag>
-          {shown.every((i) => i.isSample) ? `All ${shown.length} ${noun} here are` : 'Tiles marked Sample lesson are'} placeholders until a coach replaces them. The AI guide never cites them.
+          {shown.every((i) => i.isSample) ? `All ${shown.length} ${noun} here are` : 'Tiles marked Sample lesson are'} placeholders until a coach replaces them.
         </p>
       ) : null}
 

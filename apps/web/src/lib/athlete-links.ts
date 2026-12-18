@@ -1,6 +1,10 @@
 import type { NavItem } from '@/components/layout/nav-links';
 
-/** The athlete's header and tab links. Ask AI shows only when an AI provider is set (M6-10: hidden in the beta). */
+// Ask AI is hidden for now (owner, 2026-12-18): the free Gemini quota is too small. Set true to bring back the page, the
+// menu link and the lesson questions; the AI provider env vars still decide whether it answers.
+export const ASK_AI_VISIBLE = false;
+
+/** The athlete's header and tab links. Ask AI shows only when it is visible and an AI provider is set. */
 export function athleteLinks(aiOn: boolean): NavItem[] {
   return [
     { href: '/today', label: 'Today', icon: 'calendar' },
@@ -10,6 +14,6 @@ export function athleteLinks(aiOn: boolean): NavItem[] {
     { href: '/form-check', label: 'Form check', icon: 'camera' },
     { href: '/progress', label: 'Progress', icon: 'bars' },
     { href: '/coaching', label: 'Coaching', icon: 'user' },
-    ...(aiOn ? [{ href: '/ask', label: 'Ask AI', icon: 'chat' } satisfies NavItem] : []),
+    ...(aiOn && ASK_AI_VISIBLE ? [{ href: '/ask', label: 'Ask AI', icon: 'chat' } satisfies NavItem] : []),
   ];
 }
