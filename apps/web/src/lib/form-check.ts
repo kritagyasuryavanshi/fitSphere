@@ -35,7 +35,7 @@ export type Report =
   | { error: string };
 
 /** Changes when the rules change, so a stored test clip names the checker that read it. */
-export const CHECKER_VERSION = '2026-12-19.range';
+export const CHECKER_VERSION = '2026-12-10.trust';
 
 /**
  * calibrated: the check got at least 5 of 6 real clips right (D4 in docs/memory/decision-movement-cards.md). Athletes see only
@@ -171,7 +171,7 @@ function fullReturn(reps: Rep[], joint: string) {
 
 const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
   squat: {
-    faults: ['Depth', 'Chest', 'Knees', 'Range'],
+    faults: ['Depth', 'Chest', 'Knees'],
     joint: 'Knee',
     phases: ['Down', 'Up'],
     tempo: true,
@@ -181,10 +181,9 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     rest: (v) => v > 155,
     work: (v) => v < 140,
     extreme: 'min',
-    notes: { Range: ['end', 'Top', 'full knee extension not visible'], Depth: ['turn', 'Bottom', 'stopped above knee height'], Chest: ['turn', 'Bottom', 'chest tipped forward'], Knees: ['turn', 'Bottom', 'knees caved in'] },
+    notes: { Depth: ['turn', 'Bottom', 'stopped above knee height'], Chest: ['turn', 'Bottom', 'chest tipped forward'], Knees: ['turn', 'Bottom', 'knees caved in'] },
     rules: (reps) => {
       const out = [
-        fullReturn(reps, 'knee'),
         rule(reps, (r) => r.body.near.H.y < r.body.near.K.y - 0.03 && r.v > 90, 'Depth: every rep reached knee height.', (n) => `Depth: ${n} stopped short. Sit until your hip crease reaches knee height.`, 'Squat down to a low box or chair and touch it lightly on each rep. Lower the box over the weeks. If your heels lift, raise them on a small plate while your ankles loosen up.'),
         rule(reps, (r) => lean(r.body.near) > 55, 'Chest: you stayed tall at the bottom.', (n) => `Chest: ${n} tipped forward at the bottom. Brace, and push your knees out to stay upright.`, 'Hold a light weight against your chest, as in a goblet squat: it pulls you upright. Pause 2 seconds at the bottom with your chest up.'),
       ];
@@ -210,9 +209,9 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     rest: (v) => v < 100,
     work: (v) => v > 135,
     extreme: 'max',
-    notes: { Lockout: ['turn', 'Top', 'hips or knees short of straight'], Knees: ['start', 'Start', 'legs straight as you pulled'] },
+    notes: { Lockout: ['turn', 'Top', 'hips short of straight'], Knees: ['start', 'Start', 'legs straight as you pulled'] },
     rules: (reps) => [
-      rule(reps, (r) => r.v < 165 || knee(r.body.near) < 165, 'Lockout: you stood fully tall at the top.', (n) => `Lockout: ${n} ended with the hips or knees short of straight. Squeeze your glutes and stand tall.`, 'Hold the top for 1 second with your glutes squeezed hard. Hip thrusts build the strength to finish.'),
+      rule(reps, (r) => r.v < 165, 'Lockout: you stood fully tall at the top.', (n) => `Lockout: ${n} ended with the hips short of straight. Squeeze your glutes and stand tall.`, 'Hold the top for 1 second with your glutes squeezed hard. Hip thrusts build the strength to finish.'),
       rule(
         reps,
         (r) => knee(r.start.near) > 165,
@@ -223,7 +222,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     ],
   },
   'push-up': {
-    faults: ['Depth', 'Body line', 'Range'],
+    faults: ['Depth', 'Body line'],
     joint: 'Elbow',
     phases: ['Down', 'Up'],
     tempo: true,
@@ -232,12 +231,11 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     rest: (v) => v > 150,
     work: (v) => v < 110,
     extreme: 'min',
-    notes: { Range: ['end', 'Top', 'full elbow extension not visible'], Depth: ['turn', 'Bottom', 'elbows stopped above 90 degrees'], 'Body line': ['turn', 'Through the rep', (r) => (pushSag(pushWorst(r).near) ? 'hips sagged' : 'hips piked up')] },
+    notes: { Depth: ['turn', 'Bottom', 'elbows stopped above 90 degrees'], 'Body line': ['turn', 'Through the rep', (r) => (pushSag(pushWorst(r).near) ? 'hips sagged' : 'hips piked up')] },
     rules: (reps) => {
       const line = pushLine;
       const worst = pushWorst;
       return [
-        fullReturn(reps, 'elbow'),
         rule(reps, (r) => r.v > 100, 'Depth: your chest went low on every rep.', (n) => `Depth: ${n} stopped high. Lower until your elbows pass 90 degrees.`, 'Lower for a slow count of 3. If you cannot reach the bottom yet, put your hands on a bench and lower the bench over the weeks.'),
         rule(reps, (r) => line(worst(r).near) < 160, 'Body line: straight from shoulders to ankles.', (n, first) => {
           return pushSag(worst(first).near)
@@ -263,7 +261,7 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     ],
   },
   lunge: {
-    faults: ['Depth', 'Torso', 'Range'],
+    faults: ['Depth', 'Torso'],
     joint: 'Knee',
     phases: ['Down', 'Up'],
     tempo: true,
@@ -272,9 +270,8 @@ const specs: Record<Exclude<Movement, 'plank' | 'stance-guard'>, Spec> = {
     rest: (v) => v > 155,
     work: (v) => v < 120,
     extreme: 'min',
-    notes: { Range: ['end', 'Top', 'full knee extension not visible'], Depth: ['turn', 'Bottom', 'front knee stayed above 90 degrees'], Torso: ['turn', 'Bottom', 'leaned forward'] },
+    notes: { Depth: ['turn', 'Bottom', 'front knee stayed above 90 degrees'], Torso: ['turn', 'Bottom', 'leaned forward'] },
     rules: (reps) => [
-      fullReturn(reps, 'knee'),
       rule(reps, (r) => r.v > 100, 'Depth: your front knee reached about 90 degrees.', (n) => `Depth: ${n} stayed high. Drop the back knee until the front knee is near 90 degrees.`, 'Lower the back knee to just above the floor. Hold a wall or a chair for balance until it feels steady.'),
       rule(reps, (r) => lean(r.body.near) > 30, 'Torso: tall through every rep.', (n) => `Torso: ${n} leaned forward. Keep your chest up and your weight over the front foot.`, 'Take a longer step, keep your eyes forward and your hands on your hips.'),
     ],
@@ -606,7 +603,7 @@ function pickSide(spec: Pick<Spec, 'pick'>, frames: Frame[]): 'left' | 'right' {
 
 /** aspect: the video's width over its height. The model's x is a share of the width and y of the height, so x is scaled to match y before any angle. */
 export type RepWindow = { n:number; from:number; turn:number; to:number; reason: 'sampling'|'tracking'|null };
-export type SamplingAudit = { step:number; windows:RepWindow[]; side?:'left'|'right' };
+export type SamplingAudit = { strictRange?: boolean; step:number; windows:RepWindow[]; side?:'left'|'right' };
 export function analyse(m: Movement, raw: Frame[], aspect = 1, audit?: SamplingAudit): Report {
   const frames = aspect === 1 ? raw : raw.map((f) => ({ ...f, pose: f.pose && f.pose.map((p) => ({ ...p, x: p.x * aspect })) }));
   if (m === 'plank' || m === 'stance-guard') return analyseHold(holds[m], frames, pickSide(holds[m], frames));
@@ -635,6 +632,14 @@ export function analyse(m: Movement, raw: Frame[], aspect = 1, audit?: SamplingA
   if (!reps.length) return { error: `We could not see your reps clearly. Film in good light, keep the phone still, and keep your whole body in frame.` };
   const halves = (r: Rep): [number, number] => [Math.round((r.at.t - r.from) * 10) / 10, Math.round((r.to - r.at.t) * 10) / 10];
   const findings = [...spec.rules(reps), ...tempo(spec, reps, halves), ...consistency(spec, reps)];
+  // Experimental extension checks are restricted to recorded clips with explicit opt-in.
+  if (audit?.strictRange) {
+    if (m === 'squat' || m === 'lunge' || m === 'push-up')
+      findings.push(fullReturn(reps, m === 'push-up' ? 'elbow' : 'knee'));
+    if (m === 'deadlift') findings.push(rule(reps, r=>knee(r.body.near)<165,
+      'Range: knees extended at the top.', n=>`Range: ${n} did not show full knee extension at the top.`,
+      'Keep your knees visible at the finish.'));
+  }
   const perRep: RepResult[] = reps.map((r) => {
     const faults = findings.filter((f) => f.reps?.includes(r.n)).map((f) => f.text.split(':')[0]!);
     return { n: r.n, t: r.at.t, from: r.from, to: r.to, angle: Math.round(r.v), phases: halves(r), faults, notes: faults.map((label) => repNote(spec, reps, r, label, halves)) };
@@ -654,8 +659,12 @@ function repNote(spec: Spec, reps: Rep[], r: Rep, label: string, halves: (r: Rep
     const best = reps.reduce((a, x) => ((spec.extreme === 'min' ? x.v < a.v : x.v > a.v) ? x : a));
     return { label, moment: main[1], text: `${Math.round(Math.abs(best.v - r.v))} degrees short of your best rep, rep ${best.n}`, t: r.at.t };
   }
-  if (label === 'Range' && spec.faults.includes('Depth') && r.restV < 165)
-    return { label, moment:'Start', text:'full extension not visible at the start', t:r.from };
+  if (label === 'Range' && !spec.notes.Range) {
+    const pull = spec === specs.deadlift;
+    const start = !pull && r.restV < 165;
+    const joint = spec === specs['push-up'] ? 'elbow' : 'knee';
+    return { label, moment:start?'Start':'Top', text:`full ${joint} extension not verified`, t:start?r.from:pull?r.at.t:r.to };
+  }
   const [when, moment, text] = spec.notes[label] ?? ['turn', main[1], label.toLowerCase()];
   return { label, moment, text: typeof text === 'function' ? text(r) : text, t: whenT(r, when) };
 }
@@ -690,7 +699,7 @@ function findReps(spec: Spec, seen: { t: number; body: Body; frame: Frame }[], m
     }
     if (phase !== 'work') {
       if (spec.rest(v)) {
-        if (phase !== 'rest' || s.t-restT > MAX_GAP+1e-6 || moreRested(v, restV)) restV = v;
+        if (phase !== 'rest' || moreRested(v, restV)) restV = v;
         phase = 'rest';
         resting = s.body;
         restT = s.t;

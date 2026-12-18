@@ -144,7 +144,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 
 /** list: the movements this person may pick (movementsFor), so admins also get the ones waiting for calibration. */
 /** admin: shows Save test clip after a check. */
-export function Checker({ initial, list, admin = false, trial = false, adaptive = true }: { adaptive?: boolean; trial?: boolean; initial?: Movement; list: MovementInfo[]; admin?: boolean }) {
+export function Checker({ initial, list, admin = false, trial = false, adaptive = true, strictRange = false }: { strictRange?: boolean; adaptive?: boolean; trial?: boolean; initial?: Movement; list: MovementInfo[]; admin?: boolean }) {
   const [movement, setMovement] = useState<Movement>(initial ?? 'squat');
   const [src, setSrc] = useState<string | null>(null);
   const [fileName, setFileName] = useState('');
@@ -345,7 +345,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
       const problem = recordedSetup(movement,out,aspect);
       let missing=adaptive && missingVideo(out,end,fps);
       let sparse = poorCoverage(movement,out,end);
-      let audit:SamplingAudit = {step:0,windows:[]};
+      let audit:SamplingAudit = {step:0,windows:[],strictRange};
       let report:Report = problem ? {error:problem} : analyse(movement,kept,aspect,adaptive?audit:undefined);
       let retry='';
       const mode=worker ? (backend ? backend+' worker' : 'worker') : 'compatibility mode';
@@ -469,7 +469,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
                 onChange={() => {
                   setMovement(m.id);
                   if (state.step === 'done') {
-                    const report = analyse(m.id, frames.current, ratio);
+                    const report = analyse(m.id, frames.current, ratio, {step:0,windows:[],strictRange});
                     setState({ ...state, report, stills: undefined });
                     void addStills(report, frames.current);
                   }
@@ -559,6 +559,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
                 </div>
               ) : null}
             </div>
+            {strictRange ? <p className="text-sm text-muted">Range of motion preview · recorded video only. Estimates can vary with camera angle.</p> : null}
             {trial ? <p className="text-sm text-muted">{adaptive?'Phone test 3 - Automatic processing':'Phone test - Adaptive video check'}</p> : null}
             <button
               type="button"
@@ -609,7 +610,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
               )
             ) : null}
             {trial && state.step === 'done' ? <p className="text-sm text-muted">{state.read}</p> : null}
-            {admin && state.step === 'done' && state.frames.length ? <SaveClip info={info} frames={state.frames} aspect={ratio} read={state.read} /> : null}
+            {admin && !strictRange && state.step === 'done' && state.frames.length ? <SaveClip info={info} frames={state.frames} aspect={ratio} read={state.read} /> : null}
           </div>
         </div>
       ) : null}

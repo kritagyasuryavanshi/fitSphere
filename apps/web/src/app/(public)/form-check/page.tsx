@@ -13,8 +13,8 @@ async function WithMovement({ searchParams }: PageProps<'/form-check'>) {
   const list = movementsFor(admin);
   const diagnostics = trial === '1' || trial === '2' || trial === '3';
   // Emergency rollback to the earlier worker without exposing the phone-test UI.
-  const adaptive = diagnostics ? trial !== '1' : process.env.FITSPHERE_RECORDED_MODE !== 'compatibility';
-  return <Checker trial={diagnostics} adaptive={adaptive} initial={list.find((x) => x.id === m)?.id} list={list} admin={admin} />;
+  const adaptive = trial === 'rom' || (diagnostics ? trial !== '1' : process.env.FITSPHERE_RECORDED_MODE !== 'compatibility');
+  return <Checker strictRange={trial === 'rom'} trial={diagnostics} adaptive={adaptive} initial={list.find((x) => x.id === m)?.id} list={list} admin={admin} />;
 }
 
 export default function FormCheckPage(props: PageProps<'/form-check'>) {
