@@ -16,7 +16,12 @@ const MAX_SECONDS = 60;
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]] as const;
 
 /** read: how the frames were read, for the admin's timing note. */
-type State = { step: 'idle' } | { step: 'loading' } | { step: 'reading'; done: number } | { step: 'done'; report: Report; cut: boolean; frames: Frame[]; read: string } | { step: 'failed' };
+type State =
+  | { step: 'idle' }
+  | { step: 'loading' }
+  | { step: 'reading'; done: number }
+  | { step: 'done'; report: Report; cut: boolean; frames: Frame[]; read: string; stills?: { rep: number; shots: Still[] } }
+  | { step: 'failed' };
 
 /** Seconds since `from` (a performance.now() reading), to one decimal. */
 const since = (from: number) => ((performance.now() - from) / 1000).toFixed(1);
@@ -26,6 +31,12 @@ function draw(canvas: HTMLCanvasElement | null, pose: Point[] | null) {
   const ctx = canvas?.getContext('2d');
   if (!canvas || !ctx) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawPose(ctx, pose);
+}
+
+/** The skeleton on top of whatever the canvas already shows (a video frame, for the tracking stills). */
+function drawPose(ctx: CanvasRenderingContext2D, pose: Point[] | null) {
+  const canvas = ctx.canvas;
   if (!pose) return;
   ctx.lineWidth = Math.max(3, canvas.width / 150);
   ctx.strokeStyle = '#d4ff00';
@@ -46,6 +57,32 @@ function draw(canvas: HTMLCanvasElement | null, pose: Point[] | null) {
     ctx.arc(p.x * canvas.width, p.y * canvas.height, ctx.lineWidth * 1.4, 0, Math.PI * 2);
     ctx.fill();
   }
+}
+
+const nearestPose = (frames: Frame[], t: number) => frames.reduce<Frame | null>((best, f) => (!best || Math.abs(f.t - t) < Math.abs(best.t - t) ? f : best), null)?.pose ?? null;
+
+type Still = { label: string; src: string };
+/**
+ * Three stills of one rep (its start, turning point and end) with the skeleton drawn on, so the person can check the dots sit on
+ * their joints before trusting the verdict. The rep with the first fault, else the first rep. Drawn on the phone; never uploaded.
+ */
+async function stillsFor(v: HTMLVideoElement, frames: Frame[], report: Exclude<Report, { error: string }>): Promise<{ rep: number; shots: Still[] }> {
+  const faulty = report.findings.find((f) => !f.ok && f.reps?.length)?.reps?.[0];
+  const rep = report.perRep.find((r) => r.n === faulty) ?? report.perRep[0];
+  if (!rep || !v.videoWidth) return { rep: 0, shots: [] };
+  const w = Math.min(360, v.videoWidth);
+  const h = Math.round((w * v.videoHeight) / v.videoWidth);
+  const shots: Still[] = [];
+  for (const [label, t] of [['Start', rep.from], ['Turning point', rep.t], ['End', rep.to]] as const) {
+    if (!(await seek(v, t))) continue;
+    const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+    const ctx = c.getContext('2d');
+    if (!ctx) continue;
+    ctx.drawImage(v, 0, 0, w, h);
+    drawPose(ctx, nearestPose(frames, t));
+    shots.push({ label, src: c.toDataURL('image/jpeg', 0.8) });
+  }
+  return { rep: rep.n, shots };
 }
 
 /** 8.5 seconds as "0:08". */
@@ -221,13 +258,21 @@ export function Checker({ initial, list, admin = false }: { initial?: Movement; 
         }
       if (!checked) problem = setupCheck(movement, out, aspect);
       frames.current = out;
-      setState({
+      const report: Report = problem ? { error: problem } : analyse(movement, out, aspect);
+      const done = {
         step: 'done',
-        report: problem ? { error: problem } : analyse(movement, out, aspect),
+        report,
         cut: v.duration > MAX_SECONDS,
         frames: out,
         read: `Read ${out.length} frames of ${end.toFixed(1)} s of video in ${since(started)} s, ${byPlayback ? `by playback at ${rate === 1 ? 'normal' : 'half'} speed` : 'by seeking'}.`,
-      });
+      } as const;
+      setState(done);
+      if (!('error' in report) && !report.hold) {
+        const stills = await stillsFor(v, out, report);
+        // The stills moved the video: show the skeleton for where it now is.
+        draw(canvas.current, nearestPose(out, v.currentTime));
+        setState({ ...done, stills });
+      }
     } catch (e) {
       console.error('form check failed', e);
       setState({ step: 'failed' });
@@ -240,8 +285,7 @@ export function Checker({ initial, list, admin = false }: { initial?: Movement; 
     const v = video.current;
     if (!v) return;
     await seek(v, t);
-    const nearest = frames.current.reduce<Frame | null>((best, f) => (!best || Math.abs(f.t - t) < Math.abs(best.t - t) ? f : best), null);
-    draw(canvas.current, nearest?.pose ?? null);
+    draw(canvas.current, nearestPose(frames.current, t));
     v.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
@@ -362,7 +406,7 @@ export function Checker({ initial, list, admin = false }: { initial?: Movement; 
               'error' in state.report ? (
                 <p className="m-0 bg-mist p-6 text-[16px] rounded-card">{state.report.error}</p>
               ) : (
-                <Results report={state.report} name={name} cut={state.cut} show={show} again={() => input.current?.click()} />
+                <Results report={state.report} name={name} cut={state.cut} show={show} again={() => input.current?.click()} stills={state.stills} front={info.camera === 'front'} />
               )
             ) : null}
             {admin && state.step === 'done' && state.frames.length ? <SaveClip info={info} frames={state.frames} aspect={ratio} read={state.read} /> : null}
@@ -373,7 +417,24 @@ export function Checker({ initial, list, admin = false }: { initial?: Movement; 
   );
 }
 
-function Results({ report, name, cut, show, again }: { report: Exclude<Report, { error: string }>; name: string; cut: boolean; show: (t: number) => void; again: () => void }) {
+function Results({
+  report,
+  name,
+  cut,
+  show,
+  again,
+  stills,
+  front,
+}: {
+  report: Exclude<Report, { error: string }>;
+  name: string;
+  cut: boolean;
+  show: (t: number) => void;
+  again: () => void;
+  stills?: { rep: number; shots: Still[] };
+  front: boolean;
+}) {
+  const slow = report.slowdown;
   // The rules list faults in order of importance, so the first is the one fix to work on now.
   const [top, ...more] = report.findings.filter((f) => !f.ok);
   const wins = report.findings.filter((f) => f.ok);
@@ -396,11 +457,41 @@ function Results({ report, name, cut, show, again }: { report: Exclude<Report, {
         </div>
         {/* A hold has no reps: the seconds above and the findings below say it all. */}
         {report.hold ? null : <RepGrid report={report} show={show} />}
+        <p className="m-0 text-[14px] text-faint">
+          {report.frames.seen} of {report.frames.total} frames clearly seen
+          {report.hold ? '' : ` · ${report.reps} ${report.reps === 1 ? 'rep' : 'reps'} checked`}
+          {report.unclear.length ? ` · ${report.unclear.length} unclear` : ''}
+        </p>
       </div>
 
       {report.unclear.length ? (
         <p className="m-0 rounded-card bg-mist p-5 text-[16px] text-ink-soft">
           <span className="font-semibold text-ink">Couldn&rsquo;t see clearly: {report.unclear.length === 1 ? 'rep' : 'reps'} {report.unclear.join(', ')}.</span> {report.unclear.length === 1 ? 'It is' : 'They are'} left out of the count. Film in good light with the phone held still.
+        </p>
+      ) : null}
+
+      {stills?.shots.length ? (
+        <div className="flex flex-col gap-3">
+          <h3 className="m-0 text-[24px] font-semibold">Check the tracking</h3>
+          <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0">
+            {stills.shots.map((s) => (
+              <li key={s.label} className="flex flex-col gap-1">
+                {/* A data URL drawn on this phone: next/image cannot optimise it, and it never leaves the device. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={s.src} alt={`Rep ${stills.rep}, ${s.label.toLowerCase()}, with the tracked joints drawn on`} className="w-full rounded-card bg-mist" />
+                <span className="text-[13px] text-muted">{s.label}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="m-0 text-[15px] text-ink-soft">
+            Rep {stills.rep}. The dots should sit on your joints. If they do not, film again {front ? 'facing the camera' : 'side on'} in good light, with your whole body in frame.
+          </p>
+        </div>
+      ) : null}
+
+      {slow ? (
+        <p className="m-0 rounded-card bg-mist p-5 text-[16px] text-ink-soft">
+          <span className="font-semibold text-ink">Lifting time:</span> rep {slow.firstRep} took {slow.first.toFixed(1)} s to come up, rep {slow.lastRep} took {slow.last.toFixed(1)} s ({Math.abs(slow.pct)}% {slow.pct > 0 ? 'longer' : 'shorter'}).
         </p>
       ) : null}
 
@@ -481,6 +572,7 @@ function RepGrid({ report, show }: { report: Exclude<Report, { error: string }>;
                         {p} {r.phases[i]!.toFixed(1)} s
                       </span>
                     ))}
+                    <span className="whitespace-nowrap">Total {(r.to - r.from).toFixed(1)} s</span>
                   </span>
                 </span>
               </button>

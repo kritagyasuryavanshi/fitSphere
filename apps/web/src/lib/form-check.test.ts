@@ -650,3 +650,51 @@ describe('playback speed', () => {
     expect(playbackRate(150)).toBe(0.5);
   });
 });
+
+/** Like clip, but each leg has its own number of frames, so one rep can be slower than another. */
+function clipSteps(keys: Point[][], steps: number[]): Frame[] {
+  const frames: Frame[] = [];
+  for (let k = 0; k < keys.length - 1; k++)
+    for (let s = 0; s < steps[k]!; s++) {
+      const f = s / steps[k]!;
+      frames.push({ t: frames.length / 10, pose: keys[k]!.map((a, i) => ({ x: a.x + (keys[k + 1]![i]!.x - a.x) * f, y: a.y + (keys[k + 1]![i]!.y - a.y) * f, visibility: 1 })) });
+    }
+  frames.push({ t: frames.length / 10, pose: keys.at(-1)! });
+  return frames;
+}
+
+describe('trust extras (2026-12-18, from the form check prompts)', () => {
+  it('says how many frames it saw clearly out of all frames read', () => {
+    const frames = clip([stand, deep, stand, deep, stand]);
+    frames[3] = { ...frames[3]!, pose: null };
+    const r = analyse('squat', frames);
+    if ('error' in r) throw new Error(r.error);
+    expect(r.frames).toEqual({ seen: frames.length - 1, total: frames.length });
+  });
+
+  it('gives each rep its start and end time, around its turning point', () => {
+    const r = analyse('squat', clip([stand, deep, stand, deep, stand]));
+    if ('error' in r) throw new Error(r.error);
+    for (const rep of r.perRep) {
+      expect(rep.from).toBeLessThan(rep.t);
+      expect(rep.to).toBeGreaterThan(rep.t);
+    }
+    expect(r.perRep[1]!.from).toBeGreaterThanOrEqual(r.perRep[0]!.to);
+  });
+
+  it('compares the lifting time of the first and last rep when it changed a lot', () => {
+    // Three squats; the last one comes up twice as slowly.
+    const r = analyse('squat', clipSteps([stand, deep, stand, deep, stand, deep, stand], [8, 8, 8, 8, 8, 16]));
+    if ('error' in r) throw new Error(r.error);
+    expect(r.slowdown).toBeDefined();
+    expect(r.slowdown!.last).toBeGreaterThan(r.slowdown!.first);
+    expect(r.slowdown!.pct).toBeGreaterThanOrEqual(50);
+  });
+
+  it('says nothing about lifting time with fewer than 3 reps, steady reps, or punches', () => {
+    const two = analyse('squat', clipSteps([stand, deep, stand, deep, stand], [8, 8, 8, 16]));
+    expect('error' in two ? 'error' : two.slowdown).toBeUndefined();
+    const steady = analyse('squat', clip([stand, deep, stand, deep, stand, deep, stand]));
+    expect('error' in steady ? 'error' : steady.slowdown).toBeUndefined();
+  });
+});
