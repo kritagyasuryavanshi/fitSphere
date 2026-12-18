@@ -15,14 +15,19 @@ export type Finding = {
   /** How to improve, for a fault only. */
   tip?: string;
 };
-/** One rep: its number, the time of its deepest point, the joint angle there, the seconds of its two halves (see phaseNames), and its faults ("Depth"). */
-export type RepResult = { n: number; t: number; angle: number; phases: [number, number]; faults: string[] };
+/** One rep: its number, the time of its deepest point, the joint angle there, the seconds of its two halves (see phaseNames), and its faults ("Depth"). from and to: when it left and came back to the rest position, in seconds. */
+export type RepResult = { n: number; t: number; from: number; to: number; angle: number; phases: [number, number]; faults: string[] };
+/** The lifting half (the phase named Up) of the first and last clear reps, in seconds, when it changed by 15% or more. */
+export type Slowdown = { firstRep: number; lastRep: number; first: number; last: number; pct: number };
 /**
  * hold: a held position, not reps. Then reps is the seconds held in position and good the seconds with no fault; perRep is empty.
  * unclear: reps the camera did not see well enough to judge (a gap over 0.30 s, or under 80% of the frames in a half). They get no
  * verdict and stay out of reps, good and every finding; their numbers keep the video's order, so rep 3 is still the third rep.
  */
-export type Report = { reps: number; good: number; joint: string; phaseNames: [string, string]; perRep: RepResult[]; findings: Finding[]; unclear: number[]; hold?: true } | { error: string };
+/** frames: how many frames showed every joint the movement needs (seen) out of all frames read (total). */
+export type Report =
+  | { reps: number; good: number; joint: string; phaseNames: [string, string]; perRep: RepResult[]; findings: Finding[]; unclear: number[]; hold?: true; frames: { seen: number; total: number }; slowdown?: Slowdown }
+  | { error: string };
 
 /** Changes when the rules change, so a stored test clip names the checker that read it. */
 export const CHECKER_VERSION = '2026-12-10.trust';
@@ -536,7 +541,7 @@ function analyseHold(spec: HoldSpec, frames: Frame[], sideName: 'left' | 'right'
     return { ok: false, text: c.badText(secs(bad.length), total, bad[0]!.body), t: bad[0]!.t, tip: c.tip };
   });
   const good = secs(held.filter((s) => !spec.checks.some((c) => c.bad(s.body))).length);
-  return { hold: true, reps: total, good, joint: '', phaseNames: ['', ''], perRep: [], findings, unclear: [] };
+  return { hold: true, reps: total, good, joint: '', phaseNames: ['', ''], perRep: [], findings, unclear: [], frames: { seen: seen.length, total: frames.length } };
 }
 
 function sideOf(pose: Point[], side: 'left' | 'right'): Side {
@@ -625,8 +630,21 @@ export function analyse(m: Movement, raw: Frame[], aspect = 1): Report {
   if (!reps.length) return { error: `We could not see your reps clearly. Film in good light, keep the phone still, and keep your whole body in frame.` };
   const halves = (r: Rep): [number, number] => [Math.round((r.at.t - r.from) * 10) / 10, Math.round((r.to - r.at.t) * 10) / 10];
   const findings = [...spec.rules(reps), ...tempo(spec, reps, halves), ...consistency(spec, reps)];
-  const perRep = reps.map((r) => ({ n: r.n, t: r.at.t, angle: Math.round(r.v), phases: halves(r), faults: findings.filter((f) => f.reps?.includes(r.n)).map((f) => f.text.split(':')[0]!) }));
-  return { reps: reps.length, joint: spec.joint, phaseNames: spec.phases, good: perRep.filter((r) => !r.faults.length).length, perRep, findings, unclear };
+  const perRep = reps.map((r) => ({ n: r.n, t: r.at.t, from: r.from, to: r.to, angle: Math.round(r.v), phases: halves(r), faults: findings.filter((f) => f.reps?.includes(r.n)).map((f) => f.text.split(':')[0]!) }));
+  return { reps: reps.length, joint: spec.joint, phaseNames: spec.phases, good: perRep.filter((r) => !r.faults.length).length, perRep, findings, unclear, frames: { seen: seen.length, total: frames.length }, slowdown: slowdown(spec.phases, reps) };
+}
+
+/** The lifting half of the first and last clear reps, from raw times. Only with 3 or more reps, only for a phase named Up, and only a change of 15% or more. */
+function slowdown(phases: [string, string], reps: Rep[]): Slowdown | undefined {
+  const up = phases.indexOf('Up');
+  if (up < 0 || reps.length < 3) return undefined;
+  const lift = (r: Rep) => (up === 0 ? r.at.t - r.from : r.to - r.at.t);
+  const [a, b] = [reps[0]!, reps.at(-1)!];
+  const first = lift(a);
+  const last = lift(b);
+  if (first <= 0) return undefined;
+  const change = ((last - first) / first) * 100;
+  return Math.abs(change) >= 15 ? { firstRep: a.n, lastRep: b.n, first, last, pct: Math.round(change) } : undefined;
 }
 
 /** The usual time between frames: the median, so a few dropped frames do not stretch it. */
