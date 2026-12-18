@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { Answer } from '@/lib/ai/answer';
 import { aiModel } from '@/lib/ai/model';
+import { ASK_AI_VISIBLE } from '@/lib/athlete-links';
 import { askGuide } from '@/lib/ai/service';
 import { isUuid } from '@/lib/programs';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -17,7 +18,7 @@ export async function ask(_prev: AskState, formData: FormData): Promise<AskState
   const question = String(formData.get('question') ?? '').trim();
   if (!question) return { error: 'Type a question first.' };
   if (question.length > 500) return { error: 'Keep your question to 500 characters.', draft: question };
-  const model = aiModel();
+  const model = ASK_AI_VISIBLE ? aiModel() : null;
   if (!model) return { error: 'The AI guide is not switched on yet.', draft: question };
   let result: Awaited<ReturnType<typeof askGuide>>;
   try {
@@ -36,6 +37,7 @@ export async function ask(_prev: AskState, formData: FormData): Promise<AskState
 /** Puts the cited lessons on the athlete's day. Only published items are added (add_to_today checks). */
 export async function addToToday(formData: FormData): Promise<void> {
   await requireRole('athlete');
+  if (!ASK_AI_VISIBLE) redirect('/today');
   const items = formData.getAll('item').map(String).filter(isUuid).slice(0, 10);
   const back = String(formData.get('question') ?? '');
   let added = 0;

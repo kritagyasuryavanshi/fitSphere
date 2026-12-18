@@ -1,9 +1,11 @@
 import { buttonClass } from '@fitsphere/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { AI_LABEL, GENERAL_LABEL } from '@/lib/ai/answer';
 import { aiModel } from '@/lib/ai/model';
+import { ASK_AI_VISIBLE } from '@/lib/athlete-links';
 import { isUuid } from '@/lib/programs';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/viewer';
@@ -175,6 +177,7 @@ async function Ask({ searchParams }: PageProps<'/ask'>) {
 }
 
 export default function AskPage(props: PageProps<'/ask'>) {
+  if (!ASK_AI_VISIBLE) notFound();
   return (
     <main className="mx-auto flex w-full max-w-[1100px] flex-col gap-6 px-4 pb-24 pt-8 md:px-10">
       <div className="flex flex-col gap-2">

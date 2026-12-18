@@ -10,6 +10,7 @@ import { MuscleMap } from '@/components/muscle-map';
 import { humanise, lessonBySlug, levelLabel } from '@/lib/content';
 import { movementFor, movements } from '@/lib/form-check';
 import { JsonLd } from '@/components/json-ld';
+import { ASK_AI_VISIBLE } from '@/lib/athlete-links';
 import { breadcrumbs, snippet } from '@/lib/site';
 import { Progress } from './progress';
 import { PositionList, Video } from './video';
@@ -140,7 +141,7 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
               {item.reviewer ? <span className="text-muted"> · Reviewed by {item.reviewer}</span> : null}
             </p>
           ) : (
-            <p className="m-0 text-[15px] text-muted">Sample items are placeholders until a coach replaces them. The AI guide never cites them.</p>
+            <p className="m-0 text-[15px] text-muted">Sample items are placeholders until a coach replaces them.</p>
           )}
           <Suspense fallback={<div className="min-h-12" />}>
             <Progress itemId={item.id} path={`/learn/${category}/${slug}`} />
@@ -215,20 +216,22 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
           <p className="m-0 text-[16px] leading-[1.5]">{item.safety.charAt(0).toUpperCase() + item.safety.slice(1)}</p>
         </Block>
         {/* New-user path M6: a way into the AI guide from the lesson. Signed-out visitors go through sign-in first. */}
-        <Block title={guide ? 'Ask about this guide' : 'Ask about this lesson'}>
-          <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-            {(guide
-              ? [`Explain ${item.title.toLowerCase()} in simple words.`, `How do I fit ${item.title.toLowerCase()} into my week?`]
-              : [`How do I know I am doing ${item.title.toLowerCase()} right?`, `What should I practise before ${item.title.toLowerCase()}?`, `How do I make ${item.title.toLowerCase()} harder?`]
-            ).map((q) => (
-              <li key={q}>
-                <Link href={`/ask?ask=${encodeURIComponent(q)}`} className="flex min-h-11 items-center rounded-full border border-line-strong px-4 text-[15px] hover:border-ink">
-                  {q}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Block>
+        {ASK_AI_VISIBLE ? (
+          <Block title={guide ? 'Ask about this guide' : 'Ask about this lesson'}>
+            <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+              {(guide
+                ? [`Explain ${item.title.toLowerCase()} in simple words.`, `How do I fit ${item.title.toLowerCase()} into my week?`]
+                : [`How do I know I am doing ${item.title.toLowerCase()} right?`, `What should I practise before ${item.title.toLowerCase()}?`, `How do I make ${item.title.toLowerCase()} harder?`]
+              ).map((q) => (
+                <li key={q}>
+                  <Link href={`/ask?ask=${encodeURIComponent(q)}`} className="flex min-h-11 items-center rounded-full border border-line-strong px-4 text-[15px] hover:border-ink">
+                    {q}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Block>
+        ) : null}
         {repTable.length ? (
           <Block title="How to dose it for your goal">
             <div className="overflow-x-auto">
