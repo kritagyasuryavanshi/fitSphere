@@ -4,7 +4,7 @@ import {selectBackend,forgetBackend,diagnostics,recover,recheckWindows,resample}
 import type {SamplingAudit} from '@/lib/form-check';
 import { background, appleMobile, missingVideo, playSamples, recordedSetup, targetFps, poorCoverage } from '@/lib/recorded-check';
 import { Tag } from '@fitsphere/ui';
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Icon } from '@/components/layout/icons';
 import { analyse, CHECKER_VERSION, faultsOf, inFrame, liveCount, type Finding, type Frame, type Movement, type MovementInfo, type Point, type Report, setupCheck, trimIdle } from '@/lib/form-check';
 
@@ -14,6 +14,10 @@ const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 const MODEL_NAME = 'pose_landmarker_lite/float16/1';
 const MAX_SECONDS = 60;
+// A file selected before React attaches onChange cannot be replayed reliably.
+const subscribeHydration = () => () => {};
+const browserReady = () => true;
+const serverReady = () => false;
 // Shoulders, arms, torso and legs: the joints the rules read.
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]] as const;
 
@@ -153,6 +157,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const hydrated = useSyncExternalStore(subscribeHydration, browserReady, serverReady);
   const frames = useRef<Frame[]>([]);
 
   useEffect(() => () => void (src && URL.revokeObjectURL(src)), [src]);
@@ -510,7 +515,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
             src ? 'self-start rounded-pill border border-line-strong py-2 pl-2 pr-6 hover:border-ink' : 'min-h-[168px] flex-col justify-center border-2 border-dashed border-line-strong bg-mist p-8 text-center hover:border-ink'
           }`}
         >
-          <input ref={input} id="form-video" type="file" accept="video/*" disabled={busy} onChange={(e) => choose(e.target.files?.[0])} className="sr-only" />
+          <input ref={input} id="form-video" type="file" accept="video/*" disabled={!hydrated || busy} onChange={(e) => choose(e.target.files?.[0])} className="sr-only" />
           <span aria-hidden="true" className={`inline-flex flex-none items-center justify-center rounded-pill bg-ink text-paper ${src ? 'size-10' : 'size-14'}`}>
             <Icon name="play" size={src ? 20 : 26} />
           </span>
