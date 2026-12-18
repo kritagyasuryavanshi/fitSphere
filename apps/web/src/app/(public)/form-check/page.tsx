@@ -11,7 +11,10 @@ async function WithMovement({ searchParams }: PageProps<'/form-check'>) {
   const [{ m, trial }, viewer] = await Promise.all([searchParams, getViewer()]);
   const admin = !!viewer?.roles.includes('admin');
   const list = movementsFor(admin);
-  return <Checker trial={trial === '1' || trial === '2' || trial === '3'} adaptive={trial === '2' || trial === '3'} initial={list.find((x) => x.id === m)?.id} list={list} admin={admin} />;
+  const diagnostics = trial === '1' || trial === '2' || trial === '3';
+  // Emergency rollback to the earlier worker without exposing the phone-test UI.
+  const adaptive = diagnostics ? trial !== '1' : process.env.FITSPHERE_RECORDED_MODE !== 'compatibility';
+  return <Checker trial={diagnostics} adaptive={adaptive} initial={list.find((x) => x.id === m)?.id} list={list} admin={admin} />;
 }
 
 export default function FormCheckPage(props: PageProps<'/form-check'>) {

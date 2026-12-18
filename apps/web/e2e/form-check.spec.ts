@@ -64,3 +64,13 @@ test('live counting swaps the video picker for the camera counter', async ({ pag
   await page.getByText('Use a video').click();
   await expect(page.getByText('Choose a video')).toBeVisible();
 });
+
+test('recorded checks keep the phone diagnostics opt-in', async ({ page }) => {
+  for (const testMode of [false,true]) {
+    await page.goto(testMode ? '/form-check?trial=3' : '/form-check');
+    await page.locator('#form-video').setInputFiles({ name:'sample.mp4', mimeType:'video/mp4', buffer:Buffer.from('local UI fixture') });
+    await expect(page.getByRole('button',{name:'Check my form',exact:true})).toBeVisible();
+    await expect(page.getByRole('button',{name:'Run twice'})).toHaveCount(testMode ? 1 : 0);
+    await expect(page.getByText(/Phone test 3 -/)).toHaveCount(testMode ? 1 : 0);
+  }
+});
