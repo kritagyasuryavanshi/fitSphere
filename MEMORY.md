@@ -5,6 +5,7 @@ Read `docs/memory/INDEX.md` next, then open only the notes the task needs.
 How the graph works: `docs/memory/memory-system.md`. See the graph in the board's Memory tab: https://claude.ai/artifact/BPCG8ghatzZkV7v1haJ1z1
 
 ## Current state
+- **2026-12-19, live rep counter merged:** #152 is on main (no migration). "Count live with the camera" on `/form-check` counts reps out loud, then names each rep's weak moment and the best rep. The owner approved it from the PR. Not checked: a real phone camera on iPhone Safari and Android Chrome. `docs/memory/decision-live-rep-counter.md`, `docs/memory/session-32.md`.
 - **2026-12-18, Ask AI hidden, form check extras:** #172 hides Ask AI everywhere (`ASK_AI_VISIBLE`; [[decision-ask-ai-hidden]] in `docs/memory/decision-ask-ai-hidden.md`). #171 has the Gemini Lite fix for when it returns. #173 adds form check tracking stills, frames seen, total time and lifting-time change. Payments are parked (launch free); research in `docs/memory/marketplace.md`. `docs/memory/session-30.md`.
 - **2026-12-17, last review fixes live (merged):** #166 Sentry size (131 to 106 KB gzip), #167 email job sends batch after batch, #168 progress and coach dashboard read past 1,000 rows, #169 a stale builder tab cannot save or publish, #170 home option in the +2.5 kg hint. No migrations. Earlier review fixes (#162 to #165) are live. `docs/memory/session-29.md`.
 - **2026-12-16, new free starter plans live:** S&C Build Your Base (gym and home), Gym Foundations v2, Boxing Foundations. Migrations `20270117000000` to `20270119000000` are in production; #159, #160, #161 merged. The old three plans are retired for new athletes only. Built from `docs/plans/starter-v2/build.py`. Decision: `docs/memory/decision-starter-plans-v2.md`. No source credits, by the owner's choice. `docs/memory/session-29.md`.
@@ -34,7 +35,7 @@ How the graph works: `docs/memory/memory-system.md`. See the graph in the board'
 - **LENOVO PC (2026-11-25):** on main, `npm ci` and `npm run verify` pass. The local Supabase works again since 2026-11-27 (link pins moved to `.temp.off`): `docs/memory/lesson-lenovo-local-storage.md`. The owner said: delete nothing on this PC.
 - **Phase:** building. Every build task in the plan is merged; what is left waits on the owner (keys, accounts, lawyer, CA).
 - **Current milestone:** M6 launch, step 1 (18+ invite beta). M3 to M5 builds are merged; M4-09b, M4-11b, M4-13 phase b and M4-16 wait for Razorpay (O-04), and M5-05 waits for the judge run.
-- **Open PRs:** none (2026-12-10). Merge only after the CI run for the PR's head commit is green (`docs/memory/lesson-merge-checks-head-sha.md`).
+- **Open PRs:** none (2026-12-19). Merge only after the CI run for the PR's head commit is green (`docs/memory/lesson-merge-checks-head-sha.md`).
 - **Both PCs:** Docker works; local DB, pgTAP and Playwright run. WELCOME PC details: `docs/memory/env-welcome-pc.md`. Start Docker Desktop first.
 - **Money terms (owner, 2026-11-20, "use the defaults"; O-05):** platform fee 15% (`fee_bps=1500`, FitSphere pays the gateway fee from it); a full refund within 7 days of the first payment, no refund on renewals, 1:1 sessions refundable up to 24 hours before; the coach payout is held 7 days. The coach agreement wording is still a draft (O-05b).
 - **Owner, 2026-11-20: spend nothing for now; build payment gateways later.** Live payments wait for the Razorpay keys (O-04).
@@ -68,4 +69,4 @@ How the graph works: `docs/memory/memory-system.md`. See the graph in the board'
 - **2026-11-22, WELCOME PC:** CI is green on PR #58 head c553725, e2e included. The Codex second review found one medium issue, which belongs to M4-18: a suspended coach keeps a cancelling engagement to the paid date but cannot coach. Codex works here on `gpt-6-luna`; this ChatGPT account refuses `gpt-6-astra`.
 - **Vercel production variables (2026-12-02):** the Supabase pair, `SUPABASE_SECRET_KEY`, `CRON_SECRET`, `SMTP_USER`, `SMTP_PASS`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_DSN`. See `docs/memory/env-production.md`. The LENOVO PC is linked (`vercel link`, repo root).
 - **WELCOME PC to-do:** run `gh auth login` again (the GitHub CLI token was revoked) and put the new `GEMINI_API_KEY` in `apps/web/.env.local`.
-- **Last session:** `docs/memory/session-30.md`.
+- **Last session:** `docs/memory/session-32.md`.

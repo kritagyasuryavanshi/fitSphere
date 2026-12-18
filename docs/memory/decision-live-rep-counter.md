@@ -2,7 +2,7 @@
 name: decision-live-rep-counter
 type: decision
 description: 2026-12-14: form check counts reps live with the camera, and each rep names the moment that fell short (bottom, top, way down) and the rep to copy
-updated: 2026-12-14
+updated: 2026-12-19
 ---
 
 # Live rep counter and per-rep moments
@@ -14,3 +14,4 @@ The owner asked on 2026-12-14 for a rep counter that says how many reps someone 
 - `liveCount` rereads the set a few times a second with the same rep rules (`findReps`), so the live count and the result agree. The shown count only goes up, since the side being read can settle mid-set.
 - Same calibration gate: athletes see only calibrated movements in both modes.
 - Not tested yet: a real phone camera (no camera or WebKit in the build session). Check on an iPhone in Safari and on Android: the countdown, the spoken count, and that counts match the reps done.
+- **Merged 2026-12-19** (#152, squash 6d02c28) on the owner's yes, with CI green on head ff9afff. A real phone test is still open. See [[session-32]].

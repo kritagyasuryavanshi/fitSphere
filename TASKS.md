@@ -8,7 +8,7 @@ Build tasks live on the board: `docs/plans/board.json` (rendered at https://clau
 - [ ] Owner, later (launch is free): payments. Register a sole proprietorship, ask Cashfree in writing for Easy Split, and book a CA for GST, TCS and TDS. Razorpay Route needs more than ₹40 lakh turnover. See docs/memory/marketplace.md.
 - [ ] Owner: photos for 6 boxing lessons: Cross, Lead Hook, 1-2, Parry, Slip, Pivot. Landscape, whole body, plain background. Claude adds each in one line (`lessonPhotos` in `apps/web/src/components/lesson-picture.tsx`).
 - [ ] Owner: ask the lawyer about coach videos that go out without a review.
-- [ ] Owner: try "Count live with the camera" on the form check preview on your phone (iPhone Safari and Android), then say yes to merge it.
+- [ ] Owner: try "Count live with the camera" on /form-check on your phone (iPhone Safari and Android). It is live (#152, merged 2026-12-19).
 - [ ] Owner: finish `docs/memory/overnight.md` (migrations and merges are done): Gemini env vars; the real eval; confirm 14416, the cap of 200 and the privacy text; the invite form.
 - [ ] Owner: push the `suryavanshi-claude` rulebook commit that brings Codex back (the push from LENOVO gets 403).
 - [ ] Owner: push the rulebook, and switch off unused plugins. The tooling audit lists the steps: https://claude.ai/artifact/NAWsRxJUah4godqxBrXA6T.
