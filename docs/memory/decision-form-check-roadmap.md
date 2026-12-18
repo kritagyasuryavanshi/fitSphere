@@ -2,7 +2,7 @@
 name: decision-form-check-roadmap
 type: decision
 description: 2026-12-10: five-phase form check roadmap (trust, calibrate, AI coach, live cues, coverage), reviewed with Codex
-updated: 2026-12-10
+updated: 2026-12-18
 ---
 
 # Form check roadmap
@@ -27,3 +27,5 @@ The owner wants AI form check as the main selling point, with an "AI brain". Cla
 **Phone test and speed (2026-12-11, PR #143):** the owner's phone read a 39.4 s squat clip in 79.3 s, 932 frames, 10/10 clean reps. Half-speed playback set the time, not the phone. The checker now times 3 detections on the paused first frame and plays at normal speed at 15 or more frames a second, else half speed. Confirmed 2026-12-11 on the owner's phone: a 39.3 s squat clip read in 39.8 s at normal speed, 660 frames (about 17 per second of video), 11/11 clean.
 
 **Clip privacy (2026-12-11):** the owner decided test-clip fixtures may sit in the public repo: stick-figure points only, never video. Clips from coaches or testers still need consent and private storage.
+
+**Prompt-post ideas (2026-12-18, #173, [[session-30]]):** from an Instagram carousel of 7 Claude prompts. Added: 3 tracking stills of one rep (start, turning point, end, drawn on the phone from a hidden video copy), frames clearly seen out of frames read, total time per rep, and the first vs last rep lifting time when it changes by 15% or more (no fatigue claim). Rejected: a 0-100 score (false precision in 2D), inches from height, bar speed (we track the body, not the bar), and the ideal-rep ghost. Deferred to Phase 3: PDF report and MP4 export. Codex also flagged lead hook's signal shown as degrees: fix it before lead hook goes live.
