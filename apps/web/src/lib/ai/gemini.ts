@@ -1,11 +1,10 @@
 import { z } from 'zod';
 import type { Model } from './answer';
 
-// Google Gemini through its REST API (no SDK). shortcut: the free tier, for local test runs and the eval only: Google may
-// use free-tier prompts and replies to improve its products, so real athlete data never goes here (model.ts allows it on
-// a local test run only, never on a Vercel deploy, previews included, which share the production database). A paid
-// Gemini plan or Claude is the choice for real users.
-const MODEL = 'gemini-3.8-flash';
+// Google Gemini through its REST API (no SDK). shortcut: the free tier, which may use prompts to improve Google's products,
+// so the prompt is minimal (D1, model.ts); a paid Gemini plan or Claude before public launch.
+// Lite: on the free tier 3.8 Flash took 20 to 90 s a reply, Lite about 4 s (measured 2026-12-18).
+const MODEL = 'gemini-3.5-flash-lite';
 const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
 type Part = { text?: string; thought?: boolean };
@@ -20,20 +19,24 @@ type Body = {
  * never the URL, so it stays out of logs.
  */
 export async function geminiJson(apiKey: string, system: string, user: string, schema: object) {
-  // Three tries in all, 20 s then 40 s apart: the free tier allows a few requests a minute (429), and a busy service
-  // answers 5xx or times out. Anything else is final at once. Each try times out after 60 s.
+  // Two tries, 2 s apart, 20 s each: a person is waiting. Prod failed 2026-12 on fast 429/5xx answers, so each failed
+  // try logs its status (never the key or the question) for the Vercel logs.
   let last: unknown = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    if (attempt) await new Promise((r) => setTimeout(r, 20_000 * attempt));
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 2_000));
+    const started = Date.now();
     try {
       const res = await send(apiKey, system, user, schema);
       if (res.status === 429 || res.status >= 500) {
+        console.warn('gemini try failed', { model: MODEL, attempt: attempt + 1, status: res.status, ms: Date.now() - started });
         last = new Error(`Gemini ${res.status}`);
         continue;
       }
+      if (!res.ok) console.warn('gemini try failed', { model: MODEL, attempt: attempt + 1, status: res.status, ms: Date.now() - started });
       return await read(res);
     } catch (e) {
       if (!(e instanceof Error) || (e.name !== 'TimeoutError' && e.name !== 'AbortError' && e.name !== 'TypeError')) throw e;
+      console.warn('gemini try failed', { model: MODEL, attempt: attempt + 1, error: e.name, ms: Date.now() - started });
       last = e;
     }
   }
@@ -49,7 +52,7 @@ function send(apiKey: string, system: string, user: string, schema: object) {
       contents: [{ role: 'user', parts: [{ text: user }] }],
       generationConfig: { responseMimeType: 'application/json', responseJsonSchema: schema },
     }),
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(20_000),
   });
 }
 
