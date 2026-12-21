@@ -2,7 +2,7 @@
 name: decision-form-check-roadmap
 type: decision
 description: 2026-12-10: five-phase form check roadmap (trust, calibrate, AI coach, live cues, coverage), reviewed with Codex
-updated: 2026-12-18
+updated: 2026-12-22
 ---
 
 # Form check roadmap
@@ -31,3 +31,5 @@ The owner wants AI form check as the main selling point, with an "AI brain". Cla
 **Live rep counter (2026-12-14):** the owner asked for live rep counting with per-rep feedback ahead of the Phase 2 clips: see [[decision-live-rep-counter]].
 
 **Prompt-post ideas (2026-12-18, #173, [[session-30]]):** from an Instagram carousel of 7 Claude prompts. Added: 3 tracking stills of one rep (start, turning point, end, drawn on the phone from a hidden video copy), frames clearly seen out of frames read, total time per rep, and the first vs last rep lifting time when it changes by 15% or more (no fatigue claim). Rejected: a 0-100 score (false precision in 2D), inches from height, bar speed (we track the body, not the bar), and the ideal-rep ghost. Deferred to Phase 3: PDF report and MP4 export. Codex also flagged lead hook's signal shown as degrees: fix it before lead hook goes live.
+
+**Adaptive recorded checker (2026-12-18/19, #174 to #177, built by Codex, [[session-33]]):** recorded clips now use an adaptive worker by default (#177): on iOS one CPU worker is prepared after the clip is picked, speed is capped (2x for controlled lifts, 1x for fast ones), uncertain reps are rechecked with a fresh tracker, and dropped video samples get one slower retry. Scoring rules and thresholds did not change. The owner's iPhone 13 counted 11 of 11 squats twice on it. Rollback without a deploy: Vercel env `FITSPHERE_RECORDED_MODE=compatibility`. Diagnostics stay opt-in: `/form-check?trial=1`, `trial=2`, `trial=3`, and `#phone-audit`. Stricter range-of-motion rules sit only in `?trial=rom`, because borderline extension varied between replays. The live camera counter ([[decision-live-rep-counter]]) still uses the old rules. The pose model still loads from Google Storage. Code: `lib/recorded-check.ts`, `lib/adaptive-video.ts`, `app/(public)/phone-run.ts`.
