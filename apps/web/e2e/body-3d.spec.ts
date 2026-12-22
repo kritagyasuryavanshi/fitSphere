@@ -75,8 +75,18 @@ test('a finger tap names a muscle in gym words, and a deeper layer shows other m
   await tap(0.105, 0.23);
   await expect(page.getByText(/Part of: Shoulders\./)).toBeVisible();
   await page.getByRole('button', { name: 'Middle', exact: true }).click();
+  // The side delt went with the outer layer, so it is no longer picked.
+  await expect(page.getByText('Pick a muscle on the body')).toBeVisible();
   await tap(0.055, 0.27);
-  await expect(page.getByText(/Part of: Chest\./)).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Deep chest' })).toBeVisible();
+  await expect(page.getByText(/chest exercises do not aim at it/)).toBeVisible();
+  // A small part and its layer come back after a reload.
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 2, name: 'Deep chest' })).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByRole('button', { name: 'Middle', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  // A part outside the main muscles also gets the way down to its exercises.
+  await page.getByRole('button', { name: 'Shins', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Shins: see exercises' })).toBeVisible();
 });
 
 test('without WebGL the page says so and the buttons still work', async ({ page }) => {
@@ -102,7 +112,30 @@ test('a button turns the body and peels to a deep muscle', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Outer', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Biceps', exact: true }).click();
   await page.getByRole('button', { name: 'Brachialis' }).click();
-  await expect(page.getByRole('button', { name: 'Middle', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  const middle = page.getByRole('button', { name: 'Middle', exact: true });
+  await expect(middle).toHaveAttribute('aria-pressed', 'true');
+
+  // The middle back lies under the traps. The body turns, so a click on it finds the muscle itself.
+  await page.getByRole('button', { name: 'Outer', exact: true }).click();
+  await page.getByRole('button', { name: 'Middle back', exact: true }).click();
+  await expect(middle).toHaveAttribute('aria-pressed', 'true');
+  const body = page.getByTestId('body-3d');
+  await body.scrollIntoViewIfNeeded();
+  const box = (await body.boundingBox())!;
+  await body.click({ position: { x: box.width / 2 + 0.03 * box.height, y: 0.23 * box.height } });
+  await expect(page.getByRole('heading', { level: 2, name: 'Rhomboids' })).toBeVisible();
+});
+
+test('says so when the graphics stop, and comes back when they do', async ({ page }) => {
+  test.slow(); // software WebGL
+  await page.goto('/exercises/body?part=Shins');
+  const body = page.getByTestId('body-3d');
+  await expect(body).toHaveAttribute('data-state', 'ready', { timeout: 40_000 });
+  const lose = await body.locator('canvas').evaluateHandle((c: HTMLCanvasElement) => c.getContext('webgl2')!.getExtension('WEBGL_lose_context')!);
+  await lose.evaluate((x) => x.loseContext());
+  await expect(page.getByText('The 3D body stopped.')).toBeVisible();
+  await lose.evaluate((x) => x.restoreContext());
+  await expect(body).toHaveAttribute('data-state', 'ready');
 });
 
 test('without the 3D model the muscle buttons still work', async ({ page }) => {

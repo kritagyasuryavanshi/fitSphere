@@ -16,8 +16,12 @@ export type BodyView = {
   /** Lights a group, and brightest the one named muscle in it, if given. */
   select: (group: string | null, label: string | null) => void;
   face: (side: 'front' | 'back') => void;
+  /** Every muscle of the model. */
+  muscles: BodyMuscle[];
   /** The layer where this muscle lies on top. */
   layerOf: (group: string | null, label: string | null) => number;
+  /** Is any of this muscle left when the outer muscles are taken away down to this layer? */
+  shows: (group: string | null, label: string | null, layer: number) => boolean;
   /** 0 shows everything; 1 and 2 take the outer muscles away. */
   peel: (level: number) => void;
   dispose: () => void;
@@ -111,7 +115,7 @@ function floorShadow() {
   return plane;
 }
 
-export async function createBodyView(host: HTMLElement, onPick: (muscle: BodyMuscle) => void, signal: AbortSignal): Promise<BodyView | null> {
+export async function createBodyView(host: HTMLElement, onPick: (muscle: BodyMuscle) => void, onAlive: (alive: boolean) => void, signal: AbortSignal): Promise<BodyView | null> {
   if (signal.aborted) return null;
   const file = await fetch('/models/body.glb', { signal });
   if (!file.ok) throw new Error(`Body model: ${file.status}`);
@@ -175,7 +179,7 @@ export async function createBodyView(host: HTMLElement, onPick: (muscle: BodyMus
     if (m.label === picked.label) return PICKED;
     if (m.label === hovered?.label) return LIT;
     if (picked.group && m.group === picked.group) return picked.label ? MATE : PICKED;
-    if (picked.group && !picked.label && m.trainedBy === picked.group) return PICKED;
+    if (picked.group && !picked.label && m.trainedBy === picked.group) return MATE;
     return colours.muscle!;
   };
   const render = () => {
@@ -242,7 +246,9 @@ export async function createBodyView(host: HTMLElement, onPick: (muscle: BodyMus
     return (hit && muscleOf.get(hit.object as Mesh)) ?? null;
   };
 
+  let aim = 0;
   const light = (m: BodyMuscle | null, e?: PointerEvent) => {
+    cancelAnimationFrame(aim);
     if (e && m) {
       const r = host.getBoundingClientRect();
       tag.textContent = m.label;
@@ -257,14 +263,15 @@ export async function createBodyView(host: HTMLElement, onPick: (muscle: BodyMus
   };
 
   // A still press picks; once the pointer has moved away it is a drag, even if it comes back.
-  let down: { id: number; x: number; y: number; moved: boolean } | null = null;
+  let down: { id: number; x: number; y: number; moved: boolean; on: BodyMuscle | null } | null = null;
   const onDown = (e: PointerEvent) => {
-    down = e.isPrimary && e.button === 0 ? { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false } : null;
+    // The muscle is read at the press: a shaky finger turns the body a little before it lifts.
+    down = e.isPrimary && e.button === 0 ? { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, on: muscleAt(e) } : null;
     // A finger cannot hover, so a press lights the muscle.
-    if (down) light(muscleAt(e), e);
+    if (down) light(down.on, e);
   };
   const onUp = (e: PointerEvent) => {
-    const m = down?.id === e.pointerId && !down.moved ? muscleAt(e) : null;
+    const m = down?.id === e.pointerId && !down.moved ? down.on : null;
     down = null;
     if (m) onPick(m);
     if (e.pointerType !== 'mouse') light(null);
@@ -274,7 +281,11 @@ export async function createBodyView(host: HTMLElement, onPick: (muscle: BodyMus
       if (down.id !== e.pointerId || Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 8) return;
       down.moved = true;
       light(null);
-    } else if (e.pointerType === 'mouse' && !e.buttons) light(muscleAt(e), e);
+    } else if (e.pointerType === 'mouse' && !e.buttons) {
+      // Finding the muscle is slow, so at most once per frame.
+      cancelAnimationFrame(aim);
+      aim = requestAnimationFrame(() => light(muscleAt(e), e));
+    }
   };
   const onLeave = () => {
     down = null;
@@ -286,10 +297,16 @@ export async function createBodyView(host: HTMLElement, onPick: (muscle: BodyMus
   canvas.addEventListener('pointerleave', onLeave);
   canvas.addEventListener('pointercancel', onLeave);
 
-  canvas.addEventListener('webglcontextrestored', draw);
+  // A phone can take the graphics memory back at any time, and may never return it.
+  canvas.addEventListener('webglcontextlost', () => onAlive(false));
+  canvas.addEventListener('webglcontextrestored', () => {
+    draw();
+    onAlive(true);
+  });
 
   const dispose = () => {
     cancelAnimationFrame(queued);
+    cancelAnimationFrame(aim);
     observer.disconnect();
     controls.dispose();
     for (const m of meshes) m.geometry.dispose();
@@ -322,16 +339,20 @@ export async function createBodyView(host: HTMLElement, onPick: (muscle: BodyMus
     throw new Error('The 3D body cannot be drawn on this device');
   }
 
+  const meshesOf = (group: string | null, label: string | null) => [...muscleOf].filter(([, m]) => (label ? m.label === label : group && m.group === group)).map(([mesh]) => levels.get(mesh)!);
+
   return {
+    muscles: [...muscleOf.values()],
     select(group, label) {
       picked = { group, label };
       draw();
     },
     face,
     layerOf(group, label) {
-      const own = [...muscleOf].filter(([, m]) => (label ? m.label === label : group && (m.group === group || m.trainedBy === group)));
-      return own.length ? Math.min(...own.map(([mesh]) => levels.get(mesh)!.level)) : 0;
+      const own = meshesOf(group, label);
+      return own.length ? Math.min(...own.map((m) => m.level)) : 0;
     },
+    shows: (group, label, layer) => meshesOf(group, label).some((m) => m.level >= layer && !(m.inside && layer === 0)),
     peel(level) {
       peel(level);
       light(null);

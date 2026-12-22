@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exercises, filterChoices, filterExercises, findExercise, lessonFor, lessonSlugs, muscleGroups, toExercise, mainTargets, muscleLabel, muscleParts, slugOf } from './exercises';
+import { alsoWorks, exercises, filterChoices, filterExercises, findExercise, lessonFor, lessonSlugs, muscleGroups, toExercise, mainTargets, muscleLabel, muscleParts, slugOf } from './exercises';
 import { GROUP_PARTS, PARTS } from './exercise-parts';
 
 const raw = {
@@ -29,7 +29,7 @@ describe('toExercise', () => {
   });
 
   it('keeps one map entry per muscle id, main winning', () => {
-    const e = toExercise({ ...raw, primaryMuscles: ['traps'], secondaryMuscles: ['middle back'] });
+    const e = toExercise({ ...raw, id: 'Made_Up', primaryMuscles: ['traps'], secondaryMuscles: ['middle back'] });
     expect(e.muscles).toEqual([{ id: 'upper_back', name: 'Upper back', primary: true }]);
   });
 
@@ -109,6 +109,7 @@ describe('muscleGroups', () => {
 
   it('names the other muscles each exercise works, and lists helpers apart', () => {
     const chest = groups.find((g) => g.muscle === 'chest')!;
+    expect(findExercise('barbell-bench-press-medium-grip')!.targets).toEqual(['Mid chest']);
     expect(chest.top.find((t) => t.slug === 'barbell-bench-press-medium-grip')!.also).toEqual(['Shoulders', 'Triceps']);
     expect(chest.helpers.length).toBeGreaterThan(0);
     for (const h of chest.helpers) expect(findExercise(h.slug)!.primaryNames).not.toContain('chest');
@@ -157,6 +158,42 @@ describe('muscle parts', () => {
     expect(mainTargets(findExercise('cable-hip-adduction')!)).toEqual(['Inner thigh']);
     expect(mainTargets(findExercise('hip-flexion-with-band')!)).toEqual(['Hip flexors']);
     expect(mainTargets(findExercise('smith-machine-reverse-calf-raises')!)).toEqual(['Shins']);
+  });
+
+  it('agrees on main and helping muscles between the cards, the page and the muscle map', () => {
+    for (const p of [...Object.values(parts), ...muscleGroups(all)])
+      for (const c of p.top) {
+        const e = findExercise(c.slug)!;
+        expect([c.main, c.also], c.slug).toEqual([mainTargets(e), alsoWorks(e)]);
+        expect(c.main.filter((m) => c.also.includes(m)), c.slug).toEqual([]);
+      }
+    // A pick for the lower traps draws them as a main muscle.
+    expect(findExercise('straight-raises-on-incline-bench')!.muscles).toContainEqual({ id: 'upper_back', name: 'Upper back', primary: true });
+  });
+
+  it('leaves out an exercise that a shorter list does not have', () => {
+    const top = muscleParts(all.filter((e) => e.slug !== slugOf(PARTS.Abs![0]!))).Abs!.top;
+    expect(top[0]!.slug).toBe(slugOf(PARTS.Abs![1]!));
+  });
+
+  it('corrects the steps that are wrong or risky, and says so', () => {
+    const text = (slug: string) => findExercise(slug)!.steps.join(' ');
+    expect(text('band-hip-adductions')).toMatch(/left foot through the band.*pull it back in until your feet meet/);
+    expect(text('cable-hip-adduction')).not.toMatch(/abduct/);
+    expect(text('cable-crunch')).toMatch(/keep your lower back flat/);
+    expect(text('smith-machine-reverse-calf-raises')).toMatch(/tightening your shins/);
+    expect(text('knee-hip-raise-on-parallel-bars')).toMatch(/bend your knees and lift them up/);
+    expect(text('hack-squat')).toMatch(/Keep your knees pointing the same way as your toes\./);
+    for (const e of all) expect(e.steps.join(' '), e.slug).not.toMatch(/hyperextend the lower back|to failure|pouring water|little finger slightly|imaginary line \(if/);
+    expect(findExercise('cable-crunch')!.corrected).toBe(true);
+    expect(findExercise('crunches')!.corrected).toBe(false);
+  });
+
+  it('does not suggest heavy deadlifts for the lower back, and starts simple', () => {
+    expect(parts['Side delt']!.top[0]!.slug).toBe('standing-low-pulley-deltoid-raise');
+    const first = (m: string) => muscleGroups(all).find((g) => g.muscle === m)!.top;
+    expect(first('lower back').map((t) => t.name).join()).not.toMatch(/deadlift|rack pull/i);
+    for (const ids of Object.values(PARTS)) expect(findExercise(slugOf(ids[0]!))!.level, ids[0]).toBe('beginner');
   });
 
   it('filters the list by a part, best first', () => {
