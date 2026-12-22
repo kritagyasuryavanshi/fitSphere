@@ -183,6 +183,12 @@ export function SetLogger({
                 {/* At home there is often one fixed weight: more reps is the other way to progress. */}
                 No heavier weight? Do 2 more reps at {(Math.round(target.loadKg * 100) - 250) / 100} kg.
               </>
+            ) : target?.change === 'max' ? (
+              <>
+                Every set hit {topReps}. The log stops at 500 kg, so stay at <strong>{target.loadKg} kg</strong>
+                {/* A set takes at most 200 reps. */}
+                {topReps <= 198 ? ' and do 2 more reps' : ''}.
+              </>
             ) : target ? (
               <>
                 Not every set hit {topReps}, so stay at <strong>{target.loadKg} kg</strong>.
