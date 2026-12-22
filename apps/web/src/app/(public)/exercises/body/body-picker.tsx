@@ -13,6 +13,14 @@ const show = (muscle: string | null, part: string | null, layer: number | null) 
   const q = new URLSearchParams({ ...(muscle && { muscle }), ...(part && { part }), ...(layer !== null && { layer: String(layer) }) }).toString();
   window.history.replaceState(null, '', q ? `?${q}` : window.location.pathname);
 };
+/** Shows what the URL picks. A link can leave the layer out, or name one where its muscle is already gone: then the muscle's own layer. */
+const apply = (view: BodyView, { muscle, label, layer }: ReturnType<typeof choose>) => {
+  const fits = layer !== null && (!(muscle || label) || view.shows(muscle, label, layer));
+  const top = fits ? layer : view.layerOf(muscle, label);
+  view.select(muscle, label);
+  view.peel(top);
+  if (top !== (layer ?? 0)) show(muscle, label, top);
+};
 const chip = (on: boolean) => `min-h-11 cursor-pointer rounded-pill px-4 text-[14px] font-medium ${on ? 'bg-ink text-paper' : 'border border-line-strong bg-paper text-ink hover:border-ink'}`;
 const layers = ['Outer', 'Middle', 'Deep'];
 
@@ -38,9 +46,8 @@ export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Re
   const latest = useRef({ query, layer, groups, parts });
   useEffect(() => {
     latest.current = { query, layer, groups, parts };
-    view.current?.select(selected, label);
-    view.current?.peel(layer);
-  }, [query, groups, parts, selected, label, layer]);
+    if (view.current) apply(view.current, choose(query, groups, parts));
+  }, [query, groups, parts, layer]);
 
   useEffect(() => {
     const stop = new AbortController();
@@ -59,13 +66,8 @@ export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Re
         // Next.js can bring this page back with its old state, so a new body starts from the latest choice.
         const { query, groups, parts } = latest.current;
         const now = choose(query, groups, parts);
-        // A link can name a layer where its muscle is already gone.
-        const fits = now.layer !== null && (!(now.muscle || now.label) || v.shows(now.muscle, now.label, now.layer));
-        const top = fits ? now.layer! : v.layerOf(now.muscle, now.label);
-        v.select(now.muscle, now.label);
-        v.peel(top);
+        apply(v, now);
         v.face(now.side);
-        if (top !== (now.layer ?? 0)) show(now.muscle, now.label, top);
         setState('ready');
       })
       // No WebGL or no network: the muscle buttons still work.

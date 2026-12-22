@@ -135,6 +135,11 @@ test('a link to a layer without its muscle opens the right layer', async ({ page
   await expect(page.getByTestId('body-3d')).toHaveAttribute('data-state', 'ready', { timeout: 40_000 });
   await expect(page.getByRole('button', { name: 'Outer', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('heading', { level: 2, name: 'Abs', exact: true })).toBeVisible();
+  // The same when the link changes while the body is already open.
+  await page.evaluate(() => window.history.pushState(null, '', '?part=Upper+chest&layer=2'));
+  await expect(page.getByRole('heading', { level: 2, name: 'Upper chest' })).toBeVisible();
+  await expect(page).toHaveURL(/layer=0/);
+  await expect(page.getByRole('button', { name: 'Outer', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('says so when the graphics stop, and comes back when they do', async ({ page }) => {
