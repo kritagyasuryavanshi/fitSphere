@@ -7,7 +7,7 @@ import { Suspense } from 'react';
 import { MuscleMap } from '@/components/muscle-map';
 import { h3 } from '@/components/type';
 import { humanise } from '@/lib/content';
-import { exercises, findExercise, lessonFor, muscleLabel } from '@/lib/exercises';
+import { alsoWorks, exercises, findExercise, lessonFor, mainTargets } from '@/lib/exercises';
 import { movementFor, movements } from '@/lib/form-check';
 import { JsonLd } from '@/components/json-ld';
 import { breadcrumbs, snippet } from '@/lib/site';
@@ -27,6 +27,7 @@ async function Exercise({ params }: PageProps<'/exercises/[slug]'>) {
   const labels = ['Start', 'Finish'];
   const check = movements.find((m) => m.id === movementFor(e.slug));
   const lesson = lessonFor(e.slug);
+  const also = alsoWorks(e);
 
   return (
     <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-4 pb-20 pt-8 md:px-10">
@@ -78,11 +79,11 @@ async function Exercise({ params }: PageProps<'/exercises/[slug]'>) {
             Muscles
           </h2>
           <p className="m-0 text-[16px]">
-            <strong className="font-semibold">Mainly:</strong> {(e.targets.length ? e.targets : e.primaryNames.map(muscleLabel)).join(', ')}
-            {e.muscleNames.length > e.primaryNames.length ? (
+            <strong className="font-semibold">Mainly:</strong> {mainTargets(e).join(', ')}
+            {also.length ? (
               <>
                 <br />
-                <strong className="font-semibold">Also works:</strong> {e.muscleNames.slice(e.primaryNames.length).map(muscleLabel).join(', ')}
+                <strong className="font-semibold">Also works:</strong> {also.join(', ')}
               </>
             ) : null}
           </p>

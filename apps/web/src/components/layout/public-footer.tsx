@@ -31,7 +31,7 @@ export function PublicFooter() {
         </div>
         <div className="flex flex-col gap-6 overflow-hidden">
           {/* Licensed stand-in photographs; replace with FitSphere's own and drop the line. */}
-          <p className="m-0 text-[12px] text-faint">Photos: “Picture of boxing session” by James Moore200, CC BY-SA 4.0, and “Woman standing in front of a dumbbell rack doing bicep curls” by Shixart1985, CC BY 2.0, via Wikimedia Commons. 3D body: edited from Z-Anatomy and BodyParts3D, CC BY-SA 4.0.</p>
+          <p className="m-0 text-[12px] text-faint">Photos: “Picture of boxing session” by James Moore200, CC BY-SA 4.0, and “Woman standing in front of a dumbbell rack doing bicep curls” by Shixart1985, CC BY 2.0, via Wikimedia Commons. 3D body: edited from Z-Anatomy, the open source atlas of anatomy (CC BY-SA 4.0), and BodyParts3D, The Database Center for Life Science (CC BY-SA 2.1 Japan). Our edit is under CC BY-SA 4.0.</p>
           {/* Decoration, drawn as SVG so it is not read as text. */}
           <svg aria-hidden="true" viewBox="0 0 1000 205" className="block w-full max-w-[880px] fill-ink-soft">
             <text x="0" y="200" textLength="1000" lengthAdjust="spacingAndGlyphs" className="font-display text-[262px] uppercase">

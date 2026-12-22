@@ -1,40 +1,42 @@
-// Which exercises aim at which part of a muscle, best first. The public database only says "chest" or "shoulders".
+// Which exercises aim at which part of a muscle: the most direct and simple first, loaded and hard ones last. The public database only says "chest" or "shoulders".
 // The names match the 3D body (gymNames in scripts/build-body.mjs). The ids are the database's own.
 // Chosen by the angle or movement (incline for the upper chest, reverse flyes for the rear delt). Not coach-reviewed.
+// Left out: stretches, foam rolling, and weighted neck work (too risky to suggest to a beginner).
 export const PARTS: Record<string, string[]> = {
-  'Upper chest': ['Barbell_Incline_Bench_Press_-_Medium_Grip', 'Incline_Dumbbell_Press', 'Incline_Dumbbell_Flyes', 'Low_Cable_Crossover', 'Smith_Machine_Incline_Bench_Press', 'Leverage_Incline_Chest_Press', 'Incline_Cable_Flye', 'Hammer_Grip_Incline_DB_Bench_Press', 'Incline_Cable_Chest_Press', 'Incline_Dumbbell_Bench_With_Palms_Facing_In', 'Incline_Dumbbell_Flyes_-_With_A_Twist', 'Decline_Push-Up', 'Push-Ups_With_Feet_Elevated'],
-  'Mid chest': ['Barbell_Bench_Press_-_Medium_Grip', 'Dumbbell_Bench_Press', 'Dumbbell_Flyes', 'Butterfly', 'Pushups', 'Flat_Bench_Cable_Flyes', 'Machine_Bench_Press', 'Leverage_Chest_Press', 'Cable_Chest_Press', 'Smith_Machine_Bench_Press', 'Standing_Cable_Chest_Press', 'Dumbbell_Bench_Press_with_Neutral_Grip', 'One_Arm_Dumbbell_Bench_Press', 'Wide-Grip_Barbell_Bench_Press', 'Push-Up_Wide', 'Svend_Press'],
-  'Lower chest': ['Decline_Barbell_Bench_Press', 'Dips_-_Chest_Version', 'Decline_Dumbbell_Bench_Press', 'Cable_Crossover', 'Decline_Dumbbell_Flyes', 'Leverage_Decline_Chest_Press', 'Decline_Smith_Press', 'Smith_Machine_Decline_Press', 'Single-Arm_Cable_Crossover', 'Incline_Push-Up', 'Incline_Push-Up_Medium', 'Incline_Push-Up_Wide', 'Wide-Grip_Decline_Barbell_Bench_Press'],
-  'Front delt': ['Standing_Military_Press', 'Dumbbell_Shoulder_Press', 'Front_Dumbbell_Raise', 'Arnold_Dumbbell_Press', 'Machine_Shoulder_Military_Press', 'Front_Cable_Raise', 'Barbell_Shoulder_Press', 'Front_Plate_Raise', 'Seated_Barbell_Military_Press', 'Seated_Dumbbell_Press', 'Standing_Dumbbell_Press', 'Front_Two-Dumbbell_Raise', 'Front_Incline_Dumbbell_Raise', 'Leverage_Shoulder_Press', 'Smith_Machine_Overhead_Shoulder_Press', 'Cable_Shoulder_Press', 'Handstand_Push-Ups'],
-  'Side delt': ['Side_Lateral_Raise', 'Seated_Side_Lateral_Raise', 'Cable_Seated_Lateral_Raise', 'Standing_Low-Pulley_Deltoid_Raise', 'Lateral_Raise_-_With_Bands', 'One-Arm_Side_Laterals', 'One-Arm_Incline_Lateral_Raise', 'Power_Partials', 'Dumbbell_Raise', 'Upright_Barbell_Row', 'Dumbbell_One-Arm_Upright_Row'],
-  'Rear delt': ['Reverse_Machine_Flyes', 'Seated_Bent-Over_Rear_Delt_Raise', 'Cable_Rear_Delt_Fly', 'Face_Pull', 'Reverse_Flyes', 'Lying_Rear_Delt_Raise', 'Cable_Rope_Rear-Delt_Rows', 'Barbell_Rear_Delt_Row', 'Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench', 'Dumbbell_Lying_Rear_Lateral_Raise', 'Dumbbell_Lying_One-Arm_Rear_Lateral_Raise', 'Bent_Over_Low-Pulley_Side_Lateral', 'Back_Flyes_-_With_Bands', 'Band_Pull_Apart', 'Sled_Reverse_Flye'],
-  'Rotator cuff': ['External_Rotation_with_Cable', 'External_Rotation_with_Band', 'External_Rotation', 'Cable_Internal_Rotation', 'Internal_Rotation_with_Band', 'Cuban_Press', 'Reverse_Flyes_With_External_Rotation'],
-  'Upper traps': ['Barbell_Shrug', 'Dumbbell_Shrug', 'Cable_Shrugs', 'Leverage_Shrug', 'Barbell_Shrug_Behind_The_Back', 'Smith_Machine_Behind_the_Back_Shrug', 'Calf-Machine_Shoulder_Shrug', 'Upright_Cable_Row', 'Standing_Dumbbell_Upright_Row', 'Smith_Machine_Upright_Row'],
-  'Mid traps': ['Middle_Back_Shrug', 'Lying_T-Bar_Row', 'Dumbbell_Incline_Row', 'Face_Pull', 'Seated_Cable_Rows', 'Reverse_Flyes', 'Straight_Bar_Bench_Mid_Rows', 'Bent_Over_Barbell_Row', 'Band_Pull_Apart'],
-  'Lower traps': ['Straight_Raises_on_Incline_Bench', 'Scapular_Pull-Up', 'Face_Pull', 'Middle_Back_Shrug'],
-  'Middle back': ['Seated_Cable_Rows', 'Bent_Over_Barbell_Row', 'One-Arm_Dumbbell_Row', 'Lying_T-Bar_Row', 'Inverted_Row', 'T-Bar_Row_with_Handle', 'Dumbbell_Incline_Row', 'Leverage_High_Row', 'Smith_Machine_Bent_Over_Row', 'Bent_Over_Two-Dumbbell_Row'],
-  Lats: ['Wide-Grip_Lat_Pulldown', 'Pullups', 'Straight-Arm_Pulldown', 'Chin-Up', 'V-Bar_Pulldown', 'One_Arm_Lat_Pulldown', 'Close-Grip_Front_Lat_Pulldown', 'Underhand_Cable_Pulldowns', 'Band_Assisted_Pull-Up', 'Rope_Straight-Arm_Pulldown', 'Weighted_Pull_Ups'],
-  'Lower back': ['Hyperextensions_Back_Extensions', 'Barbell_Deadlift', 'Stiff_Leg_Barbell_Good_Morning', 'Superman', 'Rack_Pulls', 'Hyperextensions_With_No_Hyperextension_Bench', 'Weighted_Ball_Hyperextension', 'Seated_Good_Mornings'],
-  Abs: ['Crunches', 'Cable_Crunch', 'Hanging_Leg_Raise', 'Reverse_Crunch', 'Ab_Roller', 'Decline_Crunch', 'Ab_Crunch_Machine', 'Sit-Up', 'Exercise_Ball_Crunch', 'Knee_Hip_Raise_On_Parallel_Bars', 'Flat_Bench_Lying_Leg_Raise', 'Barbell_Ab_Rollout_-_On_Knees'],
-  Obliques: ['Russian_Twist', 'Standing_Cable_Wood_Chop', 'Oblique_Crunches', 'Cross-Body_Crunch', 'Cable_Russian_Twists', 'Decline_Oblique_Crunch', 'Air_Bike', 'Dumbbell_Side_Bend', 'Standing_Cable_Lift', 'Landmine_180s'],
-  'Deep core': ['Plank', 'Dead_Bug', 'Pallof_Press', 'Stomach_Vacuum', 'Pallof_Press_With_Rotation', 'Suspended_Fallout'],
+  'Upper chest': ['Barbell_Incline_Bench_Press_-_Medium_Grip', 'Incline_Dumbbell_Press', 'Smith_Machine_Incline_Bench_Press', 'Leverage_Incline_Chest_Press', 'Low_Cable_Crossover', 'Incline_Dumbbell_Flyes', 'Incline_Cable_Flye', 'Hammer_Grip_Incline_DB_Bench_Press', 'Incline_Cable_Chest_Press', 'Incline_Dumbbell_Bench_With_Palms_Facing_In', 'Incline_Dumbbell_Flyes_-_With_A_Twist', 'Push-Ups_With_Feet_Elevated'],
+  'Mid chest': ['Barbell_Bench_Press_-_Medium_Grip', 'Dumbbell_Bench_Press', 'Machine_Bench_Press', 'Pushups', 'Butterfly', 'Dumbbell_Flyes', 'Leverage_Chest_Press', 'Cable_Chest_Press', 'Smith_Machine_Bench_Press', 'Standing_Cable_Chest_Press', 'Flat_Bench_Cable_Flyes', 'Dumbbell_Bench_Press_with_Neutral_Grip', 'One_Arm_Dumbbell_Bench_Press', 'Wide-Grip_Barbell_Bench_Press', 'Push-Up_Wide'],
+  'Lower chest': ['Leverage_Decline_Chest_Press', 'Cable_Crossover', 'Incline_Push-Up', 'Decline_Dumbbell_Bench_Press', 'Decline_Barbell_Bench_Press', 'Dips_-_Chest_Version', 'Smith_Machine_Decline_Press', 'Decline_Smith_Press', 'Decline_Dumbbell_Flyes', 'Incline_Push-Up_Medium', 'Incline_Push-Up_Wide', 'Wide-Grip_Decline_Barbell_Bench_Press'],
+  'Front delt': ['Machine_Shoulder_Military_Press', 'Dumbbell_Shoulder_Press', 'Front_Dumbbell_Raise', 'Standing_Military_Press', 'Front_Cable_Raise', 'Arnold_Dumbbell_Press', 'Leverage_Shoulder_Press', 'Barbell_Shoulder_Press', 'Front_Plate_Raise', 'Seated_Barbell_Military_Press', 'Seated_Dumbbell_Press', 'Standing_Dumbbell_Press', 'Front_Two-Dumbbell_Raise', 'Front_Incline_Dumbbell_Raise', 'Smith_Machine_Overhead_Shoulder_Press', 'Cable_Shoulder_Press', 'Handstand_Push-Ups'],
+  'Side delt': ['Side_Lateral_Raise', 'Standing_Low-Pulley_Deltoid_Raise', 'Seated_Side_Lateral_Raise', 'Lateral_Raise_-_With_Bands', 'One-Arm_Side_Laterals', 'One-Arm_Incline_Lateral_Raise', 'Power_Partials'],
+  'Rear delt': ['Reverse_Machine_Flyes', 'Seated_Bent-Over_Rear_Delt_Raise', 'Cable_Rear_Delt_Fly', 'Face_Pull', 'Reverse_Flyes', 'Cable_Seated_Lateral_Raise', 'Lying_Rear_Delt_Raise', 'Cable_Rope_Rear-Delt_Rows', 'Barbell_Rear_Delt_Row', 'Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench', 'Dumbbell_Lying_Rear_Lateral_Raise', 'Dumbbell_Lying_One-Arm_Rear_Lateral_Raise', 'Bent_Over_Low-Pulley_Side_Lateral', 'Back_Flyes_-_With_Bands', 'Band_Pull_Apart', 'Sled_Reverse_Flye', 'Reverse_Flyes_With_External_Rotation'],
+  'Rotator cuff': ['External_Rotation_with_Band', 'External_Rotation_with_Cable', 'External_Rotation', 'Internal_Rotation_with_Band', 'Cable_Internal_Rotation'],
+  'Upper traps': ['Dumbbell_Shrug', 'Barbell_Shrug', 'Cable_Shrugs', 'Leverage_Shrug', 'Calf-Machine_Shoulder_Shrug', 'Smith_Machine_Behind_the_Back_Shrug', 'Barbell_Shrug_Behind_The_Back'],
+  'Mid traps': ['Dumbbell_Incline_Row', 'Middle_Back_Shrug', 'Seated_Cable_Rows', 'Lying_T-Bar_Row', 'Face_Pull', 'Band_Pull_Apart'],
+  'Lower traps': ['Scapular_Pull-Up', 'Straight_Raises_on_Incline_Bench'],
+  'Middle back': ['Seated_Cable_Rows', 'Dumbbell_Incline_Row', 'Lying_T-Bar_Row', 'Bent_Over_Barbell_Row', 'Inverted_Row', 'One-Arm_Dumbbell_Row', 'T-Bar_Row_with_Handle', 'Smith_Machine_Bent_Over_Row', 'Bent_Over_Two-Dumbbell_Row', 'Leverage_High_Row'],
+  Lats: ['Wide-Grip_Lat_Pulldown', 'Straight-Arm_Pulldown', 'Band_Assisted_Pull-Up', 'V-Bar_Pulldown', 'One_Arm_Lat_Pulldown', 'Pullups', 'Chin-Up', 'Close-Grip_Front_Lat_Pulldown', 'Underhand_Cable_Pulldowns', 'Rope_Straight-Arm_Pulldown', 'Weighted_Pull_Ups'],
+  'Lower back': ['Hyperextensions_Back_Extensions', 'Superman', 'Barbell_Deadlift', 'Rack_Pulls'],
+  Abs: ['Crunches', 'Reverse_Crunch', 'Cable_Crunch', 'Ab_Crunch_Machine', 'Exercise_Ball_Crunch', 'Decline_Crunch', 'Sit-Up', 'Ab_Roller', 'Barbell_Ab_Rollout_-_On_Knees'],
+  Obliques: ['Oblique_Crunches', 'Cross-Body_Crunch', 'Air_Bike', 'Russian_Twist', 'Standing_Cable_Wood_Chop', 'Dumbbell_Side_Bend', 'Decline_Oblique_Crunch', 'Standing_Cable_Lift', 'Cable_Russian_Twists', 'Pallof_Press_With_Rotation', 'Landmine_180s'],
+  'Deep core': ['Dead_Bug', 'Plank', 'Pallof_Press', 'Stomach_Vacuum', 'Suspended_Fallout'],
   Biceps: ['Barbell_Curl', 'Dumbbell_Bicep_Curl', 'Incline_Dumbbell_Curl', 'Preacher_Curl', 'Concentration_Curls', 'Standing_Biceps_Cable_Curl', 'EZ-Bar_Curl', 'Spider_Curl', 'Machine_Bicep_Curl', 'Seated_Dumbbell_Curl'],
-  'Brachialis (under biceps)': ['Hammer_Curls', 'Cross_Body_Hammer_Curl', 'Cable_Hammer_Curls_-_Rope_Attachment', 'Reverse_Barbell_Curl', 'Incline_Hammer_Curls', 'Preacher_Hammer_Dumbbell_Curl', 'Alternate_Hammer_Curl', 'Zottman_Curl', 'Reverse_Cable_Curl', 'Standing_Dumbbell_Reverse_Curl'],
-  Triceps: ['Triceps_Pushdown_-_Rope_Attachment', 'EZ-Bar_Skullcrusher', 'Cable_Rope_Overhead_Triceps_Extension', 'Dips_-_Triceps_Version', 'Close-Grip_Barbell_Bench_Press', 'Standing_Dumbbell_Triceps_Extension', 'Triceps_Pushdown', 'Tricep_Dumbbell_Kickback', 'Bench_Dips', 'Push-Ups_-_Close_Triceps_Position'],
+  'Brachialis (under biceps)': ['Hammer_Curls', 'Cross_Body_Hammer_Curl', 'Cable_Hammer_Curls_-_Rope_Attachment', 'Incline_Hammer_Curls', 'Preacher_Hammer_Dumbbell_Curl', 'Alternate_Hammer_Curl', 'Reverse_Barbell_Curl', 'Reverse_Cable_Curl'],
+  Triceps: ['Triceps_Pushdown_-_Rope_Attachment', 'Triceps_Pushdown', 'Tricep_Dumbbell_Kickback', 'Cable_Rope_Overhead_Triceps_Extension', 'Standing_Dumbbell_Triceps_Extension', 'Close-Grip_Barbell_Bench_Press', 'EZ-Bar_Skullcrusher', 'Push-Ups_-_Close_Triceps_Position', 'Dips_-_Triceps_Version', 'Bench_Dips'],
   'Inner forearm': ['Palms-Up_Barbell_Wrist_Curl_Over_A_Bench', 'Seated_Dumbbell_Palms-Up_Wrist_Curl', 'Cable_Wrist_Curl', 'Seated_Palm-Up_Barbell_Wrist_Curl', 'Standing_Palms-Up_Barbell_Behind_The_Back_Wrist_Curl', 'Finger_Curls', 'Palms-Up_Dumbbell_Wrist_Curl_Over_A_Bench'],
-  'Outer forearm': ['Palms-Down_Wrist_Curl_Over_A_Bench', 'Seated_Dumbbell_Palms-Down_Wrist_Curl', 'Reverse_Barbell_Curl', 'Seated_Palms-Down_Barbell_Wrist_Curl', 'Wrist_Roller', 'Palms-Down_Dumbbell_Wrist_Curl_Over_A_Bench', 'Reverse_Cable_Curl'],
-  Glutes: ['Barbell_Hip_Thrust', 'Barbell_Glute_Bridge', 'One-Legged_Cable_Kickback', 'Glute_Kickback', 'Single_Leg_Glute_Bridge', 'Pull_Through', 'Step-up_with_Knee_Raise', 'Butt_Lift_Bridge', 'Hip_Extension_with_Bands'],
-  'Side glutes': ['Thigh_Abductor', 'Monster_Walk', 'Standing_Hip_Circles', 'Hip_Circles_prone', 'Single_Leg_Glute_Bridge'],
-  'Inner thigh': ['Thigh_Adductor', 'Band_Hip_Adductions', 'Cable_Hip_Adduction', 'Plie_Dumbbell_Squat'],
-  Quads: ['Leg_Extensions', 'Barbell_Squat', 'Leg_Press', 'Front_Barbell_Squat', 'Hack_Squat', 'Goblet_Squat', 'Split_Squat_with_Dumbbells', 'Dumbbell_Lunges', 'Barbell_Walking_Lunge', 'Smith_Machine_Squat', 'Single-Leg_Leg_Extension', 'Weighted_Sissy_Squat'],
-  Hamstrings: ['Lying_Leg_Curls', 'Romanian_Deadlift', 'Seated_Leg_Curl', 'Stiff-Legged_Dumbbell_Deadlift', 'Glute_Ham_Raise', 'Good_Morning', 'Ball_Leg_Curl', 'Standing_Leg_Curl', 'Stiff-Legged_Barbell_Deadlift'],
-  'Hip flexors': ['Hip_Flexion_with_Band', 'Hanging_Leg_Raise', 'Knee_Hip_Raise_On_Parallel_Bars', 'Flat_Bench_Lying_Leg_Raise'],
-  'Upper calves': ['Standing_Calf_Raises', 'Donkey_Calf_Raises', 'Calf_Press_On_The_Leg_Press_Machine', 'Standing_Barbell_Calf_Raise', 'Smith_Machine_Calf_Raise', 'Standing_Dumbbell_Calf_Raise', 'Calf_Raises_-_With_Bands', 'Rocking_Standing_Calf_Raise'],
-  'Lower calves': ['Seated_Calf_Raise', 'Barbell_Seated_Calf_Raise', 'Dumbbell_Seated_One-Leg_Calf_Raise', 'Standing_Soleus_And_Achilles_Stretch'],
-  Shins: ['Smith_Machine_Reverse_Calf_Raises', 'Anterior_Tibialis-SMR'],
-  'Front neck': ['Lying_Face_Up_Plate_Neck_Resistance', 'Isometric_Neck_Exercise_-_Front_And_Back'],
-  'Side neck': ['Isometric_Neck_Exercise_-_Sides', 'Side_Neck_Stretch'],
-  'Back neck': ['Lying_Face_Down_Plate_Neck_Resistance', 'Seated_Head_Harness_Neck_Resistance', 'Isometric_Neck_Exercise_-_Front_And_Back'],
+  'Outer forearm': ['Palms-Down_Wrist_Curl_Over_A_Bench', 'Seated_Dumbbell_Palms-Down_Wrist_Curl', 'Seated_Palms-Down_Barbell_Wrist_Curl', 'Palms-Down_Dumbbell_Wrist_Curl_Over_A_Bench', 'Wrist_Roller', 'Reverse_Barbell_Curl'],
+  Glutes: ['Barbell_Hip_Thrust', 'Butt_Lift_Bridge', 'One-Legged_Cable_Kickback', 'Glute_Kickback', 'Single_Leg_Glute_Bridge', 'Barbell_Glute_Bridge', 'Pull_Through', 'Hip_Extension_with_Bands', 'Step-up_with_Knee_Raise'],
+  'Side glutes': ['Thigh_Abductor', 'Monster_Walk'],
+  'Inner thigh': ['Thigh_Adductor', 'Band_Hip_Adductions', 'Cable_Hip_Adduction'],
+  Quads: ['Leg_Extensions', 'Leg_Press', 'Goblet_Squat', 'Barbell_Squat', 'Hack_Squat', 'Split_Squat_with_Dumbbells', 'Dumbbell_Lunges', 'Barbell_Walking_Lunge', 'Smith_Machine_Squat', 'Single-Leg_Leg_Extension', 'Front_Barbell_Squat', 'Weighted_Sissy_Squat'],
+  Hamstrings: ['Lying_Leg_Curls', 'Seated_Leg_Curl', 'Romanian_Deadlift', 'Standing_Leg_Curl', 'Ball_Leg_Curl', 'Stiff-Legged_Dumbbell_Deadlift', 'Stiff-Legged_Barbell_Deadlift', 'Good_Morning', 'Glute_Ham_Raise'],
+  'Hip flexors': ['Hip_Flexion_with_Band', 'Flat_Bench_Lying_Leg_Raise', 'Knee_Hip_Raise_On_Parallel_Bars'],
+  'Upper calves': ['Standing_Calf_Raises', 'Calf_Press_On_The_Leg_Press_Machine', 'Smith_Machine_Calf_Raise', 'Donkey_Calf_Raises', 'Standing_Dumbbell_Calf_Raise', 'Calf_Raises_-_With_Bands', 'Standing_Barbell_Calf_Raise', 'Rocking_Standing_Calf_Raise'],
+  'Lower calves': ['Seated_Calf_Raise', 'Barbell_Seated_Calf_Raise', 'Dumbbell_Seated_One-Leg_Calf_Raise'],
+  Shins: ['Smith_Machine_Reverse_Calf_Raises'],
+  'Side ribs (serratus)': ['Barbell_Incline_Shoulder_Raise', 'Dumbbell_Incline_Shoulder_Raise', 'Smith_Incline_Shoulder_Raise'],
+  'Front neck': ['Isometric_Neck_Exercise_-_Front_And_Back'],
+  'Side neck': ['Isometric_Neck_Exercise_-_Sides'],
+  'Back neck': ['Isometric_Neck_Exercise_-_Front_And_Back'],
 };
 
 /** The database's muscle -> its parts, in the order a mixed list takes one from each. */
@@ -57,3 +59,13 @@ export const GROUP_PARTS: Record<string, string[]> = {
   hamstrings: ['Hamstrings'],
   calves: ['Upper calves', 'Lower calves'],
 };
+
+/** Main muscles the database gets wrong. Empty: it has no word for the muscle, so the part above names it. */
+export const MAIN_FIX: Record<string, string[]> = {
+  Cable_Hip_Adduction: ['adductors'],
+  Hip_Flexion_with_Band: [],
+  Smith_Machine_Reverse_Calf_Raises: [],
+};
+
+/** Parts best seen from behind although their muscle is shown from the front. */
+export const BACK_PARTS = ['Rear delt', 'Rotator cuff', 'Back neck', 'Outer forearm'];

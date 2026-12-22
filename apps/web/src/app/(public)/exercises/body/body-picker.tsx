@@ -8,40 +8,47 @@ import { useEffect, useRef, useState } from 'react';
 import type { MuscleGroup, MusclePart } from '@/lib/exercises';
 import type { BodyMuscle, BodyView } from './body-view';
 
-const show = (muscle: string | null) => window.history.replaceState(null, '', muscle ? `?${new URLSearchParams({ muscle })}` : window.location.pathname);
+const show = (muscle: string | null, part: string | null) => {
+  const q = new URLSearchParams({ ...(muscle && { muscle }), ...(part && { part }) }).toString();
+  window.history.replaceState(null, '', q ? `?${q}` : window.location.pathname);
+};
+const chip = (on: boolean) => `min-h-11 cursor-pointer rounded-pill px-4 text-[14px] font-medium ${on ? 'bg-ink text-paper' : 'border border-line-strong bg-paper text-ink hover:border-ink'}`;
 const layers = ['Outer', 'Middle', 'Deep'];
 
 export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Record<string, MusclePart> }) {
-  // The muscle lives in the URL, so Back from an exercise returns to it.
-  const wanted = useSearchParams().get('muscle');
-  const group = groups.find((g) => g.muscle === wanted) ?? null;
+  // The muscle and its part live in the URL, so Back, a reload or a shared link returns to them.
+  const query = useSearchParams();
+  const wanted = query.get('part');
+  const urlPart = wanted && Object.hasOwn(parts, wanted) ? wanted : null;
+  const group = groups.find((g) => (urlPart ? g.parts.includes(urlPart) : g.muscle === query.get('muscle'))) ?? null;
   const selected = group?.muscle ?? null;
 
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<BodyView | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
-  // The one named muscle tapped on the body, such as the side delt in the shoulders.
-  const [part, setPart] = useState<BodyMuscle | null>(null);
+  // The last muscle tapped on the body. The URL only counts for parts with exercises; the small ones are kept here.
+  const [tapped, setTapped] = useState<BodyMuscle | null>(null);
   const [layer, setLayer] = useState(0);
-  const label = part && part.group === selected ? part.label : null;
+  const label = urlPart ?? (tapped && tapped.group === selected ? tapped.label : null);
   // The part's own exercises when it has some, such as incline work for the upper chest, else its muscle's.
   const own = label ? parts[label] : undefined;
   const list = own ?? group;
   const title = label ?? group?.label;
-  const latest = useRef({ selected, label, layer });
+  const side = (own ?? group)?.side ?? 'front';
+  const latest = useRef({ selected, label, side });
   useEffect(() => {
-    latest.current = { selected, label, layer };
+    latest.current = { selected, label, side };
     view.current?.select(selected, label);
     view.current?.peel(layer);
-  }, [selected, label, layer]);
+  }, [selected, label, side, layer]);
 
   useEffect(() => {
     const stop = new AbortController();
     import('./body-view')
       .then(({ createBodyView }) => {
         const onPick = (m: BodyMuscle) => {
-          setPart(m);
-          show(m.group);
+          setTapped(m);
+          show(m.group, m.label);
         };
         return stop.signal.aborted ? null : createBodyView(host.current!, onPick, stop.signal);
       })
@@ -51,7 +58,10 @@ export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Re
         view.current = v;
         // Next.js can bring this page back with its old state, so a new body starts from the latest choice.
         v.select(latest.current.selected, latest.current.label);
-        v.peel(latest.current.layer);
+        const top = v.layerOf(latest.current.selected, latest.current.label);
+        v.peel(top);
+        setLayer(top);
+        v.face(latest.current.side);
         setState('ready');
       })
       // No WebGL or no network: the muscle buttons still work.
@@ -65,17 +75,20 @@ export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Re
     };
   }, []);
 
-  const pick = (g: MuscleGroup) => {
-    setPart(null);
-    show(g.muscle);
-    view.current?.face(g.side);
+  // A button turns the body and takes layers away until the muscle can be seen.
+  const pick = (muscle: string | null, name: string | null, from: MusclePart) => {
+    setTapped(null);
+    show(muscle, name);
+    setLayer(view.current?.layerOf(muscle, name) ?? 0);
+    view.current?.face(from.side);
   };
+  const inGroups = new Set(groups.flatMap((g) => g.parts));
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-10">
       <div className="flex flex-col gap-3 lg:sticky lg:top-24 lg:self-start">
         <div className="relative h-[62svh] min-h-[380px] overflow-hidden rounded-panel bg-mist lg:h-[74svh]">
-          <div ref={host} data-state={state} data-testid="body-3d" role="img" aria-label="3D body. The muscle buttons on this page do the same as a tap on the body." className="absolute inset-0" />
+          <div ref={host} data-state={state} data-testid="body-3d" role="img" aria-label="3D body. The muscle buttons on this page list the same exercises." className="absolute inset-0" />
           {state !== 'ready' ? (
             <p role="status" className="absolute inset-0 m-0 flex items-center justify-center p-8 text-center text-[15px] text-muted">
               {state === 'loading' ? 'Loading the 3D body…' : 'The 3D body did not load. Pick a muscle from the buttons instead.'}
@@ -89,7 +102,7 @@ export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Re
                   type="button"
                   aria-pressed={i === layer}
                   onClick={() => setLayer(i)}
-                  className={`min-h-11 cursor-pointer rounded-pill px-4 text-[14px] font-medium ${i === layer ? 'bg-ink text-paper' : 'border border-line-strong bg-paper text-ink hover:border-ink'}`}
+                  className={chip(i === layer)}
                 >
                   {name}
                 </button>
@@ -123,8 +136,17 @@ export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Re
               <h2 className="m-0 font-display text-[36px] font-normal uppercase leading-none md:text-[48px]">{title}</h2>
               <p className="m-0 text-[16px] text-ink-soft">
                 {label && group && label !== group.label ? `Part of: ${group.label}. ` : ''}
-                {own || !label || label === group?.label ? 'These aim right at it, best first.' : `No exercise aims only at this one, so these are for the whole muscle: ${group?.label}.`}
+                {own || !label || label === group?.label ? 'Suggested exercises for this muscle. A coach has not checked them yet.' : `We have no exercises for this part alone, so these are for the whole muscle: ${group?.label}.`}
               </p>
+              {group?.parts.length ? (
+                <div role="group" aria-label={`Parts of: ${group.label}`} className="flex flex-wrap gap-2">
+                  {group.parts.map((name) => (
+                    <button key={name} type="button" aria-pressed={name === label} onClick={() => pick(group.muscle, name, parts[name]!)} className={chip(name === label)}>
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
               <ul className="m-0 grid list-none grid-cols-2 gap-x-3 gap-y-6 p-0 sm:grid-cols-3">
                 {list.top.map((e) => (
                   <li key={e.slug}>
@@ -167,7 +189,7 @@ export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Re
           ) : label ? (
             <>
               <h2 className="m-0 font-display text-[36px] font-normal uppercase leading-none md:text-[48px]">{label}</h2>
-              <p className="m-0 text-[16px] text-ink-soft">No exercise in our list mainly works this muscle.</p>
+              <p className="m-0 text-[16px] text-ink-soft">We have not matched any exercise to this muscle yet.</p>
             </>
           ) : (
             <p className="m-0 text-[18px] font-medium">Pick a muscle on the body, or from the list.</p>
@@ -176,16 +198,17 @@ export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Re
 
         <div role="group" aria-label="Muscles" className="flex flex-wrap gap-2 border-t border-line pt-5">
           {groups.map((g) => (
-            <button
-              key={g.muscle}
-              type="button"
-              aria-pressed={g.muscle === selected}
-              onClick={() => pick(g)}
-              className={`min-h-11 cursor-pointer rounded-pill px-4 text-[14px] font-medium ${g.muscle === selected ? 'bg-ink text-paper' : 'border border-line-strong bg-paper text-ink hover:border-ink'}`}
-            >
+            <button key={g.muscle} type="button" aria-pressed={g.muscle === selected} onClick={() => pick(g.muscle, null, g)} className={chip(g.muscle === selected)}>
               {g.label}
             </button>
           ))}
+          {Object.entries(parts).map(([name, p]) =>
+            inGroups.has(name) ? null : (
+              <button key={name} type="button" aria-pressed={name === label} onClick={() => pick(null, name, p)} className={chip(name === label)}>
+                {name}
+              </button>
+            ),
+          )}
         </div>
       </div>
     </div>

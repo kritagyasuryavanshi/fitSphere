@@ -1,41 +1,41 @@
 # fitSphere
 
-## Start of every session
+A sports learning, training and coaching web app: Next.js, Supabase and Vercel. Scope and stack: `PROJECT.md`. Design: `docs/designs/fitsphere-v1.md`.
+This file is the one source of project rules. `AGENTS.md` adds only what differs for Codex.
+
+## Start of a session
 1. `git pull`, then `npm ci` if `package-lock.json` changed.
-2. Read `MEMORY.md` for the current state.
-3. Read `docs/memory/INDEX.md`, then open the memory notes the task needs. Search them with `grep -rl <word> docs/memory`.
-4. Read `PROJECT.md` and `TASKS.md` when scope or owner items matter.
+2. Read `MEMORY.md` (current state) and the latest session note it names.
+3. Find the notes the task needs in `docs/memory/INDEX.md`, or with `grep -rl <word> docs/memory`. Read `TASKS.md` for owner items.
 
-## End of every session (do not skip)
-Follow the routine in `docs/memory/memory-system.md`:
-1. Add a `docs/memory/session-N.md` note that links to every note the session touched.
-2. Add or update notes for new decisions, lessons and facts.
-3. Update the current state in `MEMORY.md` and the owner items in `TASKS.md`.
-4. Run `python docs/plans/build_board.py`. It fails on a broken link or an orphan note.
-5. Commit, push, and republish the board artifact.
+## End of a session
+The details are in `docs/memory/memory-system.md`.
+1. Write `docs/memory/session-N.md`, and update the notes for any new decision, lesson or fact.
+2. Bring `MEMORY.md` (current state only, under 60 lines) and the owner items in `TASKS.md` up to date.
+3. Run `python docs/plans/build_board.py`. It fails on a broken link or an orphan note.
+4. Commit, push and republish the board artifact.
 
-## Folder rule
-All project files live in this repo. The owner works from more than one PC, so the path varies: `C:\Users\LENOVO\Desktop\Projects\fitSphere` and `C:\Users\WELCOME\fitSphere`.
-Do not write project files outside the repo.
-Project memory lives in `MEMORY.md` here, not only in Claude's auto-memory.
+## Where things live
+The owner works on three PCs, one at a time, so the repo path varies: `C:\Users\kritagya\fitSphere`, `C:\Users\LENOVO\Desktop\Projects\fitSphere` and `C:\Users\WELCOME\fitSphere`.
+Keep every project file in this repo, project memory included. Do not leave it only in Claude's auto-memory or on one PC.
+Plans are in `docs/plans/`; its `board.json` is the task list. Commands that run without a prompt are in `.claude/settings.json`.
 
-## File map
-| File | Purpose |
-|---|---|
-| `PROJECT.md` | Vision, scope, stack, milestones, open questions. |
-| `MEMORY.md` | Decisions with reasons, constraints, current state. |
-| `TASKS.md` | Now, next, and done task lists. |
-| `docs/plans/` | Detailed plans per milestone. |
-| `.claude/settings.json` | Commands that run without a permission prompt. |
+## Checks
+- Run `npm run verify` (typecheck, lint, tests, build) before you call a task done. Tasks on the board carry their own acceptance criteria.
+- For database changes, with Docker running: `npm run db:start`, `npm run db:reset`, `npm run test:db`, then `npm run db:types`.
 
-## Stack
-Next.js + Vercel + Supabase + Claude API. See `PROJECT.md` and `docs/designs/fitsphere-v1.md`.
+## Approval
+Allowed without asking: commits, pushing a branch, opening a PR and read-only production queries.
 
-## Verification
-Each milestone in `PROJECT.md` has its own Verify line.
-Run `npm run verify` (typecheck, lint, tests, build across all workspaces) before marking a task done.
-For database changes, with Docker running: `npm run db:start`, `npm run db:reset`, `npm run test:db`, then `npm run db:types`.
+Ask the owner first, every time:
+- **Merging a PR, or any push to `main`, docs included.** Every push to `main` deploys production. First have green CI on the PR's head commit and its reviews done: Codex and `/code-review`, plus `/security-review` for sign-in, access or payment changes. Then wait for the owner's "merge", and check the live site after it.
+- **Production migrations** (`supabase db push --remote`) and any other production write. Before you ask, have green CI on the head commit and a clean `--dry-run`. When the owner says yes, push the migration before you merge its PR.
+- **Secrets and environment variables**, in Vercel, Supabase or GitHub.
+- **Spending, new accounts, and deleting data.**
 
-## Allowed without asking
-Routine git add, commit, and push to `origin main`.
-Never deploy, delete data, or force-push without approval.
+Never force-push. Never put secrets in the repo.
+These limits replace the 2026-11-19 notes `decision-merge-deploys` and `decision-autonomy`, which allowed merges and migrations without asking.
+
+## Paired review with Codex
+Only when the owner asks for a joint review, and only if `AI-COLLAB/README.md` exists on this PC. The folder is not committed yet, so other PCs do not have it. If it is missing, say so and review without it.
+Read that README. Use the coordinator once per scoped brief. Review both replies and record unresolved decisions. Never launch another coordinator from a worker. No automatic implementation, publishing or changes to app data. Existing repository memory remains authoritative.

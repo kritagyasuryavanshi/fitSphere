@@ -16,6 +16,8 @@ export type BodyView = {
   /** Lights a group, and brightest the one named muscle in it, if given. */
   select: (group: string | null, label: string | null) => void;
   face: (side: 'front' | 'back') => void;
+  /** The layer where this muscle lies on top. */
+  layerOf: (group: string | null, label: string | null) => number;
   /** 0 shows everything; 1 and 2 take the outer muscles away. */
   peel: (level: number) => void;
   dispose: () => void;
@@ -326,6 +328,10 @@ export async function createBodyView(host: HTMLElement, onPick: (muscle: BodyMus
       draw();
     },
     face,
+    layerOf(group, label) {
+      const own = [...muscleOf].filter(([, m]) => (label ? m.label === label : group && (m.group === group || m.trainedBy === group)));
+      return own.length ? Math.min(...own.map(([mesh]) => levels.get(mesh)!.level)) : 0;
+    },
     peel(level) {
       peel(level);
       light(null);

@@ -1,9 +1,11 @@
 ---
 name: decision-merge-deploys
 type: decision
-description: 2026-11-19: a PR that passes CI and review may merge without asking, which deploys production
-updated: 2026-11-19
+description: REPLACED 2026-12-22 (merges need the owner's yes). 2026-11-19: a PR that passes CI and review may merge without asking, which deploys production
+updated: 2026-12-22
 ---
+
+**Replaced 2026-12-22:** merges and production migrations need the owner's yes each time (`CLAUDE.md`, Approval). Kept as history.
 
 Vercel deploys production on every merge to `main` ([[env-production]]). On 2026-11-19 the owner approved: a PR that has a green CI run on its head commit and has had its reviews (Codex and `/code-review`, plus `/security-review` and the `planner` for high-risk work) may merge without asking, and that merge is the production deploy.
 

@@ -36,7 +36,7 @@ const groups = [
   ['quadriceps', /^(Rectus_femoris|Vastus)/],
   ['hamstrings', /biceps_femoris|^Semitendinosus|^Semimembranosus/],
   ['calves', /gastrocnemius|^Soleus|^Calcaneal_tendon|^Plantaris/],
-  ['neck', /^(Sternocleidomastoid|Splenius|Scalenus|Levator_scapulae|Semispinalis_c|Longissimus_c|Longus_c|Sternohyoid|Omohyoid|Sternothyroid|Thyrohyoid)/],
+  ['neck', /^(Sternocleidomastoid|Splenius|Scalenus|Levator_scapulae|Semispinalis_c|Longissimus_c|Longus_c)/],
 ];
 // Left out: sheets that wrap other muscles, and muscles inside the eye socket, mouth, throat and pelvis.
 const skip = /bursa|sheath|fascia[l_]?(?!e_lata)|retinaculum|septum|Cross_Section|Platysma|_ligament|_arch|aponeurosis_|Palmar_aponeurosis|Plantar_aponeurosis|genioglossus|hyoglossus|palato|tarsus|tendinous_ring|(Inferior|Superior|Medial|Lateral)_rectus_m|(Superior|Inferior)_oblique_m|palpebrae|anal|analis|coccygeus|levator_ani|pharyn|arytenoid|cricothyroid|Diaphragm|Innermost_intercostal|Transversus_thoracis/i;
@@ -70,7 +70,7 @@ const gymNames = [
   ['Side ribs (serratus)', /^Serratus anterior/], ['Rib muscles', /intercostal|^Levatores|^Serratus posterior/], ['Under the collarbone', /^Subclavius/],
   ['Upper arm (inner)', /^Coracobrachialis/],
   ['Side neck', /^(Sternocleidomastoid|Scalenus|Levator scapulae)/],
-  ['Front neck', /^(Sternohyoid|Sternothyroid|Thyrohyoid|Omohyoid|Longus)/], ['Back neck', /^(Splenius|Semispinalis c|Longissimus c)/],
+  ['Front neck', /^Longus/], ['Throat', /^(Sternohyoid|Sternothyroid|Thyrohyoid|Omohyoid)/], ['Back neck', /^(Splenius|Semispinalis c|Longissimus c)/],
   ['Under the chin', /hyoid|digastric/],
   ['Small neck muscles', /capitis|colli/], ['Small spine muscles', /^Interspinales|intertransversarii/],
   ['Jaw', /masseter|pterygoid|^Temporalis/], ['Forehead', /^(Frontalis|Procerus|Corrugator)/], ['Scalp', /^(Occipitalis|Temporoparietalis|Epicranial)/],
@@ -317,7 +317,7 @@ for (const [label, p] of parts) {
   if (p.mat !== 'muscle') continue;
   p.name = gymNames.find(([, re]) => re.test(label))?.[0];
   if (!p.name) throw new Error(`No gym name for ${label}`);
-  if ((groupOfName.get(p.name) ?? p.group) !== p.group) throw new Error(`${p.name} is in two muscle groups: ${label}`);
+  if (groupOfName.has(p.name) && groupOfName.get(p.name) !== p.group) throw new Error(`${p.name} is in two muscle groups: ${label}`);
   groupOfName.set(p.name, p.group);
 }
 const trees = [0, 1, 2].map((level) => treeOf([...parts.values()].filter((p) => p.level >= level && !(p.inside && level === 0))));
