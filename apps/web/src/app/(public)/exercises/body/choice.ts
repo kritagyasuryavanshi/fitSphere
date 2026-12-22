@@ -2,6 +2,7 @@ import type { MuscleGroup, MusclePart } from '@/lib/exercises';
 
 // The other names on the 3D model, by the muscle whose exercises they show ('' for none). Kept here so a link to one works without the model.
 export const SMALL: Record<string, string[]> = {
+  abdominals: ['Middle line of the abs'],
   abductors: ['Front of the hip (TFL)'],
   adductors: ['Inner thigh'],
   biceps: ['Biceps'],

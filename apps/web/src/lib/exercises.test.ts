@@ -199,6 +199,13 @@ describe('muscle parts', () => {
     for (const ids of Object.values(PARTS)) expect(findExercise(slugOf(ids[0]!))!.level, ids[0]).toBe('beginner');
   });
 
+  it('has a simple shin exercise of our own first', () => {
+    const e = findExercise('wall-toe-raise')!;
+    expect(parts.Shins!.top[0]!.slug).toBe(e.slug);
+    expect([mainTargets(e), e.ours, e.images]).toEqual([['Shins'], true, []]);
+    expect(all.filter((x) => x.ours)).toHaveLength(1);
+  });
+
   it('filters the list by a part, best first', () => {
     const list = filterExercises(all, { muscle: 'Rear delt' });
     expect(list).toHaveLength(PARTS['Rear delt']!.length);

@@ -27,6 +27,7 @@ const layers = ['Outer', 'Middle', 'Deep'];
 // Said in place of "no exercises for this part alone", where that would mislead.
 const notes: Record<string, string> = {
   'Achilles tendon': 'This is a tendon, not a muscle. It joins the calves to the heel, so these are calf exercises.',
+  'Middle line of the abs': 'This is a band of tissue, not a muscle. It joins the left and right abs, so these are for the abs and obliques.',
   'IT band': 'This is a band of tissue, not a muscle, so no exercise trains it directly.',
   'Deep chest': 'This small muscle moves the shoulder blade, and chest exercises do not aim at it. These are for the chest muscles over it.',
 };
@@ -86,8 +87,8 @@ export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Re
     show(muscle, name, view.current?.layerOf(muscle, name) ?? null);
     view.current?.face(from.side);
   };
-  // A muscle that the new layer takes away is no longer picked.
-  const peel = (to: number) => (view.current?.shows(selected, label, to) ? show(selected, label, to) : show(null, null, to));
+  // A muscle that the new layer takes away is no longer picked. After Back the body may still be loading: keep the pick then.
+  const peel = (to: number) => (!view.current || view.current.shows(selected, label, to) ? show(selected, label, to) : show(null, null, to));
   const inGroups = new Set(groups.flatMap((g) => g.parts));
 
   return (
@@ -160,7 +161,7 @@ export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Re
                     <Link href={`/exercises/${e.slug}`} className="group flex flex-col gap-1">
                       <div className="relative aspect-[4/3] overflow-hidden rounded-card bg-mist">
                         {/* unoptimized, as on the exercise list: outside photos would use up the image quota. */}
-                        {e.image ? <Image src={e.image} alt="" fill unoptimized sizes="(min-width: 1024px) 16vw, 45vw" className="object-cover" /> : null}
+                        {e.image ? <Image src={e.image} alt="" fill unoptimized sizes="(min-width: 1024px) 16vw, 45vw" className="object-cover" /> : <span className="flex h-full items-center justify-center text-[14px] text-muted">No photo</span>}
                       </div>
                       <span className="mt-1.5 text-[15px] font-medium">{e.name}</span>
                       <span className="text-[14px] text-muted">{e.note}</span>

@@ -32,7 +32,7 @@ export const PARTS: Record<string, string[]> = {
   'Hip flexors': ['Hip_Flexion_with_Band', 'Flat_Bench_Lying_Leg_Raise', 'Knee_Hip_Raise_On_Parallel_Bars'],
   'Upper calves': ['Standing_Calf_Raises', 'Calf_Press_On_The_Leg_Press_Machine', 'Smith_Machine_Calf_Raise', 'Donkey_Calf_Raises', 'Standing_Dumbbell_Calf_Raise', 'Calf_Raises_-_With_Bands', 'Standing_Barbell_Calf_Raise', 'Rocking_Standing_Calf_Raise'],
   'Lower calves': ['Seated_Calf_Raise', 'Barbell_Seated_Calf_Raise', 'Dumbbell_Seated_One-Leg_Calf_Raise'],
-  Shins: ['Smith_Machine_Reverse_Calf_Raises'],
+  Shins: ['Wall_Toe_Raise', 'Smith_Machine_Reverse_Calf_Raises'],
   'Side ribs (serratus)': ['Barbell_Incline_Shoulder_Raise', 'Dumbbell_Incline_Shoulder_Raise'],
   'Front neck': ['Isometric_Neck_Exercise_-_Front_And_Back'],
   'Side neck': ['Isometric_Neck_Exercise_-_Sides'],
