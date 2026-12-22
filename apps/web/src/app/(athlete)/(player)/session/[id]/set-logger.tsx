@@ -185,7 +185,9 @@ export function SetLogger({
               </>
             ) : target?.change === 'max' ? (
               <>
-                Every set hit {topReps}. The log stops at 500 kg, so stay at <strong>{target.loadKg} kg</strong> and do 2 more reps.
+                Every set hit {topReps}. The log stops at 500 kg, so stay at <strong>{target.loadKg} kg</strong>
+                {/* A set takes at most 200 reps. */}
+                {Number(topReps) <= 198 ? ' and do 2 more reps' : ''}.
               </>
             ) : target ? (
               <>
