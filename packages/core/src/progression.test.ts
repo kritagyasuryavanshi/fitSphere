@@ -19,6 +19,13 @@ describe('nextTarget', () => {
     expect(nextTarget(8, 3, [{ reps: 8, loadKg: 50 }, { reps: 8, loadKg: 50 }, { reps: 9, loadKg: 50 }])).toEqual({ loadKg: 52.5, change: 'increase' });
   });
 
+  it('never suggests more than the 500 kg a set log takes', () => {
+    expect(nextTarget(8, 1, [{ reps: 8, loadKg: 497.5 }])).toEqual({ loadKg: 500, change: 'increase' });
+    expect(nextTarget(8, 1, [{ reps: 8, loadKg: 498 }])).toEqual({ loadKg: 498, change: 'max' });
+    expect(nextTarget(8, 1, [{ reps: 8, loadKg: 500 }])).toEqual({ loadKg: 500, change: 'max' });
+    expect(nextTarget(8, 1, [{ reps: 7, loadKg: 500 }])).toEqual({ loadKg: 500, change: 'keep' });
+  });
+
   it('keeps the weight when any set fell short', () => {
     expect(nextTarget(8, 3, [{ reps: 8, loadKg: 50 }, { reps: 8, loadKg: 50 }, { reps: 7, loadKg: 50 }])).toEqual({ loadKg: 50, change: 'keep' });
   });
