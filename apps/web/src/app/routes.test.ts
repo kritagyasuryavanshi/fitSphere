@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -50,7 +50,7 @@ describe('route audit', () => {
   it('every internal link goes to a route that exists', () => {
     const dead = sources.flatMap((f) =>
       targets(readFileSync(f, 'utf8'))
-        .filter((t) => !t.startsWith('/images/') && !t.startsWith('/_next/') && !routes.some((r) => r.test(t)))
+        .filter((t) => !t.startsWith('/images/') && !t.startsWith('/_next/') && !existsSync(join(SRC, '..', 'public', t)) && !routes.some((r) => r.test(t)))
         .map((t) => `${relative(SRC, f)}: ${t}`),
     );
     expect(dead).toEqual([]);

@@ -204,6 +204,29 @@ async function Sections() {
   );
 }
 
+// The picture only: the 3D model is 3 MB, so it loads on its own page.
+function BodyTeaser() {
+  return (
+    <section aria-labelledby="body" className="bg-ink text-paper">
+      <div className={`${wrap} ${screen} ${split} md:items-center`}>
+        <div className="flex flex-col gap-5 md:col-span-5">
+          <p className={`${eyebrow} text-mist`}>3D muscle map</p>
+          <h2 id="body" className={h2}>
+            Tap a muscle, get its exercises
+          </h2>
+          <p className={`${lead} text-mist`}>Turn the body, tap your side delts, lats or quads, and see which exercises train them, with photos and steps.</p>
+          <Link href="/exercises/body" className={`${buttonClass({ variant: 'volt' })} self-start`}>
+            Open the 3D body
+          </Link>
+        </div>
+        <Link href="/exercises/body" tabIndex={-1} aria-hidden="true" className="zoom relative block aspect-square overflow-hidden rounded-panel md:col-span-7 md:aspect-auto md:h-[min(640px,calc(100svh-200px))]">
+          <Image src="/images/body-3d.webp" alt="" fill sizes="(min-width: 768px) 55vw, 100vw" className="object-contain" />
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 function ForCoaches() {
   return (
     <section aria-labelledby="forcoaches" className="bg-ink text-paper">
@@ -260,6 +283,7 @@ export default function Home({ searchParams }: PageProps<'/'>) {
       </section>
 
       <HomeFinder />
+      <BodyTeaser />
 
       <Suspense fallback={<div className="min-h-screen" />}>
         <Sections />

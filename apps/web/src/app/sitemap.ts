@@ -4,7 +4,7 @@ import { db } from '@/lib/db';
 import { exercises } from '@/lib/exercises';
 import { siteUrl } from '@/lib/site';
 
-const pages = ['/', '/start', '/learn', '/exercises', '/form-check', '/nutrition', '/nutrition/protein', '/nutrition/water', '/programs', '/coaches', '/for-coaches', '/about', '/help', '/legal/privacy', '/legal/terms'];
+const pages = ['/', '/start', '/learn', '/exercises', '/exercises/body', '/form-check', '/nutrition', '/nutrition/protein', '/nutrition/water', '/programs', '/coaches', '/for-coaches', '/about', '/help', '/legal/privacy', '/legal/terms'];
 
 // Sample lessons are placeholders until a coach replaces them, so they are left out here and marked noindex on their page.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

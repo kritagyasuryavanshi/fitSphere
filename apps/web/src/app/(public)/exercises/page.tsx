@@ -1,11 +1,11 @@
-import { Tag } from '@fitsphere/ui';
+import { buttonClass, Tag } from '@fitsphere/ui';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { FilterForm } from '@/app/(public)/learn/[category]/filter-form';
 import { humanise } from '@/lib/content';
-import { type Exercise, type ExerciseFilter, exercises, filterChoices, filterExercises, lessonFor } from '@/lib/exercises';
+import { type Exercise, type ExerciseFilter, exercises, filterChoices, filterExercises, lessonFor, mainTargets, muscleLabel } from '@/lib/exercises';
 
 export const metadata: Metadata = { title: 'Exercise list with steps and muscles worked · FitSphere', description: 'Steps, photos and worked muscles for hundreds of exercises.' };
 
@@ -35,7 +35,7 @@ function ExerciseTile({ e }: { e: Exercise }) {
           <span className="flex h-full items-center justify-center text-[14px] text-muted">No photo</span>
         )}
       </div>
-      <span className="mt-2.5 text-[13px] font-semibold">{humanise(e.primaryNames[0] ?? e.category)}</span>
+      <span className="mt-2.5 text-[13px] font-semibold">{mainTargets(e)[0] ?? humanise(e.category)}</span>
       <span className="text-[16px] font-medium">{e.name}</span>
       <span className="text-[15px] text-muted">{[humanise(e.level), humanise(e.equipment)].join(' · ')}</span>
       {lessonFor(e.slug) ? <span className="self-start rounded-pill bg-volt px-2.5 py-0.5 text-[13px] font-semibold">Full lesson</span> : null}
@@ -55,7 +55,7 @@ async function Results({ searchParams }: PageProps<'/exercises'>) {
   }
   const shown = filterExercises(all, f);
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
-  const page = Math.min(pages, Math.max(1, Number(one(sp.page)) || 1));
+  const page = Math.min(pages, Math.max(1, Math.floor(Number(one(sp.page))) || 1));
   const slice = shown.slice((page - 1) * PER_PAGE, page * PER_PAGE);
 
   return (
@@ -74,7 +74,7 @@ async function Results({ searchParams }: PageProps<'/exercises'>) {
                 <option value="">Any</option>
                 {choices[k].map((v) => (
                   <option key={v} value={v}>
-                    {humanise(v)}
+                    {k === 'muscle' ? muscleLabel(v) : humanise(v)}
                   </option>
                 ))}
               </select>
@@ -125,6 +125,19 @@ export default function ExercisesPage(props: PageProps<'/exercises'>) {
           Steps, photos and worked muscles from a public exercise database. A FitSphere coach has not checked these; the coach-checked lessons are in Learn.
         </p>
       </div>
+      {/* A picture, not the 3 MB model: that loads on its own page. */}
+      <Link href="/exercises/body" className="group relative flex min-h-[220px] items-center overflow-hidden rounded-panel bg-ink text-paper hover:text-paper md:min-h-[300px]">
+        <span className="relative z-10 flex w-[58%] flex-col items-start gap-4 p-5 pr-0 md:w-1/2 md:p-10">
+          <span className="font-display text-[34px] uppercase leading-[0.94] md:text-[56px]">Tap a muscle, get its exercises</span>
+          <span className={`whitespace-nowrap max-md:px-5 ${buttonClass({ variant: 'volt' })}`}>Open the 3D body</span>
+        </span>
+        <span className="absolute inset-y-0 right-0 w-[44%] overflow-hidden md:w-1/2">
+          {/* A phone has room for one figure, a wide screen for front and back. */}
+          <span className="absolute -left-10 top-4 aspect-square h-[170%] md:inset-x-0 md:top-3 md:aspect-auto md:h-full">
+          <Image src="/images/body-3d.webp" alt="" fill priority sizes="(min-width: 768px) 50vw, 100vw" className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none" />
+          </span>
+        </span>
+      </Link>
       <Suspense fallback={<div className="min-h-screen" />}>
         <Results {...props} />
       </Suspense>

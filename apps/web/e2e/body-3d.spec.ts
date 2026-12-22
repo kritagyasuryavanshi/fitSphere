@@ -1,0 +1,114 @@
+import { expect, test } from '@playwright/test';
+
+test('tap a muscle on the 3D body, turn it, then open an exercise and come back', async ({ page }) => {
+  test.slow(); // software WebGL
+  await page.goto('/exercises');
+  await page.getByRole('link', { name: /Open the 3D body/ }).click();
+  const body = page.getByTestId('body-3d');
+  await expect(body).toHaveAttribute('data-state', 'ready', { timeout: 40_000 });
+  await body.scrollIntoViewIfNeeded();
+  const box = (await body.boundingBox())!;
+  const at = (x: number, y: number) => ({ position: { x: box.width / 2 + x * box.height, y: y * box.height } });
+
+  await body.click(at(0.04, 0.26));
+  await expect(page.getByRole('heading', { level: 2, name: 'Mid chest' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Chest', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+  // The upper chest brings incline work, not any chest exercise.
+  await body.click(at(0.045, 0.21));
+  await expect(page.getByRole('heading', { level: 2, name: 'Upper chest' })).toBeVisible();
+  await expect(page.getByRole('listitem').getByRole('link').first()).toContainText('Barbell Incline Bench Press');
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 2, name: 'Upper chest' })).toBeVisible();
+  await expect(body).toHaveAttribute('data-state', 'ready', { timeout: 40_000 });
+  await body.scrollIntoViewIfNeeded();
+
+  // The same spot on the other side is a back muscle, so a turn really turned the body.
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await body.click(at(0.04, 0.47));
+  await expect(page.getByRole('heading', { level: 2, name: 'Glutes' })).toBeVisible();
+
+  // The lower traps are traps, not the middle back.
+  await body.click(at(0.02, 0.27));
+  await expect(page.getByRole('heading', { level: 2, name: /^(Mid|Lower) traps$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Traps', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Part of: Traps. Suggested exercises for this muscle.')).toBeVisible();
+  await body.click(at(0.04, 0.47));
+
+  // A sideways drag turns the body and picks nothing.
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.3, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.getByRole('heading', { level: 2, name: 'Glutes' })).toBeVisible();
+
+  await page.getByRole('listitem').getByRole('link').first().click();
+  await expect(page).toHaveURL(/\/exercises\/(?!body)/);
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 2, name: 'Glutes' })).toBeVisible();
+});
+
+test('hovering a muscle names it before the click', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'a finger cannot hover');
+  test.slow(); // software WebGL
+  await page.goto('/exercises/body');
+  const body = page.getByTestId('body-3d');
+  await expect(body).toHaveAttribute('data-state', 'ready', { timeout: 40_000 });
+  const box = (await body.boundingBox())!;
+  await body.hover({ position: { x: box.width / 2 + 0.07 * box.height, y: 0.58 * box.height } });
+  await expect(body.getByText('Quads', { exact: true })).toBeVisible();
+  // Hovering picks nothing.
+  await expect(page.getByRole('heading', { level: 2, name: 'Quads' })).toHaveCount(0);
+});
+
+test('a finger tap names a muscle in gym words, and a deeper layer shows other muscles', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'touch only');
+  test.slow(); // software WebGL
+  await page.goto('/exercises/body');
+  const body = page.getByTestId('body-3d');
+  await expect(body).toHaveAttribute('data-state', 'ready', { timeout: 40_000 });
+  const tap = async (x: number, y: number) => {
+    await body.scrollIntoViewIfNeeded();
+    const box = (await body.boundingBox())!;
+    await page.touchscreen.tap(box.x + box.width / 2 + x * box.height, box.y + y * box.height);
+  };
+  await tap(0.105, 0.23);
+  await expect(page.getByText(/Part of: Shoulders\./)).toBeVisible();
+  await page.getByRole('button', { name: 'Middle', exact: true }).click();
+  await tap(0.055, 0.27);
+  await expect(page.getByText(/Part of: Chest\./)).toBeVisible();
+});
+
+test('without WebGL the page says so and the buttons still work', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.goto('/exercises/body');
+  await expect(page.getByText('The 3D body did not load.')).toBeVisible({ timeout: 40_000 });
+  await page.getByRole('button', { name: 'Biceps' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Biceps' })).toBeVisible();
+  // Every part with exercises has a button too.
+  await page.getByRole('button', { name: 'Shoulders' }).click();
+  await page.getByRole('button', { name: 'Rear delt' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Rear delt' })).toBeVisible();
+  await page.getByRole('button', { name: 'Shins' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Shins' })).toBeVisible();
+});
+
+test('a button turns the body and peels to a deep muscle', async ({ page }) => {
+  test.slow(); // software WebGL
+  await page.goto('/exercises/body?muscle=shoulders');
+  await expect(page.getByTestId('body-3d')).toHaveAttribute('data-state', 'ready', { timeout: 40_000 });
+  await expect(page.getByRole('button', { name: 'Outer', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Biceps', exact: true }).click();
+  await page.getByRole('button', { name: 'Brachialis' }).click();
+  await expect(page.getByRole('button', { name: 'Middle', exact: true })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('without the 3D model the muscle buttons still work', async ({ page }) => {
+  await page.route('**/models/body.glb', (r) => r.abort());
+  await page.goto('/exercises/body');
+  await expect(page.getByText('The 3D body did not load.')).toBeVisible({ timeout: 40_000 });
+  await page.getByRole('button', { name: 'Biceps' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Biceps' })).toBeVisible();
+});
