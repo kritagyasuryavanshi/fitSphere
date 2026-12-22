@@ -23,7 +23,7 @@ export function BodyPicker({ groups }: { groups: MuscleGroup[] }) {
   useEffect(() => {
     const stop = new AbortController();
     import('./body-view')
-      .then(({ createBodyView }) => createBodyView(host.current!, groups.map((g) => g.muscle), show, stop.signal))
+      .then(({ createBodyView }) => createBodyView(host.current!, Object.fromEntries(groups.map((g) => [g.muscle, g.label])), show, stop.signal))
       .then((v) => {
         if (stop.signal.aborted) return v?.dispose();
         view.current = v;

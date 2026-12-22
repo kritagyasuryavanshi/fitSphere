@@ -1,8 +1,7 @@
-import { AmbientLight, Color, DirectionalLight, type Material, type Mesh, MeshStandardMaterial, PerspectiveCamera, Raycaster, Scene, Vector2, WebGLRenderer } from 'three';
+import { AmbientLight, CanvasTexture, Color, DirectionalLight, HemisphereLight, type Material, type Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Mesh as Solid, Raycaster, Scene, Vector2, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MAIN } from '@/components/muscle-map';
 
 // The 3D body, loaded only on /exercises/body. The model has one named node per muscle (scripts/build-body.mjs).
 
@@ -10,9 +9,89 @@ export type BodyView = { select: (muscle: string | null) => void; face: (side: '
 
 const HEIGHT = 1.75;
 const AIM = 0.79;
-const colours: Record<string, string> = { muscle: '#a09a94', tendon: '#cfc9bf', skin: '#b5afa8', bone: '#d8d2c6' };
+const colours: Record<string, string> = { muscle: '#a8452c', skin: '#d6a77f', hair: '#3a3532', bone: '#e9e4da' };
+const TENDON = '#efebe4';
+const LIT = '#ff8a5c';
+const PICKED = '#d4f000'; // volt
 
-export async function createBodyView(host: HTMLElement, pickable: readonly string[], onPick: (muscle: string) => void, signal: AbortSignal): Promise<BodyView | null> {
+/** Muscle and skin shading from what the build baked in: closeness of other parts, tendon, and the fibre direction. */
+function bodyMaterial(part: string) {
+  const glow = { value: new Color(colours[part]) };
+  const material = new MeshStandardMaterial({ color: '#ffffff', roughness: part === 'muscle' ? 0.5 : 0.7 });
+  const fibres = part === 'muscle';
+  material.onBeforeCompile = (s) => {
+    s.uniforms.belly = glow;
+    s.uniforms.tendon = { value: new Color(TENDON) };
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', `#include <common>\nattribute vec4 _shade; varying vec4 vShade; ${fibres ? 'attribute vec4 _fibre; varying vec3 vFibre;' : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvShade = _shade; ${fibres ? 'vFibre = _fibre.xyz;' : ''}`);
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform vec3 belly; uniform vec3 tendon; varying vec4 vShade;
+        ${fibres ? 'varying vec3 vFibre;' : ''}
+        float hash3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+        float noise3(vec3 p) {
+          vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+          return mix(mix(mix(hash3(i), hash3(i + vec3(1,0,0)), f.x), mix(hash3(i + vec3(0,1,0)), hash3(i + vec3(1,1,0)), f.x), f.y),
+                     mix(mix(hash3(i + vec3(0,0,1)), hash3(i + vec3(1,0,1)), f.x), mix(hash3(i + vec3(0,1,1)), hash3(i + vec3(1,1,1)), f.x), f.y), f.z);
+        }`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        float pale = ${fibres ? 'smoothstep(.25, .8, vShade.g)' : '0.'};
+        float strand = .5;
+        ${
+          fibres
+            ? `// Bundles about 1 cm and strands about 4 mm wide; each fades out before it is too fine for the screen.
+        float px = length(fwidth(vFibre));
+        strand = mix(.5, noise3(vFibre * 110. + 40.), 1. - smoothstep(.003, .008, px)) * .55 + mix(.5, noise3(vFibre * 300. + 90.), 1. - smoothstep(.0012, .003, px)) * .45;`
+            : ''
+        }
+        float open = smoothstep(.2, .95, vShade.r);
+        vec3 base = mix(belly * (.62 + .76 * strand), tendon * (.9 + .2 * strand), pale);
+        // Grooves go dark and warm, not grey.
+        diffuseColor.rgb = base * mix(vec3(.2, .1, .08), vec3(1.), open);`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        ${
+          fibres
+            ? `// The strands also catch the light.
+        vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+        vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+        float det = dot(sx, r1);
+        float h = strand * .0022 * (1. - .6 * pale);
+        vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+        normal = normalize(abs(det) * normal - grad);`
+            : ''
+        }`,
+      );
+  };
+  material.customProgramCacheKey = () => (fibres ? 'muscle' : 'plain');
+  return { material, glow };
+}
+
+/** A soft round shadow on the floor. */
+function floorShadow() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  const fade = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+  fade.addColorStop(0, 'rgba(20,16,14,.5)');
+  fade.addColorStop(1, 'rgba(20,16,14,0)');
+  g.fillStyle = fade;
+  g.fillRect(0, 0, 128, 128);
+  const plane = new Solid(new PlaneGeometry(1, 0.7), new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false }));
+  plane.rotation.x = -Math.PI / 2;
+  plane.position.y = 0.002;
+  return plane;
+}
+
+export async function createBodyView(host: HTMLElement, labels: Record<string, string>, onPick: (muscle: string) => void, signal: AbortSignal): Promise<BodyView | null> {
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/models/body.glb');
   if (signal.aborted) return null;
 
@@ -22,17 +101,20 @@ export async function createBodyView(host: HTMLElement, pickable: readonly strin
   host.append(canvas);
 
   const scene = new Scene();
-  const key = new DirectionalLight('#ffffff', 2.6);
-  key.position.set(2.2, 2.4, 1.2);
+  const key = new DirectionalLight('#fff4ea', 2.1);
+  key.position.set(1.8, 2.2, 1.6);
+  const fill = new DirectionalLight('#e8f0ff', 0.35);
+  fill.position.set(-2.4, 0.4, 1.4);
   const rim = new DirectionalLight('#ffffff', 1.4);
-  rim.position.set(-2, 1, -1.5);
+  rim.position.set(-1.6, 1.6, -2.2);
   const camera = new PerspectiveCamera(28, 1, 0.1, 20);
   // The lights hang on the camera, so the side in view is always lit.
-  camera.add(key, rim);
-  scene.add(camera, new AmbientLight('#ffffff', 0.55), gltf.scene);
+  camera.add(key, fill, rim);
+  const shadow = floorShadow();
+  scene.add(camera, new AmbientLight('#ffffff', 0.25), new HemisphereLight('#ffffff', '#a08c80', 0.75), gltf.scene, shadow);
 
   // One material per muscle, so each can light up alone.
-  const byMuscle = new Map<string, MeshStandardMaterial>();
+  const byMuscle = new Map<string, { glow: { value: Color }; material: MeshStandardMaterial }>();
   const meshes: Mesh[] = [];
   const muscleOf = new Map<Mesh, string>();
   const materials: Material[] = [];
@@ -42,32 +124,44 @@ export async function createBodyView(host: HTMLElement, pickable: readonly strin
     node.traverse((o) => {
       const mesh = o as Mesh;
       if (!mesh.isMesh) return;
-      const part = (mesh.material as Material).name;
-      const material = new MeshStandardMaterial({ color: colours[part], roughness: 0.62 });
-      mesh.material = material;
-      materials.push(material);
+      const look = bodyMaterial((mesh.material as Material).name);
+      mesh.material = look.material;
+      materials.push(look.material);
       meshes.push(mesh);
-      if (!pickable.includes(name)) return;
+      if (!labels[name]) return;
       muscleOf.set(mesh, name);
-      if (part === 'muscle') byMuscle.set(name, material);
+      byMuscle.set(name, look);
     });
   }
+
+  // The name of the muscle under the pointer.
+  const tag = document.createElement('div');
+  tag.setAttribute('aria-hidden', 'true');
+  tag.className = 'pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap rounded-pill bg-ink px-3 py-1.5 text-[13px] font-semibold text-paper';
+  tag.hidden = true;
+  host.append(tag);
 
   let selected: string | null = null;
   let hovered: string | null = null;
   let queued = 0;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const target = new Color();
   const draw = () => {
     queued ||= requestAnimationFrame(() => {
       queued = 0;
+      let moving = false;
+      for (const [name, { glow, material }] of byMuscle) {
+        target.set(name === selected ? PICKED : name === hovered ? LIT : colours.muscle!);
+        const lift = name === hovered ? 0.18 : 0;
+        const left = Math.abs(glow.value.r - target.r) + Math.abs(glow.value.g - target.g) + Math.abs(glow.value.b - target.b);
+        const step = calm || left < 0.01 ? 1 : 0.25;
+        glow.value.lerp(target, step);
+        material.emissive.copy(glow.value).multiplyScalar(lift);
+        if (step < 1) moving = true;
+      }
       renderer.render(scene, camera);
+      if (moving) draw();
     });
-  };
-  const paint = () => {
-    for (const [name, m] of byMuscle) {
-      m.color = new Color(name === selected ? MAIN : colours.muscle);
-      m.emissive = new Color(name === hovered && name !== selected ? '#4a1016' : '#000000');
-    }
-    draw();
   };
 
   const controls = new OrbitControls(camera, canvas);
@@ -97,7 +191,7 @@ export async function createBodyView(host: HTMLElement, pickable: readonly strin
     camera.updateProjectionMatrix();
     // Far enough for the whole body: its height, or its width with the arms out on a narrow screen.
     const half = Math.tan(((camera.fov / 2) * Math.PI) / 180);
-    distance = Math.max((HEIGHT * 0.58) / half, 0.42 / (half * camera.aspect)) + 0.2;
+    distance = Math.max((HEIGHT * 0.57) / half, 0.42 / (half * camera.aspect)) + 0.2;
     camera.position.sub(controls.target).setLength(distance).add(controls.target);
     draw();
   };
@@ -114,38 +208,53 @@ export async function createBodyView(host: HTMLElement, pickable: readonly strin
     return (hit && muscleOf.get(hit.object as Mesh)) ?? null;
   };
 
-  let down: { x: number; y: number } | null = null;
-  const onDown = (e: PointerEvent) => {
-    down = e.isPrimary ? { x: e.clientX, y: e.clientY } : null;
-  };
-  const onUp = (e: PointerEvent) => {
-    // A drag turns the body; only a still press picks a muscle.
-    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) return;
-    down = null;
-    const m = muscleAt(e);
-    if (m) onPick(m);
-  };
-  const onMove = (e: PointerEvent) => {
-    if (e.pointerType !== 'mouse' || e.buttons) return;
-    const m = muscleAt(e);
+  const light = (m: string | null, e?: PointerEvent) => {
+    if (e && m) {
+      const r = host.getBoundingClientRect();
+      tag.textContent = labels[m]!;
+      tag.hidden = false;
+      const x = Math.min(Math.max(e.clientX - r.left - tag.offsetWidth / 2, 8), r.width - tag.offsetWidth - 8);
+      tag.style.transform = `translate(${x}px, ${Math.max(e.clientY - r.top - 48, 8)}px)`;
+    } else tag.hidden = true;
     if (m === hovered) return;
     hovered = m;
     canvas.style.cursor = m ? 'pointer' : 'grab';
-    paint();
+    draw();
+  };
+
+  let down: { x: number; y: number } | null = null;
+  const onDown = (e: PointerEvent) => {
+    down = e.isPrimary ? { x: e.clientX, y: e.clientY } : null;
+    // A finger cannot hover, so a press lights the muscle.
+    if (down) light(muscleAt(e), e);
+  };
+  const onUp = (e: PointerEvent) => {
+    // A drag turns the body; only a still press picks a muscle.
+    const still = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 8;
+    down = null;
+    const m = still ? muscleAt(e) : null;
+    if (m) onPick(m);
+    if (e.pointerType !== 'mouse') light(null);
+  };
+  const onMove = (e: PointerEvent) => {
+    if (down) {
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) light(null);
+    } else if (e.pointerType === 'mouse') light(muscleAt(e), e);
   };
   const onLeave = () => {
-    hovered = null;
-    paint();
+    down = null;
+    light(null);
   };
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerleave', onLeave);
+  canvas.addEventListener('pointercancel', onLeave);
 
   return {
     select(muscle) {
       selected = muscle;
-      paint();
+      draw();
     },
     face,
     dispose() {
@@ -154,7 +263,11 @@ export async function createBodyView(host: HTMLElement, pickable: readonly strin
       controls.dispose();
       for (const m of meshes) m.geometry.dispose();
       for (const m of materials) m.dispose();
+      shadow.geometry.dispose();
+      shadow.material.map?.dispose();
+      shadow.material.dispose();
       renderer.dispose();
+      tag.remove();
       canvas.remove();
     },
   };

@@ -32,6 +32,19 @@ test('tap a muscle on the 3D body, turn it, then open an exercise and come back'
   await expect(page.getByRole('heading', { level: 2, name: 'Glutes' })).toBeVisible();
 });
 
+test('hovering a muscle names it before the click', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'a finger cannot hover');
+  test.slow(); // software WebGL
+  await page.goto('/exercises/body');
+  const body = page.getByTestId('body-3d');
+  await expect(body).toHaveAttribute('data-state', 'ready', { timeout: 40_000 });
+  const box = (await body.boundingBox())!;
+  await body.hover({ position: { x: box.width / 2 + 0.07 * box.height, y: 0.58 * box.height } });
+  await expect(body.getByText('Quads', { exact: true })).toBeVisible();
+  // Hovering picks nothing.
+  await expect(page.getByRole('heading', { level: 2, name: 'Quads' })).toHaveCount(0);
+});
+
 test('without the 3D model the muscle buttons still work', async ({ page }) => {
   await page.route('**/models/body.glb', (r) => r.abort());
   await page.goto('/exercises/body');
