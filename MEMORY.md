@@ -29,7 +29,7 @@ Other notes: `docs/memory/INDEX.md`. Owner items: `TASKS.md`. Board: https://cla
 ## Money terms (owner, 2026-11-20; O-05)
 - Platform fee 15% (`fee_bps=1500`); FitSphere pays the gateway fee from it.
 - Full refund within 7 days of the first payment, none on renewals. 1:1 sessions are refundable up to 24 hours before.
-- Coach payouts are held 7 days; a session payout is held to the day before the session.
+- Coach payouts are held 7 days after payment; a session payout until the later of that and 24 hours before the session.
 - Payments are parked. Razorpay Route needs more than ₹40 lakh turnover, so the plan is to ask Cashfree for Easy Split. `marketplace.md`
 
 ## Owner choices that still hold

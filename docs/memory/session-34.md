@@ -13,14 +13,13 @@ Follows [[session-33]]. Touched: [[memory-system]], [[tooling]], [[owner-decisio
 
 ## Done
 - #178: the set logger never suggests more than the 500 kg a log takes.
-- #179: a 3D body at `/exercises/body` that people turn and tap. Its decision note comes with that PR.
+- #179: a 3D body at `/exercises/body` that people turn and tap: about 200 named muscles in three layers. Its decision note comes with that PR.
 - The owner asked for new rules and memory in place of those written for older models. `CLAUDE.md`, `AGENTS.md` and `MEMORY.md` are rewritten and shorter. The old `MEMORY.md` is kept word for word in [[state-log-2026]].
 
 ## Bugs and errors
-- Codex's sign-in was revoked, so it did not review #178 or #179.
+- Codex's sign-in was revoked early on; the owner signed in again and it reviewed #178, #179 and #180. Its findings are fixed in each PR.
 - The phone run of the exercise filter e2e test is flaky on the local dev server: it can pick a filter before the page script is ready.
 
 ## Needs you
 - Say "merge" for #178 and #179.
 - Decide: should a coach's fixed load beat the automatic +2.5 kg suggestion?
-- Sign in to Codex again.

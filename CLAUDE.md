@@ -25,11 +25,11 @@ Plans are in `docs/plans/`; its `board.json` is the task list. Commands that run
 - For database changes, with Docker running: `npm run db:start`, `npm run db:reset`, `npm run test:db`, then `npm run db:types`.
 
 ## Approval
-Allowed without asking: commits, pushing a branch, opening a PR, read-only production queries, and pushing docs or memory notes to `main`.
+Allowed without asking: commits, pushing a branch, opening a PR and read-only production queries.
 
 Ask the owner first, every time:
-- **Merging a PR, or pushing code to `main`.** Every push to `main` deploys production. Wait for green CI on the PR's head commit, then for the owner's "merge".
-- **Production migrations** (`supabase db push --remote`) and any other production write. When the owner says yes, push the migration before you merge its PR.
+- **Merging a PR, or any push to `main`, docs included.** Every push to `main` deploys production. First have green CI on the PR's head commit and its reviews done: Codex and `/code-review`, plus `/security-review` for sign-in, access or payment changes. Then wait for the owner's "merge", and check the live site after it.
+- **Production migrations** (`supabase db push --remote`) and any other production write. Before you ask, have green CI on the head commit and a clean `--dry-run`. When the owner says yes, push the migration before you merge its PR.
 - **Secrets and environment variables**, in Vercel, Supabase or GitHub.
 - **Spending, new accounts, and deleting data.**
 
