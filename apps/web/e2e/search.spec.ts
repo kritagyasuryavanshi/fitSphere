@@ -26,6 +26,12 @@ test.describe('search', () => {
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page).toHaveURL(/\/search\?q=barbell\+squat/);
     await expect(page.getByRole('region', { name: 'In the exercise list' }).getByRole('link', { name: /Barbell Squat/ }).first()).toHaveAttribute('href', /^\/exercises\//);
+    // The counts include that list, and Drills leaves it out.
+    await expect(page.getByRole('link', { name: /^All [1-9]/ })).toBeVisible();
+    await expect(page.getByRole('status')).toHaveText(/^[1-9]\d* results? for/);
+    await page.getByRole('link', { name: /^Drills \d+/ }).click();
+    await expect(page).toHaveURL(/type=drill/);
+    await expect(page.getByRole('region', { name: 'In the exercise list' }).filter({ visible: true })).toHaveCount(0);
   });
 
   test('no match says so', async ({ page }) => {

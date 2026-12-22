@@ -30,14 +30,18 @@ async function Results({ searchParams }: PageProps<'/search'>) {
   if (error) throw error;
   const names = await authorNames(data.map((r) => r.author_id));
   const shown = type === 'all' ? data : data.filter((r) => r.kind === type);
-  const reference = filterExercises(exercises(), { q });
+  // The exercise list counts as exercises, so it belongs to All and Exercises.
+  const found = filterExercises(exercises(), { q });
+  const listed = (t: string) => (t === 'all' || t === 'exercise' ? found : []);
+  const reference = listed(type);
+  const total = shown.length + reference.length;
   const href = (t: string) => `/search?${new URLSearchParams(t === 'all' ? { q } : { q, type: t })}`;
 
   return (
     <>
       <nav aria-label="Result types" className="mt-6 flex flex-wrap gap-2">
         {types.map((t) => {
-          const count = t.id === 'all' ? data.length : data.filter((r) => r.kind === t.id).length;
+          const count = (t.id === 'all' ? data.length : data.filter((r) => r.kind === t.id).length) + listed(t.id).length;
           const current = t.id === type;
           return (
             <Link
@@ -52,7 +56,7 @@ async function Results({ searchParams }: PageProps<'/search'>) {
         })}
       </nav>
       <p className="m-0 mt-6 text-[16px] font-medium" role="status">
-        {shown.length} {shown.length === 1 ? 'result' : 'results'} for “{q}”{reference.length ? `, and ${reference.length} in the exercise list` : ''}
+        {total} {total === 1 ? 'result' : 'results'} for “{q}”
       </p>
       <ul aria-label="Results" className="m-0 mt-2 flex list-none flex-col p-0">
         {shown.map((r) => {
@@ -73,7 +77,7 @@ async function Results({ searchParams }: PageProps<'/search'>) {
           );
         })}
       </ul>
-      {!shown.length && !reference.length ? <p className="m-0 mt-4 text-[16px] text-muted">Try a shorter word, or browse the library.</p> : null}
+      {!total ? <p className="m-0 mt-4 text-[16px] text-muted">Try a shorter word, or browse the library.</p> : null}
       {reference.length ? (
         <section aria-labelledby="reference" className="mt-10">
           <h2 id="reference" className="m-0 text-[20px] font-medium">
