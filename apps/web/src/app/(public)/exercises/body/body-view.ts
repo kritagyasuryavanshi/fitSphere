@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // The 3D body, loaded only on /exercises/body. The model has one named node per muscle (scripts/build-body.mjs).
 
-/** One named muscle. `group` is the muscle name the exercise list uses, or null when no exercise there targets it. */
+/** One muscle by its gym name, such as "Side delt"; several parts of the model can share it. `group` is the muscle name the exercise list uses, or null when no exercise there targets it. */
 export type BodyMuscle = { label: string; group: string | null };
 export type BodyView = {
   /** Lights a group, and brightest the one named muscle in it, if given. */
@@ -165,8 +165,8 @@ export async function createBodyView(host: HTMLElement, onPick: (muscle: BodyMus
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const target = new Color();
   const colourOf = (m: BodyMuscle) => {
-    if (m === hovered && m.label !== picked.label) return LIT;
     if (m.label === picked.label) return PICKED;
+    if (m.label === hovered?.label) return LIT;
     if (picked.group && m.group === picked.group) return picked.label ? MATE : PICKED;
     return colours.muscle!;
   };
@@ -177,7 +177,7 @@ export async function createBodyView(host: HTMLElement, onPick: (muscle: BodyMus
       const left = Math.abs(glow.value.r - target.r) + Math.abs(glow.value.g - target.g) + Math.abs(glow.value.b - target.b);
       const step = calm || left < 0.01 ? 1 : 0.25;
       glow.value.lerp(target, step);
-      material.emissive.copy(glow.value).multiplyScalar(muscle === hovered ? 0.18 : 0);
+      material.emissive.copy(glow.value).multiplyScalar(muscle.label === hovered?.label ? 0.18 : 0);
       if (step < 1) moving = true;
     }
     renderer.render(scene, camera);
@@ -242,7 +242,7 @@ export async function createBodyView(host: HTMLElement, onPick: (muscle: BodyMus
       const x = Math.min(Math.max(e.clientX - r.left - tag.offsetWidth / 2, 8), r.width - tag.offsetWidth - 8);
       tag.style.transform = `translate(${x}px, ${Math.max(e.clientY - r.top - 48, 8)}px)`;
     } else tag.hidden = true;
-    if (m === hovered) return;
+    if (m?.label === hovered?.label) return;
     hovered = m;
     canvas.style.cursor = m ? 'pointer' : 'grab';
     draw();

@@ -40,12 +40,12 @@ test('hovering a muscle names it before the click', async ({ page, isMobile }) =
   await expect(body).toHaveAttribute('data-state', 'ready', { timeout: 40_000 });
   const box = (await body.boundingBox())!;
   await body.hover({ position: { x: box.width / 2 + 0.07 * box.height, y: 0.58 * box.height } });
-  await expect(body.getByText(/^(Rectus femoris|Vastus lateralis|Vastus medialis)$/)).toBeVisible();
+  await expect(body.getByText('Quads', { exact: true })).toBeVisible();
   // Hovering picks nothing.
   await expect(page.getByRole('heading', { level: 2, name: 'Quads' })).toHaveCount(0);
 });
 
-test('a finger tap picks a small muscle, and a deeper layer shows other muscles', async ({ page, isMobile }) => {
+test('a finger tap names a muscle in gym words, and a deeper layer shows other muscles', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'touch only');
   test.slow(); // software WebGL
   await page.goto('/exercises/body');
@@ -56,11 +56,11 @@ test('a finger tap picks a small muscle, and a deeper layer shows other muscles'
     const box = (await body.boundingBox())!;
     await page.touchscreen.tap(box.x + box.width / 2 + x * box.height, box.y + y * box.height);
   };
-  await tap(0.07, 0.58);
-  await expect(page.getByText(/You picked the (rectus femoris|vastus lateralis|vastus medialis)\./)).toBeVisible();
+  await tap(0.105, 0.23);
+  await expect(page.getByText('Side delt is part of this group.')).toBeVisible();
   await page.getByRole('button', { name: 'Middle', exact: true }).click();
-  await tap(0.05, 0.58);
-  await expect(page.getByText('You picked the vastus intermedius.')).toBeVisible();
+  await tap(0.055, 0.27);
+  await expect(page.getByText('Deep chest is part of this group.')).toBeVisible();
 });
 
 test('without WebGL the page says so and the buttons still work', async ({ page }) => {

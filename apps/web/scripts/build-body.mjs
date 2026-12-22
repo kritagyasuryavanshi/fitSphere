@@ -29,7 +29,7 @@ const groups = [
   ['biceps', /biceps_brachii|^Brachialis/],
   ['triceps', /triceps_brachii|^Anconeus/],
   ['forearms', /^(Brachioradialis|Palmaris_longus|Supinator|Pronator_quadratus|Extensor_indicis)|carpi_(radialis|ulnaris)|pronator_teres|flexor_digitorum_superficialis|Flexor_digitorum_profundus|^Extensor_digitorum[lr]|^Extensor_digiti_minimi|Abductor_pollicis_longus|Extensor_pollicis|Flexor_pollicis_longus/],
-  ['abdominals', /^(Rectus_abdominis|(External|Internal)_abdominal_oblique|Transversus_abdominis|Pyramidalis)/],
+  ['abdominals', /^(Rectus_abdominis|(External|Internal)_abdominal_oblique|Transversus_abdominis|Pyramidalis|Linea_alba)/],
   ['glutes', /^Gluteus_maximus/],
   ['abductors', /^Gluteus_(medius|minimus)|^Tensor_fasciae/],
   ['adductors', /^\(?(Adductor_(longus|magnus|brevis|minimus)|Gracilis|Pectineus)/],
@@ -42,7 +42,41 @@ const groups = [
 const skip = /bursa|sheath|fascia[l_]?(?!e_lata)|retinaculum|septum|Cross_Section|Platysma|_ligament|_arch|aponeurosis_|Palmar_aponeurosis|Plantar_aponeurosis|genioglossus|hyoglossus|palato|tarsus|tendinous_ring|(Inferior|Superior|Medial|Lateral)_rectus_m|(Superior|Inferior)_oblique_m|palpebrae|anal|analis|coccygeus|levator_ani|pharyn|arytenoid|cricothyroid|Diaphragm|Innermost_intercostal|Transversus_thoracis/i;
 // Flat tendon sheets that hide the abs and the lower back.
 const dropTendon = /^(External_abdominal_oblique|Latissimus)/;
-const rename = { Ascending_part_of_trapezius: 'Upper trapezius', Transverse_part_of_trapezius: 'Middle trapezius', Descending_part_of_trapezius: 'Lower trapezius', Bucinator: 'Buccinator', Iliotibial_tract: 'Iliotibial band', Calcaneal_tendon: 'Achilles tendon' };
+const rename = { Ascending_part_of_trapezius: 'Upper trapezius', Transverse_part_of_trapezius: 'Middle trapezius', Descending_part_of_trapezius: 'Lower trapezius' };
+
+// Gym names, for beginners: anatomy name -> what people say in the gym. The first match wins.
+// Parts that share a gym name light up together, so one name must stay inside one exercise-list muscle.
+const gymNames = [
+  ['Front delt', /^Clavicular part of deltoid/], ['Side delt', /^Acromial part/], ['Rear delt', /^Scapular spinal part/],
+  ['Rotator cuff', /spinatus$|^Teres minor|^Subscapularis/],
+  ['Upper chest', /^Clavicular head of pectoralis/], ['Mid chest', /^Sternocostal head/], ['Lower chest', /^Abdominal part of pectoralis/], ['Deep chest', /^Pectoralis minor/],
+  ['Upper traps', /^Upper trapezius/], ['Mid traps', /^Middle trapezius/], ['Lower traps', /^Lower trapezius/], ['Rhomboids', /^Rhomboid/],
+  ['Lats', /^Latissimus|^Teres major/],
+  ['Lower back', /^(Iliocostalis lumborum|Multifidus lumborum|Quadratus lumborum)/],
+  ['Spine muscles', /^(Iliocostalis thoracis|Longissimus thoracis|(Semis|S)pinalis thoracis|Multifidus thoracis|Rotatores)/],
+  ['Biceps', /biceps brachii|^Brachialis/], ['Triceps', /triceps brachii|^Anconeus/],
+  ['Outer forearm', /^(Brachioradialis|Supinator|Extensor (indicis|digitorum$|digiti minimi|pollicis|carpi)|Abductor pollicis longus)|extensor carpi/],
+  ['Inner forearm', /flexor carpi|^Flexor carpi|pronator|^Pronator|^Palmaris longus|flexor digitorum superficialis|^Flexor digitorum profundus|^Flexor pollicis longus/],
+  ['Abs', /^(Rectus abdominis|Pyramidalis|Linea alba)/], ['Obliques', /abdominal oblique/], ['Deep core', /^Transversus abdominis/],
+  ['Glutes', /^Gluteus maximus/], ['Side glutes', /^Gluteus|^Tensor fasciae/], ['Deep glutes', /^(Piriformis|Quadratus femoris|Obturator)|gemellus/],
+  ['Quads', /^(Rectus femoris|Vastus)/], ['Hamstrings', /biceps femoris|^Semi(tendinosus|membranosus)/], ['Inner thigh', /^(Adductor (longus|brevis|magnus|minimus)|Gracilis|Pectineus)/],
+  ['Hip flexors', /^(Psoas|Iliacus|Sartorius)/], ['IT band', /^Iliotibial/],
+  ['Calves', /gastrocnemius|^Plantaris/], ['Lower calves', /^Soleus/], ['Achilles tendon', /^Calcaneal/],
+  ['Shins', /^(Tibialis anterior|Extensor digitorum longus|Tendon of extensor digitorum longus|Extensor hallucis longus|Fibularis tertius)/],
+  ['Outer shins', /^Fibularis/], ['Deep calves', /^(Popliteus|Tibialis posterior|Flexor digitorum longus|Flexor hallucis longus)/],
+  ['Side ribs (serratus)', /^Serratus anterior/], ['Rib muscles', /intercostal|^Levatores|^Serratus posterior|^Subclavius/],
+  ['Upper arm (inner)', /^Coracobrachialis/],
+  ['Side neck', /^(Sternocleidomastoid|Scalenus|Levator scapulae)/],
+  ['Front neck', /^(Sternohyoid|Sternothyroid|Omohyoid|Longus)/], ['Back neck', /^(Splenius|Semispinalis c|Longissimus c)/],
+  ['Under the chin', /hyoid|digastric/],
+  ['Small neck muscles', /capitis|colli/], ['Small spine muscles', /^Interspinales|intertransversarii/],
+  ['Jaw', /masseter|pterygoid|^Temporalis/], ['Forehead', /^(Frontalis|Procerus|Corrugator)/], ['Scalp', /^(Occipitalis|Temporoparietalis|Epicranial)/],
+  ['Around the eyes', /orbicularis oculi/], ['Around the mouth', /^(Orbicularis oris|Depressor (anguli|labii)|Mentalis|Levator (anguli|labii|nasolabialis)|Risorius|Bucc?inator)/],
+  ['Cheeks', /^Zygomaticus/], ['Nose', /^Nasalis|septi nasi/],
+  ['Foot muscles', /of foot|hallucis|^Flexor digitorum brevis|^Extensor digitorum brevis|plantae|^Plantar inter/],
+  ['Hand muscles', /of hand|pollicis|^Palmar inter/],
+];
+
 
 function load(file) {
   const b = readFileSync(file);
@@ -272,8 +306,16 @@ for (const [label, p] of parts) {
   if (p.mat !== 'muscle') continue;
   p.geo.computeBoundingBox();
   const face = p.geo.boundingBox.getCenter(new THREE.Vector3()).y > 151;
-  if (face) p.level = Math.min(p.level + 1, 2);
+  if (face) p.level = Math.max(p.level, 1);
   p.inside = face || /^(Internal abdominal|Transversus abdominis|Pyramidalis)/.test(label);
+}
+const groupOfName = new Map();
+for (const [label, p] of parts) {
+  if (p.mat !== 'muscle') continue;
+  p.name = gymNames.find(([, re]) => re.test(label))?.[0];
+  if (!p.name) throw new Error(`No gym name for ${label}`);
+  if ((groupOfName.get(p.name) ?? p.group) !== p.group) throw new Error(`${p.name} is in two muscle groups: ${label}`);
+  groupOfName.set(p.name, p.group);
 }
 const trees = [0, 1, 2].map((level) => treeOf([...parts.values()].filter((p) => p.level >= level && !(p.inside && level === 0))));
 
@@ -282,7 +324,7 @@ const buffer = doc.createBuffer();
 const scene = doc.createScene();
 let tris = 0;
 const materials = {};
-for (const [label, { group, mat, level, inside, geo: g }] of parts) {
+for (const [label, { name, group, mat, level, inside, geo: g }] of parts) {
   tris += g.index.count / 3;
   const acc = (type, arr, norm = false) => doc.createAccessor().setType(type).setArray(arr).setNormalized(norm).setBuffer(buffer);
   // Shade where other parts are close, counting only what is still there when this muscle shows.
@@ -300,10 +342,10 @@ for (const [label, { group, mat, level, inside, geo: g }] of parts) {
     prim.setAttribute('_FIBRE', acc('VEC4', packed, true));
   }
   const node = doc.createNode(label).setMesh(doc.createMesh(label).addPrimitive(prim));
-  node.setExtras(mat === 'muscle' ? { label, group, level, ...(inside && { inside }) } : { level });
+  node.setExtras(mat === 'muscle' ? { label: name, group, level, ...(inside && { inside }) } : { level });
   scene.addChild(node);
 }
-for (const l of [0, 1, 2]) console.log(`level ${l}:`, [...parts].filter(([, p]) => p.level === l).map(([n]) => n).join(', '));
+for (const n of groupOfName.keys()) console.log(`${n}: ${[...parts].filter(([, p]) => p.name === n).map(([l, p]) => `${l} ${p.level}`).join(', ')}`);
 
 await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'high' }));
 const io = new NodeIO().registerExtensions([EXTMeshoptCompression, KHRMeshQuantization]).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });

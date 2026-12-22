@@ -20,7 +20,7 @@ export function BodyPicker({ groups }: { groups: MuscleGroup[] }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<BodyView | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
-  // The one named muscle tapped on the body, such as the brachialis in the biceps group.
+  // The one named muscle tapped on the body, such as the side delt in the shoulders.
   const [part, setPart] = useState<BodyMuscle | null>(null);
   const [layer, setLayer] = useState(0);
   const label = part && part.group === selected ? part.label : null;
@@ -118,7 +118,7 @@ export function BodyPicker({ groups }: { groups: MuscleGroup[] }) {
             <>
               <h2 className="m-0 font-display text-[36px] font-normal uppercase leading-none md:text-[48px]">{group.label}</h2>
               <p className="m-0 text-[16px] text-ink-soft">
-                {label ? `You picked the ${label.toLowerCase()}. ` : ''}
+                {label && label !== group.label ? `${label} is part of this group. ` : ''}
                 {group.mainCount} exercises mainly work this muscle group. Most also use others.
               </p>
               <ul className="m-0 grid list-none grid-cols-2 gap-x-3 gap-y-6 p-0 sm:grid-cols-3">
@@ -142,7 +142,7 @@ export function BodyPicker({ groups }: { groups: MuscleGroup[] }) {
           ) : label ? (
             <>
               <h2 className="m-0 font-display text-[36px] font-normal uppercase leading-none md:text-[48px]">{label}</h2>
-              <p className="m-0 text-[16px] text-ink-soft">No exercise in our list mainly works this small muscle.</p>
+              <p className="m-0 text-[16px] text-ink-soft">No exercise in our list mainly works this muscle.</p>
             </>
           ) : (
             <p className="m-0 text-[18px] font-medium">Pick a muscle on the body, or from the list.</p>
