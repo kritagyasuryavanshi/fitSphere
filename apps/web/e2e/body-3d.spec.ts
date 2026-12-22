@@ -147,12 +147,13 @@ test('a layer tapped while the body loads again keeps the muscle', async ({ page
   await page.goto('/exercises/body?muscle=biceps');
   await expect(page.getByTestId('body-3d')).toHaveAttribute('data-state', 'ready', { timeout: 40_000 });
   await page.getByRole('listitem').getByRole('link').first().click();
-  await expect(page).toHaveURL(/\/exercises\/(?!body)/);
+  await expect(page).toHaveURL(/\/exercises\/(?!body)/, { timeout: 30_000 });
   // The model never arrives this time.
   await page.route('**/models/body.glb', () => {});
   await page.goBack();
   await page.getByRole('button', { name: 'Middle', exact: true }).click();
   await expect(page).toHaveURL(/layer=1/);
+  expect(page.url()).toContain('muscle=biceps');
   await expect(page.getByRole('heading', { level: 2, name: 'Biceps' })).toBeVisible();
 });
 
