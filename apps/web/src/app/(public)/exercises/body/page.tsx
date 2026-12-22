@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { exercises, muscleGroups } from '@/lib/exercises';
+import { exercises, muscleGroups, muscleParts } from '@/lib/exercises';
 import { BodyPicker } from './body-picker';
 
 export const metadata: Metadata = { title: '3D body: tap a muscle, see its exercises · FitSphere', description: 'Turn a 3D body, tap a muscle and see the exercises that mainly work it.' };
@@ -16,7 +16,7 @@ export default function BodyPage() {
         <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.85] md:text-[80px]">Tap a muscle</h1>
       </div>
       <Suspense fallback={<div className="min-h-screen" />}>
-        <BodyPicker groups={muscleGroups(exercises())} />
+        <BodyPicker groups={muscleGroups(exercises())} parts={muscleParts(exercises())} />
       </Suspense>
       {/* The licence asks for this credit, and for our edited model to stay under the same licence. */}
       <p className="m-0 text-[13px] text-muted">

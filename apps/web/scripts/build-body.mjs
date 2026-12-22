@@ -64,7 +64,7 @@ const gymNames = [
   ['Glutes', /^Gluteus maximus/], ['Side glutes', /^Gluteus/], ['Front of the hip (TFL)', /^Tensor fasciae/], ['Deep glutes', /^(Piriformis|Quadratus femoris|Obturator)|gemellus/],
   ['Quads', /^(Rectus femoris|Vastus)/], ['Hamstrings', /biceps femoris|^Semi(tendinosus|membranosus)/], ['Inner thigh', /^(Adductor (longus|brevis|magnus|minimus)|Gracilis|Pectineus)/],
   ['Hip flexors', /^(Psoas|Iliacus|Sartorius)/], ['IT band', /^Iliotibial/],
-  ['Calves', /gastrocnemius|^Plantaris/], ['Lower calves', /^Soleus/], ['Achilles tendon', /^Calcaneal/],
+  ['Upper calves', /gastrocnemius|^Plantaris/], ['Lower calves', /^Soleus/], ['Achilles tendon', /^Calcaneal/],
   ['Shins', /^(Tibialis anterior|Extensor digitorum longus|Tendon of extensor digitorum longus|Extensor hallucis longus|Fibularis tertius)/],
   ['Outer shins', /^Fibularis/], ['Behind the knee', /^Popliteus/], ['Deep calves', /^(Tibialis posterior|Flexor digitorum longus|Flexor hallucis longus)/],
   ['Side ribs (serratus)', /^Serratus anterior/], ['Rib muscles', /intercostal|^Levatores|^Serratus posterior/], ['Under the collarbone', /^Subclavius/],

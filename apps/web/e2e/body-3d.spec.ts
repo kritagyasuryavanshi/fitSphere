@@ -14,16 +14,21 @@ test('tap a muscle on the 3D body, turn it, then open an exercise and come back'
   await expect(page.getByRole('heading', { level: 2, name: 'Mid chest' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Chest' })).toHaveAttribute('aria-pressed', 'true');
 
+  // The upper chest brings incline work, not any chest exercise.
+  await body.click(at(0.045, 0.21));
+  await expect(page.getByRole('heading', { level: 2, name: 'Upper chest' })).toBeVisible();
+  await expect(page.getByRole('listitem').getByRole('link').first()).toContainText('Barbell Incline Bench Press');
+
   // The same spot on the other side is a back muscle, so a turn really turned the body.
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await body.click(at(0.04, 0.47));
   await expect(page.getByRole('heading', { level: 2, name: 'Glutes' })).toBeVisible();
 
-  // The lower traps are traps, though rows from the middle back list train them.
+  // The lower traps are traps, not the middle back.
   await body.click(at(0.02, 0.27));
   await expect(page.getByRole('heading', { level: 2, name: /^(Mid|Lower) traps$/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Traps', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('Part of: Traps. Middle back exercises train it best.')).toBeVisible();
+  await expect(page.getByText('Part of: Traps. These aim right at it, best first.')).toBeVisible();
   await body.click(at(0.04, 0.47));
 
   // A sideways drag turns the body and picks nothing.

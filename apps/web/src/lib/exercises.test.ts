@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { exercises, filterExercises, findExercise, lessonFor, lessonSlugs, muscleGroups, toExercise } from './exercises';
+import { exercises, filterChoices, filterExercises, findExercise, lessonFor, lessonSlugs, muscleGroups, toExercise, muscleLabel, muscleParts, slugOf } from './exercises';
+import { PARTS } from './exercise-parts';
 
 const raw = {
   id: 'Barbell_Squat',
@@ -25,7 +26,6 @@ describe('toExercise', () => {
       { id: 'upper_back', name: 'Upper back', primary: false },
     ]);
     expect(e.muscleNames).toEqual(['quadriceps', 'glutes', 'middle back', 'adductors']);
-    expect(e.unmapped).toEqual(['adductors']);
   });
 
   it('keeps one map entry per muscle id, main winning', () => {
@@ -95,10 +95,55 @@ describe('muscleGroups', () => {
     }
   });
 
-  it('puts exercises with a full lesson first and counts what the list page shows', () => {
+  it('starts with the exercises that aim at the muscle and counts what the list page shows', () => {
+    const quads = groups.find((g) => g.muscle === 'quadriceps')!;
+    expect(quads.top.slice(0, 3).map((t) => t.name)).toEqual(['Leg Extensions', 'Barbell Squat', 'Leg Press']);
     const chest = groups.find((g) => g.muscle === 'chest')!;
-    expect(lessonFor(chest.top[0]!.slug)).toBeTruthy();
     expect(chest.allCount).toBe(filterExercises(all, { muscle: 'chest' }).length);
     expect(chest.mainCount).toBeLessThan(chest.allCount);
+    // One from each part of the chest, not three of the same.
+    expect(chest.top.slice(0, 3).map((t) => findExercise(t.slug)!.targets[0])).toEqual(['Upper chest', 'Mid chest', 'Lower chest']);
+  });
+
+  it('names the other muscles each exercise works, and lists helpers apart', () => {
+    const chest = groups.find((g) => g.muscle === 'chest')!;
+    expect(chest.top.find((t) => t.slug === 'barbell-bench-press-medium-grip')!.also).toEqual(['Shoulders', 'Triceps']);
+    expect(chest.helpers.length).toBeGreaterThan(0);
+    for (const h of chest.helpers) expect(findExercise(h.slug)!.primaryNames).not.toContain('chest');
+  });
+});
+
+describe('muscle parts', () => {
+  const all = exercises();
+  const parts = muscleParts(all);
+
+  it('only tags exercises that exist, once per part', () => {
+    for (const [name, ids] of Object.entries(PARTS)) {
+      for (const id of ids) expect(findExercise(slugOf(id)), `${name}: ${id}`).toBeDefined();
+      expect(new Set(ids).size, name).toBe(ids.length);
+    }
+  });
+
+  it('gives the upper chest incline work first', () => {
+    const names = parts['Upper chest']!.top.map((t) => t.name);
+    expect(names[0]).toMatch(/Incline Bench Press/);
+    expect(names.slice(0, 3).every((n) => /incline/i.test(n))).toBe(true);
+  });
+
+  it('filters the list by a part, best first', () => {
+    const list = filterExercises(all, { muscle: 'Rear delt' });
+    expect(list).toHaveLength(PARTS['Rear delt']!.length);
+    expect(list[0]!.slug).toBe(slugOf(PARTS['Rear delt']![0]!));
+  });
+
+  it('puts main exercises before helpers when the list is filtered by a muscle', () => {
+    const main = filterExercises(all, { muscle: 'quadriceps' }).map((e) => e.primaryNames.includes('quadriceps'));
+    expect(main.lastIndexOf(true)).toBeLessThan(main.indexOf(false));
+  });
+
+  it('offers each part once in the muscle filter', () => {
+    const shown = filterChoices(all).muscle.map((m) => muscleLabel(m).toLowerCase());
+    expect(shown).toContain('upper chest');
+    expect(new Set(shown).size).toBe(shown.length);
   });
 });

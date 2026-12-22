@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { FilterForm } from '@/app/(public)/learn/[category]/filter-form';
 import { humanise } from '@/lib/content';
-import { type Exercise, type ExerciseFilter, exercises, filterChoices, filterExercises, lessonFor } from '@/lib/exercises';
+import { type Exercise, type ExerciseFilter, exercises, filterChoices, filterExercises, lessonFor, mainTarget, muscleLabel } from '@/lib/exercises';
 
 export const metadata: Metadata = { title: 'Exercise list with steps and muscles worked · FitSphere', description: 'Steps, photos and worked muscles for hundreds of exercises.' };
 
@@ -35,7 +35,7 @@ function ExerciseTile({ e }: { e: Exercise }) {
           <span className="flex h-full items-center justify-center text-[14px] text-muted">No photo</span>
         )}
       </div>
-      <span className="mt-2.5 text-[13px] font-semibold">{humanise(e.primaryNames[0] ?? e.category)}</span>
+      <span className="mt-2.5 text-[13px] font-semibold">{mainTarget(e)}</span>
       <span className="text-[16px] font-medium">{e.name}</span>
       <span className="text-[15px] text-muted">{[humanise(e.level), humanise(e.equipment)].join(' · ')}</span>
       {lessonFor(e.slug) ? <span className="self-start rounded-pill bg-volt px-2.5 py-0.5 text-[13px] font-semibold">Full lesson</span> : null}
@@ -74,7 +74,7 @@ async function Results({ searchParams }: PageProps<'/exercises'>) {
                 <option value="">Any</option>
                 {choices[k].map((v) => (
                   <option key={v} value={v}>
-                    {humanise(v)}
+                    {k === 'muscle' ? muscleLabel(v) : humanise(v)}
                   </option>
                 ))}
               </select>

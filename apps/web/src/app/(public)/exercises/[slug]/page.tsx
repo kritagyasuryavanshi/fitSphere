@@ -7,7 +7,7 @@ import { Suspense } from 'react';
 import { MuscleMap } from '@/components/muscle-map';
 import { h3 } from '@/components/type';
 import { humanise } from '@/lib/content';
-import { exercises, findExercise, lessonFor } from '@/lib/exercises';
+import { exercises, findExercise, lessonFor, muscleLabel } from '@/lib/exercises';
 import { movementFor, movements } from '@/lib/form-check';
 import { JsonLd } from '@/components/json-ld';
 import { breadcrumbs, snippet } from '@/lib/site';
@@ -77,8 +77,16 @@ async function Exercise({ params }: PageProps<'/exercises/[slug]'>) {
           <h2 id="muscles" className={h3}>
             Muscles
           </h2>
+          <p className="m-0 text-[16px]">
+            <strong className="font-semibold">Mainly:</strong> {(e.targets.length ? e.targets : e.primaryNames.map(muscleLabel)).join(', ')}
+            {e.muscleNames.length > e.primaryNames.length ? (
+              <>
+                <br />
+                <strong className="font-semibold">Also works:</strong> {e.muscleNames.slice(e.primaryNames.length).map(muscleLabel).join(', ')}
+              </>
+            ) : null}
+          </p>
           {e.muscles.length ? <MuscleMap muscles={e.muscles} /> : null}
-          {e.unmapped.length ? <p className="m-0 text-[15px] text-ink-soft">Also: {e.unmapped.map(humanise).join(', ')}</p> : null}
         </section>
       </div>
 

@@ -13,7 +13,7 @@ test('find an exercise by search and filters, then open it', async ({ page }, te
   await expect(page).toHaveURL(/q=barbell\+squat/);
   await page.getByLabel('Level').selectOption('beginner');
   await expect(page).toHaveURL(/level=beginner/);
-  const tile = page.getByRole('link', { name: /^Quadriceps\s*Barbell Squat\s/ });
+  const tile = page.getByRole('link', { name: /^Quads\s*Barbell Squat\s/ });
   await expect(tile).toBeVisible();
 
   await tile.click();
@@ -31,6 +31,11 @@ test('an unknown filter value is ignored and paging works', async ({ page }) => 
   await expect(page.getByText(/page 2 of/)).toBeVisible();
   await page.goto('/exercises?q=zzzz');
   await expect(page.getByText('No exercises match.')).toBeVisible();
+});
+
+test('a muscle part filters the list to exercises that aim at it, best first', async ({ page }) => {
+  await page.goto('/exercises?muscle=Upper+chest');
+  await expect(page.getByRole('link', { name: /^Upper chest/ }).first()).toContainText('Barbell Incline Bench Press');
 });
 
 // The page streams inside Suspense like the lesson page, so an unknown slug shows the not-found page.

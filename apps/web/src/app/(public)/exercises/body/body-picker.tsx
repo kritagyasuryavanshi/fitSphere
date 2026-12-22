@@ -5,13 +5,13 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import type { MuscleGroup } from '@/lib/exercises';
+import type { MuscleGroup, MusclePart } from '@/lib/exercises';
 import type { BodyMuscle, BodyView } from './body-view';
 
 const show = (muscle: string | null) => window.history.replaceState(null, '', muscle ? `?${new URLSearchParams({ muscle })}` : window.location.pathname);
 const layers = ['Outer', 'Middle', 'Deep'];
 
-export function BodyPicker({ groups }: { groups: MuscleGroup[] }) {
+export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Record<string, MusclePart> }) {
   // The muscle lives in the URL, so Back from an exercise returns to it.
   const wanted = useSearchParams().get('muscle');
   const group = groups.find((g) => g.muscle === wanted) ?? null;
@@ -24,8 +24,9 @@ export function BodyPicker({ groups }: { groups: MuscleGroup[] }) {
   const [part, setPart] = useState<BodyMuscle | null>(null);
   const [layer, setLayer] = useState(0);
   const label = part && part.group === selected ? part.label : null;
-  // The group whose exercises to show: usually its own, but rows (middle back) for the mid and lower traps.
-  const list = (label && groups.find((g) => g.muscle === part?.trainedBy)) || group;
+  // The part's own exercises when it has some, such as incline work for the upper chest, else its muscle's.
+  const own = label ? parts[label] : undefined;
+  const list = own ?? group;
   const title = label ?? group?.label;
   const latest = useRef({ selected, label, layer });
   useEffect(() => {
@@ -117,13 +118,12 @@ export function BodyPicker({ groups }: { groups: MuscleGroup[] }) {
 
       <div className="flex min-w-0 flex-col gap-6">
         <section id="muscle" aria-live="polite" className="flex scroll-mt-20 flex-col gap-4 lg:min-h-[420px]">
-          {group && list ? (
+          {list ? (
             <>
               <h2 className="m-0 font-display text-[36px] font-normal uppercase leading-none md:text-[48px]">{title}</h2>
               <p className="m-0 text-[16px] text-ink-soft">
-                {label && label !== group.label ? `Part of: ${group.label}. ` : ''}
-                {list !== group ? `${list.label} exercises train it best. ` : ''}
-                {list.mainCount} exercises mainly work {list === group && !label ? 'this muscle' : `the ${list.label.toLowerCase()}`}. Most also use others.
+                {label && group && label !== group.label ? `Part of: ${group.label}. ` : ''}
+                {own || !label || label === group?.label ? 'These aim right at it, best first.' : `No exercise aims only at this one, so these are for the whole muscle: ${group?.label}.`}
               </p>
               <ul className="m-0 grid list-none grid-cols-2 gap-x-3 gap-y-6 p-0 sm:grid-cols-3">
                 {list.top.map((e) => (
@@ -135,13 +135,34 @@ export function BodyPicker({ groups }: { groups: MuscleGroup[] }) {
                       </div>
                       <span className="mt-1.5 text-[15px] font-medium">{e.name}</span>
                       <span className="text-[14px] text-muted">{e.note}</span>
+                      {e.also.length ? <span className="text-[14px] text-ink-soft">Also works: {e.also.join(', ')}</span> : null}
                     </Link>
                   </li>
                 ))}
               </ul>
-              <Link href={`/exercises?${new URLSearchParams({ muscle: list.muscle })}`} className="inline-flex min-h-11 items-center self-start text-[16px] font-semibold underline underline-offset-4">
-                See all {list.allCount} that work the {list.label.toLowerCase()}, as the main muscle or a helper
-              </Link>
+              {own && label && own.mainCount > own.top.length ? (
+                <Link href={`/exercises?${new URLSearchParams({ muscle: label })}`} className="inline-flex min-h-11 items-center self-start text-[16px] font-semibold underline underline-offset-4">
+                  See all {own.mainCount} for the {label.toLowerCase()}
+                </Link>
+              ) : null}
+              {group?.helpers.length && !own ? (
+                <p className="m-0 text-[15px] leading-[1.9]">
+                  <span className="font-semibold">Also work the {group.label.toLowerCase()}, as a helper: </span>
+                  {group.helpers.map((h, i) => (
+                    <span key={h.slug}>
+                      {i ? ', ' : ''}
+                      <Link href={`/exercises/${h.slug}`} className="underline underline-offset-2">
+                        {h.name}
+                      </Link>
+                    </span>
+                  ))}
+                </p>
+              ) : null}
+              {group ? (
+                <Link href={`/exercises?${new URLSearchParams({ muscle: group.muscle })}`} className="inline-flex min-h-11 items-center self-start text-[16px] font-semibold underline underline-offset-4">
+                  See all {group.allCount} that work the {group.label.toLowerCase()}, as the main muscle or a helper
+                </Link>
+              ) : null}
             </>
           ) : label ? (
             <>
