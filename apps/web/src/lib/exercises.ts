@@ -1,4 +1,5 @@
 import data from '../data/free-exercise-db.json';
+import { humanise } from './content';
 
 // The Reference tier: 880 exercises from free-exercise-db (Unlicense, public domain), not coach-reviewed.
 // Pages label them "Reference", and the AI guide never cites them (it reads content_items only).
@@ -107,6 +108,54 @@ export function filterChoices(list: Exercise[]) {
     equipment: sorted(list.map((e) => e.equipment)),
     level: ['beginner', 'intermediate', 'expert'],
   };
+}
+
+/** The muscles on the 3D body: the dataset's names, their label, and the side that shows them best. */
+const BODY: [string, string, 'front' | 'back'][] = [
+  ['neck', 'Neck', 'front'],
+  ['traps', 'Upper traps', 'back'],
+  ['shoulders', 'Shoulders', 'front'],
+  ['chest', 'Chest', 'front'],
+  ['biceps', 'Biceps', 'front'],
+  ['triceps', 'Triceps', 'back'],
+  ['forearms', 'Forearms', 'front'],
+  ['abdominals', 'Abs and obliques', 'front'],
+  ['middle back', 'Middle back', 'back'],
+  ['lats', 'Lats', 'back'],
+  ['lower back', 'Lower back', 'back'],
+  ['glutes', 'Glutes', 'back'],
+  ['abductors', 'Outer hip', 'back'],
+  ['adductors', 'Inner thigh', 'front'],
+  ['quadriceps', 'Quads', 'front'],
+  ['hamstrings', 'Hamstrings', 'back'],
+  ['calves', 'Calves', 'back'],
+];
+
+export type MuscleGroup = {
+  muscle: string;
+  label: string;
+  side: 'front' | 'back';
+  mainCount: number;
+  /** As many as the exercise list shows for this muscle, helpers included. */
+  allCount: number;
+  top: { slug: string; name: string; note: string; image: string | undefined }[];
+};
+
+/** Each muscle with six exercises that mainly work it: those with a FitSphere lesson first, then strength work, then the easiest. */
+export function muscleGroups(list: Exercise[]): MuscleGroup[] {
+  const levels = ['beginner', 'intermediate', 'expert'];
+  const rank = (e: Exercise) => (lessonFor(e.slug) ? 0 : 10) + (e.category === 'strength' ? 0 : 5) + levels.indexOf(e.level);
+  return BODY.map(([muscle, label, side]) => {
+    const main = list.filter((e) => e.primaryNames.includes(muscle)).sort((a, b) => rank(a) - rank(b));
+    return {
+      muscle,
+      label,
+      side,
+      mainCount: main.length,
+      allCount: filterExercises(list, { muscle }).length,
+      top: main.slice(0, 6).map((e) => ({ slug: e.slug, name: e.name, note: `${humanise(e.level)} · ${humanise(e.equipment)}`, image: e.images[0] })),
+    };
+  });
 }
 
 // Reference exercises that have a full FitSphere lesson. Close variations count, such as the barbell glute bridge.

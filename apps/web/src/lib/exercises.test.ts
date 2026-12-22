@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exercises, filterExercises, findExercise, lessonFor, lessonSlugs, toExercise } from './exercises';
+import { exercises, filterExercises, findExercise, lessonFor, lessonSlugs, muscleGroups, toExercise } from './exercises';
 
 const raw = {
   id: 'Barbell_Squat',
@@ -80,5 +80,25 @@ describe('lessonFor', () => {
   });
   it('only names reference exercises that exist', () => {
     for (const slug of lessonSlugs()) expect(findExercise(slug), slug).toBeDefined();
+  });
+});
+
+describe('muscleGroups', () => {
+  const all = exercises();
+  const groups = muscleGroups(all);
+
+  it('covers every muscle in the data and shows only exercises that mainly work it', () => {
+    expect(groups.map((g) => g.muscle).sort()).toEqual([...new Set(all.flatMap((e) => e.muscleNames))].sort());
+    for (const g of groups) {
+      expect(g.top).toHaveLength(6);
+      for (const t of g.top) expect(findExercise(t.slug)?.primaryNames).toContain(g.muscle);
+    }
+  });
+
+  it('puts exercises with a full lesson first and counts what the list page shows', () => {
+    const chest = groups.find((g) => g.muscle === 'chest')!;
+    expect(lessonFor(chest.top[0]!.slug)).toBeTruthy();
+    expect(chest.allCount).toBe(filterExercises(all, { muscle: 'chest' }).length);
+    expect(chest.mainCount).toBeLessThan(chest.allCount);
   });
 });

@@ -1,4 +1,4 @@
-import { Tag } from '@fitsphere/ui';
+import { buttonClass, Tag } from '@fitsphere/ui';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -124,6 +124,9 @@ export default function ExercisesPage(props: PageProps<'/exercises'>) {
           <Tag variant="outline">Reference</Tag>
           Steps, photos and worked muscles from a public exercise database. A FitSphere coach has not checked these; the coach-checked lessons are in Learn.
         </p>
+        <Link href="/exercises/body" className={`self-start ${buttonClass({ variant: 'volt' })}`}>
+          Pick a muscle on the 3D body
+        </Link>
       </div>
       <Suspense fallback={<div className="min-h-screen" />}>
         <Results {...props} />
