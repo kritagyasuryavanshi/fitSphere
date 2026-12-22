@@ -16,8 +16,6 @@ export type BodyView = {
   /** Lights a group, and brightest the one named muscle in it, if given. */
   select: (group: string | null, label: string | null) => void;
   face: (side: 'front' | 'back') => void;
-  /** Every muscle of the model. */
-  muscles: BodyMuscle[];
   /** The layer where this muscle lies on top. */
   layerOf: (group: string | null, label: string | null) => number;
   /** Is any of this muscle left when the outer muscles are taken away down to this layer? */
@@ -299,10 +297,7 @@ export async function createBodyView(host: HTMLElement, onPick: (muscle: BodyMus
 
   // A phone can take the graphics memory back at any time, and may never return it.
   canvas.addEventListener('webglcontextlost', () => onAlive(false));
-  canvas.addEventListener('webglcontextrestored', () => {
-    draw();
-    onAlive(true);
-  });
+  canvas.addEventListener('webglcontextrestored', () => onAlive(works()));
 
   const dispose = () => {
     cancelAnimationFrame(queued);
@@ -324,17 +319,21 @@ export async function createBodyView(host: HTMLElement, onPick: (muscle: BodyMus
   };
   peel(0);
 
-  // Draw once now: a phone that cannot run the shader must say so, not show an empty box.
+  // Draw at once: a phone that cannot run the shader must say so, not show an empty box.
   let broken = false;
   renderer.debug.onShaderError = () => {
     broken = true;
   };
-  try {
-    render();
-  } catch {
-    broken = true;
-  }
-  if (broken) {
+  const works = () => {
+    broken = false;
+    try {
+      render();
+    } catch {
+      broken = true;
+    }
+    return !broken;
+  };
+  if (!works()) {
     dispose();
     throw new Error('The 3D body cannot be drawn on this device');
   }
@@ -342,7 +341,6 @@ export async function createBodyView(host: HTMLElement, onPick: (muscle: BodyMus
   const meshesOf = (group: string | null, label: string | null) => [...muscleOf].filter(([, m]) => (label ? m.label === label : group && m.group === group)).map(([mesh]) => levels.get(mesh)!);
 
   return {
-    muscles: [...muscleOf.values()],
     select(group, label) {
       picked = { group, label };
       draw();

@@ -26,8 +26,7 @@ const notes: Record<string, string> = {
 export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Record<string, MusclePart> }) {
   // The muscle, its part and the layer live in the URL, so Back, a reload or a shared link returns to them.
   const query = useSearchParams();
-  const [model, setModel] = useState<BodyMuscle[]>([]);
-  const { group, muscle: selected, label, own, layer: urlLayer } = choose(query, groups, parts, model);
+  const { group, muscle: selected, label, own, layer: urlLayer } = choose(query, groups, parts);
   const layer = urlLayer ?? 0;
   // The part's own exercises when it has some, such as incline work for the upper chest, else its muscle's.
   const list = own ?? group;
@@ -57,15 +56,16 @@ export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Re
         if (stop.signal.aborted) return v?.dispose();
         if (!v) return;
         view.current = v;
-        setModel(v.muscles);
         // Next.js can bring this page back with its old state, so a new body starts from the latest choice.
         const { query, groups, parts } = latest.current;
-        const now = choose(query, groups, parts, v.muscles);
-        const top = now.layer ?? v.layerOf(now.muscle, now.label);
+        const now = choose(query, groups, parts);
+        // A link can name a layer where its muscle is already gone.
+        const fits = now.layer !== null && (!(now.muscle || now.label) || v.shows(now.muscle, now.label, now.layer));
+        const top = fits ? now.layer! : v.layerOf(now.muscle, now.label);
         v.select(now.muscle, now.label);
         v.peel(top);
         v.face(now.side);
-        if (now.layer === null && top) show(now.muscle, now.label, top);
+        if (top !== (now.layer ?? 0)) show(now.muscle, now.label, top);
         setState('ready');
       })
       // No WebGL or no network: the muscle buttons still work.

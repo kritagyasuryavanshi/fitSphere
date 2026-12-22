@@ -1,6 +1,6 @@
 import data from '../data/free-exercise-db.json';
 import { humanise } from './content';
-import { BACK_PARTS, GROUP_PARTS, MAIN_FIX, PARTS, STEP_FIX } from './exercise-parts';
+import { BACK_PARTS, GROUP_PARTS, MAIN_FIX, ONLY_HELPS, PARTS, STEP_FIX } from './exercise-parts';
 
 // The Reference tier: 880 exercises from free-exercise-db (Unlicense, public domain), not coach-reviewed.
 // Pages label them "Reference", and the AI guide never cites them (it reads content_items only).
@@ -90,8 +90,9 @@ export const slugOf = (id: string) => id.toLowerCase().replace(/[^a-z0-9]+/g, '-
 
 export function toExercise(raw: Raw): Exercise {
   const picked = Object.keys(PARTS).filter((p) => PARTS[p]!.includes(raw.id));
-  const main = [...new Set([...(MAIN_FIX[raw.id] ?? raw.primaryMuscles), ...Object.keys(GROUP_PARTS).filter((m) => GROUP_PARTS[m]!.some((p) => picked.includes(p)))])];
-  const r = { ...raw, primaryMuscles: main, secondaryMuscles: raw.secondaryMuscles.filter((m) => !main.includes(m)) };
+  const helps = ONLY_HELPS.includes(raw.id) ? raw.primaryMuscles : [];
+  const main = [...new Set([...(helps.length ? [] : (MAIN_FIX[raw.id] ?? raw.primaryMuscles)), ...Object.keys(GROUP_PARTS).filter((m) => GROUP_PARTS[m]!.some((p) => picked.includes(p)))])];
+  const r = { ...raw, primaryMuscles: main, secondaryMuscles: [...helps, ...raw.secondaryMuscles].filter((m) => !main.includes(m)) };
   const steps = r.instructions.map((s) => STEP_FIX.reduce((text, [find, say]) => text.replace(find, say), s).trim()).filter(Boolean);
   const muscles: Exercise['muscles'] = [];
   for (const [names, primary] of [[r.primaryMuscles, true], [r.secondaryMuscles, false]] as const)

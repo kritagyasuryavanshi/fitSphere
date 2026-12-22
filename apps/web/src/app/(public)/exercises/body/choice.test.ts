@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { exercises, muscleGroups, muscleParts } from '../../../../lib/exercises';
 import type { BodyMuscle } from './body-view';
-import { choose } from './choice';
+import { choose, SMALL } from './choice';
 
 // The names in the shipped model: the first chunk of a .glb is JSON.
 const glb = readFileSync('public/models/body.glb');
@@ -10,7 +10,7 @@ const json = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()) 
 const model = json.nodes.flatMap(({ extras }) => (extras?.label ? [{ label: extras.label, group: extras.group ?? null }] : []));
 const groups = muscleGroups(exercises());
 const parts = muscleParts(exercises());
-const from = (q: string, m = model) => choose(new URLSearchParams(q), groups, parts, m);
+const from = (q: string) => choose(new URLSearchParams(q), groups, parts);
 
 describe('choose', () => {
   it('returns to every muscle of the model from its URL', () => {
@@ -25,8 +25,8 @@ describe('choose', () => {
     for (const name of Object.keys(parts)) expect(model.find((m) => m.label === name)?.group, name).toBe(from(`part=${encodeURIComponent(name)}`).muscle);
   });
 
-  it('shows the whole muscle until the model has loaded', () => {
-    expect(from('muscle=chest&part=Deep+chest', [])).toMatchObject({ muscle: 'chest', label: null });
+  it('lists no name that the model does not have', () => {
+    for (const name of Object.values(SMALL).flat()) expect(model.map((m) => m.label)).toContain(name);
   });
 
   it('ignores unknown values, and lets the part win over another muscle', () => {

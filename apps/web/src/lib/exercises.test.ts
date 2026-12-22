@@ -154,6 +154,9 @@ describe('muscle parts', () => {
     expect(mainTargets(rows)).toEqual(['Middle back', 'Mid traps']);
     expect(mainTargets(findExercise('incline-dumbbell-press')!)).toEqual(['Upper chest']);
     expect(mainTargets(findExercise('straight-raises-on-incline-bench')!)).toEqual(['Shoulders', 'Lower traps']);
+    // These only hold still or help, so they are not main.
+    expect([mainTargets, alsoWorks].map((f) => f(findExercise('flat-bench-lying-leg-raise')!))).toEqual([['Hip flexors'], ['Abs and obliques']]);
+    expect(mainTargets(findExercise('barbell-incline-shoulder-raise')!)).toEqual(['Side ribs (serratus)']);
     // The database files these three under the wrong muscle.
     expect(mainTargets(findExercise('cable-hip-adduction')!)).toEqual(['Inner thigh']);
     expect(mainTargets(findExercise('hip-flexion-with-band')!)).toEqual(['Hip flexors']);
@@ -184,7 +187,7 @@ describe('muscle parts', () => {
     expect(text('smith-machine-reverse-calf-raises')).toMatch(/tightening your shins/);
     expect(text('knee-hip-raise-on-parallel-bars')).toMatch(/bend your knees and lift them up/);
     expect(text('hack-squat')).toMatch(/Keep your knees pointing the same way as your toes\./);
-    for (const e of all) expect(e.steps.join(' '), e.slug).not.toMatch(/hyperextend the lower back|to failure|pouring water|little finger slightly|imaginary line \(if/);
+    for (const e of all) expect(e.steps.join(' '), e.slug).not.toMatch(/hyperextend the lower back|to failure|reach failure|until you arm|pouring water|little finger slightly|imaginary line \(if/);
     expect(findExercise('cable-crunch')!.corrected).toBe(true);
     expect(findExercise('crunches')!.corrected).toBe(false);
   });

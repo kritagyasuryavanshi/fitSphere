@@ -67,6 +67,9 @@ export const MAIN_FIX: Record<string, string[]> = {
   Smith_Machine_Reverse_Calf_Raises: [],
 };
 
+/** The database's main muscle only holds still or helps here; the part above is what moves. */
+export const ONLY_HELPS = ['Barbell_Incline_Shoulder_Raise', 'Dumbbell_Incline_Shoulder_Raise', 'Flat_Bench_Lying_Leg_Raise', 'Knee_Hip_Raise_On_Parallel_Bars'];
+
 /** Steps in the database that are wrong or risky, checked against its own photos: what to find, and what to say instead. */
 export const STEP_FIX: [RegExp, string][] = [
   // These two described the opposite movement, or named it.
@@ -77,9 +80,12 @@ export const STEP_FIX: [RegExp, string][] = [
   [/lift your legs up as you keep them extended\. Continue this movement until your legs are roughly/, 'bend your knees and lift them up. Continue this movement until your thighs are roughly'],
   [/allow the weight to hyperextend the lower back/, 'keep your lower back flat'],
   [/Allow the weight to hyperextend the lower back slightly/, 'Do not let the weight arch your lower back'],
+  [/Once you reach failure/, 'After completing the set'],
   [/(movements? |Repeat )to failure/, '$1for the recommended amount of repetitions'],
   // Turning the thumbs down with a raised arm can pinch the shoulder.
-  [/(the|your) hands? slightly tilted forward as if pouring water in a glass/, 'your palms facing the floor'],
+  [/the hands slightly tilted forward as if pouring water in a glass/, 'your palms facing the floor'],
+  [/your hand slightly tilted forward as if pouring water in a glass/, 'your palm facing the floor'],
+  [/until you arm/, 'until your arm'],
   [/slightly tilt the hand as if you were pouring water/, 'keep your palms facing the floor'],
   [/ with the little finger slightly higher( while lifting and lowering the weights)[^.]*/, '$1'],
   // Knees may pass the toes; they should not fall inwards.

@@ -103,6 +103,9 @@ test('without WebGL the page says so and the buttons still work', async ({ page 
   await expect(page.getByRole('heading', { level: 2, name: 'Rear delt' })).toBeVisible();
   await page.getByRole('button', { name: 'Shins' }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Shins' })).toBeVisible();
+  // So does a link to a small part that only the model shows.
+  await page.goto('/exercises/body?part=Throat');
+  await expect(page.getByRole('heading', { level: 2, name: 'Throat' })).toBeVisible();
 });
 
 test('a button turns the body and peels to a deep muscle', async ({ page }) => {
@@ -124,6 +127,14 @@ test('a button turns the body and peels to a deep muscle', async ({ page }) => {
   const box = (await body.boundingBox())!;
   await body.click({ position: { x: box.width / 2 + 0.03 * box.height, y: 0.23 * box.height } });
   await expect(page.getByRole('heading', { level: 2, name: 'Rhomboids' })).toBeVisible();
+});
+
+test('a link to a layer without its muscle opens the right layer', async ({ page }) => {
+  test.slow(); // software WebGL
+  await page.goto('/exercises/body?part=Abs&layer=2');
+  await expect(page.getByTestId('body-3d')).toHaveAttribute('data-state', 'ready', { timeout: 40_000 });
+  await expect(page.getByRole('button', { name: 'Outer', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { level: 2, name: 'Abs', exact: true })).toBeVisible();
 });
 
 test('says so when the graphics stop, and comes back when they do', async ({ page }) => {
