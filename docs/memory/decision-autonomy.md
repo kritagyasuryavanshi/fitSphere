@@ -1,9 +1,11 @@
 ---
 name: decision-autonomy
 type: decision
-description: 2026-11-19: the owner wants Claude to work end to end without asking; only money, accounts and destroying data still need the owner
-updated: 2026-11-19
+description: PARTLY REPLACED 2026-12-22 (merges and migrations need a yes). 2026-11-19: the owner wants Claude to work end to end without asking; only money, accounts and destroying data still need the owner
+updated: 2026-12-22
 ---
+
+**Replaced 2026-12-22:** merges and production migrations need the owner's yes each time (`CLAUDE.md`, Approval). Kept as history.
 
 On 2026-11-19 the owner said: "lets speed up the process from now on i dont want you take my permission just do what you think best".
 
