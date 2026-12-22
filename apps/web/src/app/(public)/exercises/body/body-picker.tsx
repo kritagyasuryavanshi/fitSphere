@@ -6,9 +6,10 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { MuscleGroup } from '@/lib/exercises';
-import type { BodyView } from './body-view';
+import type { BodyMuscle, BodyView } from './body-view';
 
-const show = (muscle: string) => window.history.replaceState(null, '', `?${new URLSearchParams({ muscle })}`);
+const show = (muscle: string | null) => window.history.replaceState(null, '', muscle ? `?${new URLSearchParams({ muscle })}` : window.location.pathname);
+const layers = ['Outer', 'Middle', 'Deep'];
 
 export function BodyPicker({ groups }: { groups: MuscleGroup[] }) {
   // The muscle lives in the URL, so Back from an exercise returns to it.
@@ -19,14 +20,34 @@ export function BodyPicker({ groups }: { groups: MuscleGroup[] }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<BodyView | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  // The one named muscle tapped on the body, such as the brachialis in the biceps group.
+  const [part, setPart] = useState<BodyMuscle | null>(null);
+  const [layer, setLayer] = useState(0);
+  const label = part && part.group === selected ? part.label : null;
+  const latest = useRef({ selected, label, layer });
+  useEffect(() => {
+    latest.current = { selected, label, layer };
+    view.current?.select(selected, label);
+    view.current?.peel(layer);
+  }, [selected, label, layer]);
 
   useEffect(() => {
     const stop = new AbortController();
     import('./body-view')
-      .then(({ createBodyView }) => createBodyView(host.current!, Object.fromEntries(groups.map((g) => [g.muscle, g.label])), show, stop.signal))
+      .then(({ createBodyView }) => {
+        const onPick = (m: BodyMuscle) => {
+          setPart(m);
+          show(m.group);
+        };
+        return stop.signal.aborted ? null : createBodyView(host.current!, onPick, stop.signal);
+      })
       .then((v) => {
         if (stop.signal.aborted) return v?.dispose();
+        if (!v) return;
         view.current = v;
+        // Next.js can bring this page back with its old state, so a new body starts from the latest choice.
+        v.select(latest.current.selected, latest.current.label);
+        v.peel(latest.current.layer);
         setState('ready');
       })
       // No WebGL or no network: the muscle buttons still work.
@@ -38,13 +59,10 @@ export function BodyPicker({ groups }: { groups: MuscleGroup[] }) {
       view.current?.dispose();
       view.current = null;
     };
-  }, [groups]);
-
-  useEffect(() => {
-    if (state === 'ready') view.current?.select(selected);
-  }, [state, selected]);
+  }, []);
 
   const pick = (g: MuscleGroup) => {
+    setPart(null);
     show(g.muscle);
     view.current?.face(g.side);
   };
@@ -59,6 +77,21 @@ export function BodyPicker({ groups }: { groups: MuscleGroup[] }) {
               {state === 'loading' ? 'Loading the 3D body…' : 'The 3D body did not load. Pick a muscle from the buttons instead.'}
             </p>
           ) : (
+            <>
+            <div role="group" aria-label="Muscle layer" className="absolute right-3 top-3 flex flex-col gap-1.5">
+              {layers.map((name, i) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={i === layer}
+                  onClick={() => setLayer(i)}
+                  className={`min-h-11 cursor-pointer rounded-pill px-4 text-[14px] font-medium ${i === layer ? 'bg-ink text-paper' : 'border border-line-strong bg-paper text-ink hover:border-ink'}`}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+            {label ? <p className="pointer-events-none absolute left-4 top-4 m-0 max-w-[45%] text-[15px] font-semibold leading-tight">{label}</p> : null}
             <div className="absolute inset-x-0 bottom-3 flex justify-center gap-2">
               <Button variant="light" size="small" onClick={() => view.current?.face('front')}>
                 Front
@@ -73,9 +106,10 @@ export function BodyPicker({ groups }: { groups: MuscleGroup[] }) {
                 </a>
               ) : null}
             </div>
+            </>
           )}
         </div>
-        <p className="m-0 text-[14px] text-muted">Drag to turn the body. Tap a muscle to see its exercises.</p>
+        <p className="m-0 text-[14px] text-muted">Drag to turn the body. Tap a muscle for its name and exercises. Middle and Deep take the outer muscles away.</p>
       </div>
 
       <div className="flex min-w-0 flex-col gap-6">
@@ -84,7 +118,8 @@ export function BodyPicker({ groups }: { groups: MuscleGroup[] }) {
             <>
               <h2 className="m-0 font-display text-[36px] font-normal uppercase leading-none md:text-[48px]">{group.label}</h2>
               <p className="m-0 text-[16px] text-ink-soft">
-                {group.mainCount} exercises mainly work this muscle. Most also use others.
+                {label ? `You picked the ${label.toLowerCase()}. ` : ''}
+                {group.mainCount} exercises mainly work this muscle group. Most also use others.
               </p>
               <ul className="m-0 grid list-none grid-cols-2 gap-x-3 gap-y-6 p-0 sm:grid-cols-3">
                 {group.top.map((e) => (
@@ -103,6 +138,11 @@ export function BodyPicker({ groups }: { groups: MuscleGroup[] }) {
               <Link href={`/exercises?${new URLSearchParams({ muscle: group.muscle })}`} className="inline-flex min-h-11 items-center self-start text-[16px] font-semibold underline underline-offset-4">
                 See all {group.allCount} that work it, as the main muscle or a helper
               </Link>
+            </>
+          ) : label ? (
+            <>
+              <h2 className="m-0 font-display text-[36px] font-normal uppercase leading-none md:text-[48px]">{label}</h2>
+              <p className="m-0 text-[16px] text-ink-soft">No exercise in our list mainly works this small muscle.</p>
             </>
           ) : (
             <p className="m-0 text-[18px] font-medium">Pick a muscle on the body, or from the list.</p>

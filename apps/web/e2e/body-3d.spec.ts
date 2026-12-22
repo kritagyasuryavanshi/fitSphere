@@ -40,9 +40,37 @@ test('hovering a muscle names it before the click', async ({ page, isMobile }) =
   await expect(body).toHaveAttribute('data-state', 'ready', { timeout: 40_000 });
   const box = (await body.boundingBox())!;
   await body.hover({ position: { x: box.width / 2 + 0.07 * box.height, y: 0.58 * box.height } });
-  await expect(body.getByText('Quads', { exact: true })).toBeVisible();
+  await expect(body.getByText(/^(Rectus femoris|Vastus lateralis|Vastus medialis)$/)).toBeVisible();
   // Hovering picks nothing.
   await expect(page.getByRole('heading', { level: 2, name: 'Quads' })).toHaveCount(0);
+});
+
+test('a finger tap picks a small muscle, and a deeper layer shows other muscles', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'touch only');
+  test.slow(); // software WebGL
+  await page.goto('/exercises/body');
+  const body = page.getByTestId('body-3d');
+  await expect(body).toHaveAttribute('data-state', 'ready', { timeout: 40_000 });
+  const tap = async (x: number, y: number) => {
+    await body.scrollIntoViewIfNeeded();
+    const box = (await body.boundingBox())!;
+    await page.touchscreen.tap(box.x + box.width / 2 + x * box.height, box.y + y * box.height);
+  };
+  await tap(0.07, 0.58);
+  await expect(page.getByText(/You picked the (rectus femoris|vastus lateralis|vastus medialis)\./)).toBeVisible();
+  await page.getByRole('button', { name: 'Middle', exact: true }).click();
+  await tap(0.05, 0.58);
+  await expect(page.getByText('You picked the vastus intermedius.')).toBeVisible();
+});
+
+test('without WebGL the page says so and the buttons still work', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.goto('/exercises/body');
+  await expect(page.getByText('The 3D body did not load.')).toBeVisible({ timeout: 40_000 });
+  await page.getByRole('button', { name: 'Biceps' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Biceps' })).toBeVisible();
 });
 
 test('without the 3D model the muscle buttons still work', async ({ page }) => {

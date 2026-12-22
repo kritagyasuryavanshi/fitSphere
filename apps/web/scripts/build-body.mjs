@@ -17,31 +17,32 @@ globalThis.document = { createElementNS: () => ({ addEventListener() {}, removeE
 const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js');
 const [musclesFile, skinFile, bonesFile, out] = process.argv.slice(2);
 
-// Exercise-list muscle -> model names. The first match wins. "body" shows but cannot be picked.
+// Exercise-list muscle -> model names. The first match wins. The rest show their name but have no exercises.
 const groups = [
-  ['chest', /pectoralis_major/],
-  ['shoulders', /deltoid_muscle|^Infraspinatus|^Teres_minor/],
+  ['chest', /^\(?(Abdominal|Clavicular|Sternocostal).*pectoralis_major|^Pectoralis_minor/],
+  ['shoulders', /deltoid_muscle|^(Infra|Supra)spinatus|^Teres_minor|^Subscapularis/],
   // The source swaps the trapezius names: its "ascending" part is the upper one (checked by height).
   ['traps', /^Ascending_part_of_trapezius/],
   ['middle back', /part_of_trapezius|^Rhomboid/],
   ['lats', /^Latissimus|^Teres_major/],
-  ['lower back', /^(Iliocostalis_(lumborum|thoracis)|Longissimus_thoracis|Spinalis_thoracis|Multifidus_lumborum)/],
+  ['lower back', /^(Iliocostalis_(lumborum|thoracis)|Longissimus_thoracis|(Semis|S)pinalis_thoracis|Multifidus_(lumborum|thoracis)|Quadratus_lumborum|Rotatores)/],
   ['biceps', /biceps_brachii|^Brachialis/],
   ['triceps', /triceps_brachii|^Anconeus/],
-  ['forearms', /^(Brachioradialis|Palmaris_longus)|carpi_(radialis|ulnaris)|pronator_teres|flexor_digitorum_superficialis|Flexor_digitorum_profundus|^Extensor_digitorum[lr]|^Extensor_digiti_minimi|Abductor_pollicis_longus|Extensor_pollicis|Flexor_pollicis_longus/],
-  ['abdominals', /^(Rectus_abdominis|External_abdominal_oblique)/],
+  ['forearms', /^(Brachioradialis|Palmaris_longus|Supinator|Pronator_quadratus|Extensor_indicis)|carpi_(radialis|ulnaris)|pronator_teres|flexor_digitorum_superficialis|Flexor_digitorum_profundus|^Extensor_digitorum[lr]|^Extensor_digiti_minimi|Abductor_pollicis_longus|Extensor_pollicis|Flexor_pollicis_longus/],
+  ['abdominals', /^(Rectus_abdominis|(External|Internal)_abdominal_oblique|Transversus_abdominis|Pyramidalis)/],
   ['glutes', /^Gluteus_maximus/],
-  ['abductors', /^Gluteus_medius|^Tensor_fasciae/],
-  ['adductors', /^(Adductor_(longus|magnus|brevis)|Gracilis|Pectineus)/],
+  ['abductors', /^Gluteus_(medius|minimus)|^Tensor_fasciae/],
+  ['adductors', /^\(?(Adductor_(longus|magnus|brevis|minimus)|Gracilis|Pectineus)/],
   ['quadriceps', /^(Rectus_femoris|Vastus)/],
   ['hamstrings', /biceps_femoris|^Semitendinosus|^Semimembranosus/],
-  ['calves', /gastrocnemius|^Soleus|^Calcaneal_tendon/],
-  ['neck', /^(Sternocleidomastoid|Splenius|Scalenus|Levator_scapulae|Semispinalis_capitis|Sternohyoid|Omohyoid)/],
-  ['body', /^(Sartorius|Tibialis_anterior|Extensor_digitorum_longus|Fibularis_(longus|brevis)|Serratus_anterior|Iliotibial_tract|Iliacus|Psoas_major|Plantaris|Popliteus|Mylohyoid|Anterior_belly_of_digastric|Posterior_belly_of_digastric|Superficial_part_of_masseter|Coracobrachialis|Obturator|Quadratus_femoris|Linea_alba)/],
+  ['calves', /gastrocnemius|^Soleus|^Calcaneal_tendon|^Plantaris/],
+  ['neck', /^(Sternocleidomastoid|Splenius|Scalenus|Levator_scapulae|Semispinalis_c|Longissimus_c|Longus_c|Sternohyoid|Omohyoid|Sternothyroid)/],
 ];
-const skip = /bursa|sheath|fascia[l_]?(?!e_lata)|retinaculum|septum/i;
+// Left out: sheets that wrap other muscles, and muscles inside the eye socket, mouth, throat and pelvis.
+const skip = /bursa|sheath|fascia[l_]?(?!e_lata)|retinaculum|septum|Cross_Section|Platysma|_ligament|_arch|aponeurosis_|Palmar_aponeurosis|Plantar_aponeurosis|genioglossus|hyoglossus|palato|tarsus|tendinous_ring|(Inferior|Superior|Medial|Lateral)_rectus_m|(Superior|Inferior)_oblique_m|palpebrae|anal|analis|coccygeus|levator_ani|pharyn|arytenoid|cricothyroid|Diaphragm|Innermost_intercostal|Transversus_thoracis/i;
 // Flat tendon sheets that hide the abs and the lower back.
 const dropTendon = /^(External_abdominal_oblique|Latissimus)/;
+const rename = { Ascending_part_of_trapezius: 'Upper trapezius', Transverse_part_of_trapezius: 'Middle trapezius', Descending_part_of_trapezius: 'Lower trapezius', Bucinator: 'Buccinator', Iliotibial_tract: 'Iliotibial band', Calcaneal_tendon: 'Achilles tendon' };
 
 function load(file) {
   const b = readFileSync(file);
@@ -167,11 +168,22 @@ const hidesAbs = (a, b, c) => {
   return !!abs.raycastFirst(new THREE.Ray(mid, back), THREE.DoubleSide);
 };
 
-const parts = []; // [node, material, geometry]
+const area = (f) => {
+  let sum = 0;
+  const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  for (let i = 0; i < f.length; i += 9) sum += b.fromArray(f, i + 3).sub(a.fromArray(f, i)).cross(c.fromArray(f, i + 6).sub(a)).length() / 2;
+  return sum;
+};
+
+// One entry per named muscle, left and right together.
+const parts = new Map(); // label -> { group, mat, geos, level }
+const put = (label, mat, geo, group = null) => {
+  if (!parts.has(label)) parts.set(label, { group, mat, geos: [], level: 3 });
+  parts.get(label).geos.push(geo);
+};
 for (const m of muscles) {
   if (skip.test(m.name)) continue;
-  const name = groups.find(([, re]) => re.test(m.name))?.[0];
-  if (!name) continue;
+  const group = groups.find(([, re]) => re.test(m.name))?.[0] ?? null;
   const isTendon = (mat) => mat === 'Tendon' || mat.startsWith('Ligament');
   const flat = [], pale = [];
   for (const tendon of [false, true]) {
@@ -180,46 +192,51 @@ for (const m of muscles) {
     for (const x of t) flat.push(x);
     for (let i = 0; i < t.length / 3; i++) pale.push(tendon ? 1 : 0);
   }
-  if (flat.length) parts.push([name, 'muscle', finish(flat, /^Rectus_abdominis/.test(m.name) ? 5000 : 1500, { name: m.name, pale, out: bulk[name] ?? 0 })]);
+  if (!flat.length) continue;
+  const raw = m.name.replace(/(?<=[a-z)])[lr]$/, (x, i, all) => (muscles.some((o) => o !== m && o.name === all.slice(0, -1) + (x === 'l' ? 'r' : 'l')) ? '' : x)).replace(/[()]/g, '').replace(/_muscles?[lr]?(?=$|_)/, '');
+  const label = rename[raw] ?? raw.replaceAll('_', ' ');
+  const cap = Math.round(Math.min(Math.max(area(flat) * 5, 160), /^Rectus_abdominis/.test(m.name) ? 5000 : /intercostal/.test(m.name) ? 5000 : 1600));
+  put(label, 'muscle', finish(flat, cap, { name: m.name, pale, out: bulk[group] ?? 0 }), group);
 }
-for (const [name] of groups) if (!parts.some(([n]) => n === name)) throw new Error(`No model part for ${name}`);
+for (const [name] of groups) if (![...parts.values()].some((p) => p.group === name)) throw new Error(`No model part for ${name}`);
 
-// Skin on the head, hands and feet; bones everywhere else, so the gaps between muscles look right.
-const bare = (a, b, c) => {
-  const y = (a.y + b.y + c.y) / 3, x = Math.abs(a.x + b.x + c.x) / 3;
-  return y > 151 || y < 9 || (x > 22 && y < 86);
-};
+// Skin and short hair on the head, for the outer view only; bones fill the gaps between muscles.
 const skin = [], hair = [], bones = [];
 for (const m of load(skinFile)) {
   // No long hair: a dark scalp reads as a short cut. The neck shows its muscles.
-  if (/j$|Cross_Section|Nail|Perionyx|Hairs_of_head|Eyelash|_neck|Sternocleidomastoid|Carotid|Submandibular/.test(m.name)) continue;
+  if (/j$|Cross_Section|Hairs_of_head|Eyelash|_neck|Sternocleidomastoid|Carotid|Submandibular/.test(m.name)) continue;
   const scalp = (a, b, c) => /Hairs|^(Parietal|Occipital)_region/.test(m.name) || (/^Frontal_region/.test(m.name) && (a.y + b.y + c.y) / 3 > 167.6) || (/^Temporal_region/.test(m.name) && (a.z + b.z + c.z) / 3 < 3.2);
   // "Skin-in" is the inner face of each patch.
-  for (const x of triangles(m, (mat, a, b, c) => mat !== 'Skin-in' && bare(a, b, c) && scalp(a, b, c))) hair.push(x);
-  for (const x of triangles(m, (mat, a, b, c) => mat !== 'Skin-in' && bare(a, b, c) && !scalp(a, b, c))) skin.push(x);
+  const keep = (dark) => (mat, a, b, c) => mat !== 'Skin-in' && (a.y + b.y + c.y) / 3 > 151 && scalp(a, b, c) === dark;
+  for (const x of triangles(m, keep(true))) hair.push(x);
+  for (const x of triangles(m, keep(false))) skin.push(x);
 }
 // Only bone and cartilage: the file also holds coloured patches where muscles attach.
-for (const m of load(bonesFile)) for (const x of triangles(m, (mat, a, b, c) => /^(Bone|Cartilage)/.test(mat) && !bare(a, b, c))) bones.push(x);
-parts.push(['skin', 'skin', finish(skin, 26_000)], ['skin', 'hair', finish(hair, 5_000)], ['skin', 'bone', finish(bones, 24_000)]);
-
-// The skin file has no eyeballs, and its nostrils are open holes: a dark ball sits behind them.
-parts.push(['skin', 'hair', finish(new THREE.SphereGeometry(1, 16, 12).translate(0, 155.9, 8).toNonIndexed().attributes.position.array, 300)]);
+for (const m of load(bonesFile)) for (const x of triangles(m, (mat) => /^(Bone|Cartilage|Teeth|Tooth|Enamel)/i.test(mat))) bones.push(x);
+put('skin', 'skin', finish(skin, 16_000));
+put('hair', 'hair', finish(hair, 5_000));
+// The nostrils are open holes: a dark ball sits behind them.
+put('hair', 'hair', finish(new THREE.SphereGeometry(1, 16, 12).translate(0, 155.9, 8).toNonIndexed().attributes.position.array, 300));
+for (const l of ['skin', 'hair']) parts.get(l).level = 0;
+put('bone', 'bone', finish(bones, 60_000));
+// The source has no eyeballs.
 for (const x of [-3.1, 3.1]) {
   const ball = (r, cap) => new THREE.SphereGeometry(r, 24, 16, 0, Math.PI * 2, 0, cap).rotateX(Math.PI / 2).translate(x, 159, 6.95).toNonIndexed().attributes.position.array;
-  parts.push(['skin', 'bone', finish(ball(1.2, Math.PI), 800)], ['skin', 'hair', finish(ball(1.23, 0.58), 300)]);
+  put('eye', 'bone', finish(ball(1.2, Math.PI), 800));
+  put('iris', 'hair', finish(ball(1.23, 0.58), 300));
 }
+for (const p of parts.values()) p.geo = p.geos.length > 1 ? mergeGeometries(p.geos) : p.geos[0];
 
-// Shade where other parts are close (ambient occlusion): this is what makes the grooves between muscles read.
-const all = new MeshBVH(mergeGeometries(parts.map(([, , g]) => { const c = new THREE.BufferGeometry(); c.setAttribute('position', g.attributes.position); c.setIndex(g.index); return c; })));
 const RAYS = Array.from({ length: 40 }, (_, i) => {
   const y = 1 - (2 * i + 1) / 40, a = i * 2.39996, r = Math.sqrt(1 - y * y);
   return new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
 });
-const REACH = 5; // cm
-function openness(g) {
-  const p = g.attributes.position, nor = g.attributes.normal, res = new Float32Array(p.count);
+const treeOf = (list) => new MeshBVH(mergeGeometries(list.map(({ geo }) => { const c = new THREE.BufferGeometry(); c.setAttribute('position', geo.attributes.position); c.setIndex(geo.index); return c; })));
+/** Per vertex, how free the space around it is, from 0 (buried) to 1, looking `reach` cm far. */
+function openness(g, tree, reach, step = 1) {
+  const p = g.attributes.position, nor = g.attributes.normal, res = [];
   const ray = new THREE.Ray(), n = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) {
+  for (let i = 0; i < p.count; i += step) {
     n.fromBufferAttribute(nor, i);
     ray.origin.fromBufferAttribute(p, i).addScaledVector(n, 0.08);
     let open = 0, total = 0;
@@ -227,43 +244,66 @@ function openness(g) {
       const w = d.dot(n);
       if (w <= 0.05) continue;
       ray.direction.copy(d);
-      const hit = all.raycastFirst(ray, THREE.DoubleSide, 0, REACH);
-      open += w * (hit ? hit.distance / REACH : 1);
+      const hit = tree.raycastFirst(ray, THREE.DoubleSide, 0, reach);
+      open += w * (hit ? hit.distance / reach : 1);
       total += w;
     }
-    res[i] = total ? open / total : 1;
+    res.push(total ? open / total : 1);
   }
   return res;
 }
+
+// Peel the body like an onion: level 0 is what shows from outside, level 1 what shows once that is gone, level 2 the rest.
+// Muscles that must go together, or that the count puts on the wrong level.
+const fixedLevel = [[/^(Rectus abdominis|External abdominal|Linea alba)/, 0], [/^(Internal abdominal|Pyramidalis)/, 1], [/^(Transversus abdominis|Internal intercostal|Obturator internus|Pronator quadratus)/, 2], [/^(External intercostal|Brachialis|Soleus|Flexor digitorum longus|Temporalis|Deep part of masseter|Deep head of flexor pollicis)/, 1]];
+for (const [label, p] of parts) if (p.mat === 'muscle') p.level = fixedLevel.find(([re]) => re.test(label))?.[1] ?? 2;
+for (const level of [0, 1]) {
+  const left = [...parts.values()].filter((p) => p.level >= level);
+  const tree = treeOf(left);
+  for (const [label, p] of parts) {
+    if (p.mat !== 'muscle' || p.level !== 2 || fixedLevel.some(([re]) => re.test(label))) continue;
+    const o = openness(p.geo, tree, 25, 6);
+    if (o.filter((x) => x > 0.4).length / o.length > (level ? 0.1 : 0.14)) p.next = level;
+  }
+  for (const p of parts.values()) if (p.next !== undefined) { p.level = p.next; delete p.next; }
+}
+// Out of sight in the outer view: face muscles under the skin, and belly layers that would poke through the abs.
+for (const [label, p] of parts) {
+  if (p.mat !== 'muscle') continue;
+  p.geo.computeBoundingBox();
+  const face = p.geo.boundingBox.getCenter(new THREE.Vector3()).y > 151;
+  if (face) p.level = Math.min(p.level + 1, 2);
+  p.inside = face || /^(Internal abdominal|Transversus abdominis|Pyramidalis)/.test(label);
+}
+const trees = [0, 1, 2].map((level) => treeOf([...parts.values()].filter((p) => p.level >= level && !(p.inside && level === 0))));
 
 const doc = new Document();
 const buffer = doc.createBuffer();
 const scene = doc.createScene();
 let tris = 0;
-for (const node of [...groups.map(([n]) => n), 'skin']) {
-  const mesh = doc.createMesh(node);
-  for (const mat of new Set(parts.filter(([n]) => n === node).map(([, m]) => m))) {
-    const geos = parts.filter(([n, m]) => n === node && m === mat).map(([, , g]) => g);
-    const g = geos.length > 1 ? mergeGeometries(geos) : geos[0];
-    tris += g.index.count / 3;
-    const acc = (type, arr, norm = false) => doc.createAccessor().setType(type).setArray(arr).setNormalized(norm).setBuffer(buffer);
-    const open = openness(g), shade = new Uint8Array(open.length * 4);
-    for (let i = 0; i < open.length; i++) shade.set([open[i] * 255, g.attributes.pale.array[i] * 255, 0, 255], i * 4);
-    const prim = doc.createPrimitive().setMaterial(doc.createMaterial(mat))
-      .setIndices(acc('SCALAR', new Uint32Array(g.index.array)))
-      .setAttribute('POSITION', acc('VEC3', new Float32Array(g.attributes.position.array.map((x) => x / 100)))) // cm to m
-      .setAttribute('NORMAL', acc('VEC3', new Float32Array(g.attributes.normal.array)))
-      .setAttribute('_SHADE', acc('VEC4', shade, true));
-    if (mat === 'muscle') {
-      // Metres, as 16-bit fractions; the fourth number only pads.
-      const f = g.attributes.fibre.array, packed = new Int16Array(open.length * 4);
-      for (let i = 0; i < open.length; i++) for (let k = 0; k < 3; k++) packed[i * 4 + k] = Math.round(Math.max(-1, Math.min(1, f[i * 3 + k] / 100)) * 32767);
-      prim.setAttribute('_FIBRE', acc('VEC4', packed, true));
-    }
-    mesh.addPrimitive(prim);
+const materials = {};
+for (const [label, { group, mat, level, inside, geo: g }] of parts) {
+  tris += g.index.count / 3;
+  const acc = (type, arr, norm = false) => doc.createAccessor().setType(type).setArray(arr).setNormalized(norm).setBuffer(buffer);
+  // Shade where other parts are close, counting only what is still there when this muscle shows.
+  const open = openness(g, trees[level] ?? trees[2], 5), shade = new Uint8Array(open.length * 4);
+  for (let i = 0; i < open.length; i++) shade.set([open[i] * 255, g.attributes.pale.array[i] * 255, 0, 255], i * 4);
+  const prim = doc.createPrimitive().setMaterial((materials[mat] ??= doc.createMaterial(mat)))
+    .setIndices(acc('SCALAR', new Uint32Array(g.index.array)))
+    .setAttribute('POSITION', acc('VEC3', new Float32Array(g.attributes.position.array.map((x) => x / 100)))) // cm to m
+    .setAttribute('NORMAL', acc('VEC3', new Float32Array(g.attributes.normal.array)))
+    .setAttribute('_SHADE', acc('VEC4', shade, true));
+  if (mat === 'muscle') {
+    // Metres, as 16-bit fractions; the fourth number only pads.
+    const f = g.attributes.fibre.array, packed = new Int16Array(open.length * 4);
+    for (let i = 0; i < open.length; i++) for (let k = 0; k < 3; k++) packed[i * 4 + k] = Math.round(Math.max(-1, Math.min(1, f[i * 3 + k] / 100)) * 32767);
+    prim.setAttribute('_FIBRE', acc('VEC4', packed, true));
   }
-  scene.addChild(doc.createNode(node).setMesh(mesh));
+  const node = doc.createNode(label).setMesh(doc.createMesh(label).addPrimitive(prim));
+  node.setExtras(mat === 'muscle' ? { label, group, level, ...(inside && { inside }) } : { level });
+  scene.addChild(node);
 }
+for (const l of [0, 1, 2]) console.log(`level ${l}:`, [...parts].filter(([, p]) => p.level === l).map(([n]) => n).join(', '));
 
 await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'high' }));
 const io = new NodeIO().registerExtensions([EXTMeshoptCompression, KHRMeshQuantization]).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
