@@ -79,6 +79,8 @@ export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Re
       stop.abort();
       view.current?.dispose();
       view.current = null;
+      // Next.js can bring this page back: no layer buttons until the body is there again.
+      setState('loading');
     };
   }, []);
 
@@ -87,8 +89,8 @@ export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Re
     show(muscle, name, view.current?.layerOf(muscle, name) ?? null);
     view.current?.face(from.side);
   };
-  // A muscle that the new layer takes away is no longer picked. After Back the body may still be loading: keep the pick then.
-  const peel = (to: number) => (!view.current || view.current.shows(selected, label, to) ? show(selected, label, to) : show(null, null, to));
+  // A muscle that the new layer takes away is no longer picked.
+  const peel = (to: number) => (view.current?.shows(selected, label, to) ? show(selected, label, to) : show(null, null, to));
   const inGroups = new Set(groups.flatMap((g) => g.parts));
 
   return (

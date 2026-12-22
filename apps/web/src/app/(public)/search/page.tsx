@@ -52,7 +52,7 @@ async function Results({ searchParams }: PageProps<'/search'>) {
         })}
       </nav>
       <p className="m-0 mt-6 text-[16px] font-medium" role="status">
-        {shown.length} {shown.length === 1 ? 'result' : 'results'} for “{q}”
+        {shown.length} {shown.length === 1 ? 'result' : 'results'} for “{q}”{reference.length ? `, and ${reference.length} in the exercise list` : ''}
       </p>
       <ul aria-label="Results" className="m-0 mt-2 flex list-none flex-col p-0">
         {shown.map((r) => {

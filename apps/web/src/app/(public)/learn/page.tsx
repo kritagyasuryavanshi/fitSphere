@@ -152,7 +152,7 @@ export default function LearnPage() {
               </span>
               <span className="flex flex-col gap-2 p-6 md:p-8">
                 <span className="font-display text-[32px] uppercase leading-none">Exercise reference</span>
-                <span className="text-[16px] text-ink-soft">{exercises().length} exercises with photos and muscles, for looking up one movement. The ones marked Full lesson have a lesson here too.</span>
+                <span className="text-[16px] text-ink-soft">{exercises().length} exercises with steps and muscles, for looking up one movement. The ones marked Full lesson have a lesson here too.</span>
               </span>
             </Link>
             <Link href="/nutrition" className="lift group flex flex-col overflow-hidden rounded-panel border border-line hover:text-ink">

@@ -35,7 +35,7 @@ const OURS: Raw[] = [
       'Stand with your back and hips against a wall and your feet hip-width apart, about one foot length in front of it. This is your starting position.',
       'Keep your knees straight but not locked, and your heels on the floor.',
       'Pull your toes and the front of your feet up towards your shins as high as you can, and breathe out.',
-      'Hold for a second, then lower your feet slowly as you breathe in. Repeat for the recommended amount of repetitions.',
+      'Hold for a second, then lower your feet slowly as you breathe in. Start with 2 sets of 10 to 15.',
       'To make it easier, step closer to the wall. To make it harder, step further away.',
     ],
     images: [],

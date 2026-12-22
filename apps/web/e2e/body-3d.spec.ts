@@ -142,7 +142,7 @@ test('a link to a layer without its muscle opens the right layer', async ({ page
   await expect(page.getByRole('button', { name: 'Outer', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('a layer tapped while the body loads again keeps the muscle', async ({ page }) => {
+test('coming back keeps the muscle, and offers no layers until the body has loaded again', async ({ page }) => {
   test.slow(); // software WebGL
   await page.goto('/exercises/body?muscle=biceps');
   await expect(page.getByTestId('body-3d')).toHaveAttribute('data-state', 'ready', { timeout: 40_000 });
@@ -151,9 +151,8 @@ test('a layer tapped while the body loads again keeps the muscle', async ({ page
   // The model never arrives this time.
   await page.route('**/models/body.glb', () => {});
   await page.goBack();
-  await page.getByRole('button', { name: 'Middle', exact: true }).click();
-  await expect(page).toHaveURL(/layer=1/);
-  expect(page.url()).toContain('muscle=biceps');
+  await expect(page.getByText('Loading the 3D body…')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Middle', exact: true })).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 2, name: 'Biceps' })).toBeVisible();
 });
 
