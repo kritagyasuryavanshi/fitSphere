@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('tap a muscle on the 3D body, turn it, then open an exercise and come back', async ({ page }) => {
   test.slow(); // software WebGL
   await page.goto('/exercises');
-  await page.getByRole('link', { name: 'Pick a muscle on the 3D body' }).click();
+  await page.getByRole('link', { name: /Open the 3D body/ }).click();
   const body = page.getByTestId('body-3d');
   await expect(body).toHaveAttribute('data-state', 'ready', { timeout: 40_000 });
   await body.scrollIntoViewIfNeeded();
@@ -11,13 +11,20 @@ test('tap a muscle on the 3D body, turn it, then open an exercise and come back'
   const at = (x: number, y: number) => ({ position: { x: box.width / 2 + x * box.height, y: y * box.height } });
 
   await body.click(at(0.04, 0.26));
-  await expect(page.getByRole('heading', { level: 2, name: 'Chest' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Mid chest' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Chest' })).toHaveAttribute('aria-pressed', 'true');
 
   // The same spot on the other side is a back muscle, so a turn really turned the body.
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await body.click(at(0.04, 0.47));
   await expect(page.getByRole('heading', { level: 2, name: 'Glutes' })).toBeVisible();
+
+  // The lower traps are traps, though rows from the middle back list train them.
+  await body.click(at(0.02, 0.27));
+  await expect(page.getByRole('heading', { level: 2, name: /^(Mid|Lower) traps$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Traps', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Part of: Traps. Middle back exercises train it best.')).toBeVisible();
+  await body.click(at(0.04, 0.47));
 
   // A sideways drag turns the body and picks nothing.
   await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
@@ -57,10 +64,10 @@ test('a finger tap names a muscle in gym words, and a deeper layer shows other m
     await page.touchscreen.tap(box.x + box.width / 2 + x * box.height, box.y + y * box.height);
   };
   await tap(0.105, 0.23);
-  await expect(page.getByText('Side delt is part of this group.')).toBeVisible();
+  await expect(page.getByText(/Part of: Shoulders\./)).toBeVisible();
   await page.getByRole('button', { name: 'Middle', exact: true }).click();
   await tap(0.055, 0.27);
-  await expect(page.getByText('Deep chest is part of this group.')).toBeVisible();
+  await expect(page.getByText(/Part of: Chest\./)).toBeVisible();
 });
 
 test('without WebGL the page says so and the buttons still work', async ({ page }) => {

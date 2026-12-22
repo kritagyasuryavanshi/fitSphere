@@ -113,7 +113,7 @@ export function filterChoices(list: Exercise[]) {
 /** The muscles on the 3D body: the dataset's names, their label, and the side that shows them best. */
 const BODY: [string, string, 'front' | 'back'][] = [
   ['neck', 'Neck', 'front'],
-  ['traps', 'Upper traps', 'back'],
+  ['traps', 'Traps', 'back'],
   ['shoulders', 'Shoulders', 'front'],
   ['chest', 'Chest', 'front'],
   ['biceps', 'Biceps', 'front'],

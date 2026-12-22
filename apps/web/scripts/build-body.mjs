@@ -22,8 +22,8 @@ const groups = [
   ['chest', /^\(?(Abdominal|Clavicular|Sternocostal).*pectoralis_major|^Pectoralis_minor/],
   ['shoulders', /deltoid_muscle|^(Infra|Supra)spinatus|^Teres_minor|^Subscapularis/],
   // The source swaps the trapezius names: its "ascending" part is the upper one (checked by height).
-  ['traps', /^Ascending_part_of_trapezius/],
-  ['middle back', /part_of_trapezius|^Rhomboid/],
+  ['traps', /part_of_trapezius/],
+  ['middle back', /^Rhomboid/],
   ['lats', /^Latissimus|^Teres_major/],
   ['lower back', /^(Iliocostalis_(lumborum|thoracis)|Longissimus_thoracis|(Semis|S)pinalis_thoracis|Multifidus_(lumborum|thoracis)|Quadratus_lumborum|Rotatores)/],
   ['biceps', /biceps_brachii|^Brachialis/],
@@ -36,13 +36,16 @@ const groups = [
   ['quadriceps', /^(Rectus_femoris|Vastus)/],
   ['hamstrings', /biceps_femoris|^Semitendinosus|^Semimembranosus/],
   ['calves', /gastrocnemius|^Soleus|^Calcaneal_tendon|^Plantaris/],
-  ['neck', /^(Sternocleidomastoid|Splenius|Scalenus|Levator_scapulae|Semispinalis_c|Longissimus_c|Longus_c|Sternohyoid|Omohyoid|Sternothyroid)/],
+  ['neck', /^(Sternocleidomastoid|Splenius|Scalenus|Levator_scapulae|Semispinalis_c|Longissimus_c|Longus_c|Sternohyoid|Omohyoid|Sternothyroid|Thyrohyoid)/],
 ];
 // Left out: sheets that wrap other muscles, and muscles inside the eye socket, mouth, throat and pelvis.
 const skip = /bursa|sheath|fascia[l_]?(?!e_lata)|retinaculum|septum|Cross_Section|Platysma|_ligament|_arch|aponeurosis_|Palmar_aponeurosis|Plantar_aponeurosis|genioglossus|hyoglossus|palato|tarsus|tendinous_ring|(Inferior|Superior|Medial|Lateral)_rectus_m|(Superior|Inferior)_oblique_m|palpebrae|anal|analis|coccygeus|levator_ani|pharyn|arytenoid|cricothyroid|Diaphragm|Innermost_intercostal|Transversus_thoracis/i;
 // Flat tendon sheets that hide the abs and the lower back.
 const dropTendon = /^(External_abdominal_oblique|Latissimus)/;
 const rename = { Ascending_part_of_trapezius: 'Upper trapezius', Transverse_part_of_trapezius: 'Middle trapezius', Descending_part_of_trapezius: 'Lower trapezius' };
+
+// These belong to one muscle but are trained by the exercises of another: rows, not shrugs, work the mid and lower traps.
+const trainedBy = { 'Mid traps': 'middle back', 'Lower traps': 'middle back' };
 
 // Gym names, for beginners: anatomy name -> what people say in the gym. The first match wins.
 // Parts that share a gym name light up together, so one name must stay inside one exercise-list muscle.
@@ -51,23 +54,23 @@ const gymNames = [
   ['Rotator cuff', /spinatus$|^Teres minor|^Subscapularis/],
   ['Upper chest', /^Clavicular head of pectoralis/], ['Mid chest', /^Sternocostal head/], ['Lower chest', /^Abdominal part of pectoralis/], ['Deep chest', /^Pectoralis minor/],
   ['Upper traps', /^Upper trapezius/], ['Mid traps', /^Middle trapezius/], ['Lower traps', /^Lower trapezius/], ['Rhomboids', /^Rhomboid/],
-  ['Lats', /^Latissimus|^Teres major/],
+  ['Lats', /^Latissimus/], ['Teres major', /^Teres major/],
   ['Lower back', /^(Iliocostalis lumborum|Multifidus lumborum|Quadratus lumborum)/],
   ['Spine muscles', /^(Iliocostalis thoracis|Longissimus thoracis|(Semis|S)pinalis thoracis|Multifidus thoracis|Rotatores)/],
-  ['Biceps', /biceps brachii|^Brachialis/], ['Triceps', /triceps brachii|^Anconeus/],
+  ['Biceps', /biceps brachii/], ['Brachialis (under biceps)', /^Brachialis/], ['Triceps', /triceps brachii/], ['Back of the elbow', /^Anconeus/],
   ['Outer forearm', /^(Brachioradialis|Supinator|Extensor (indicis|digitorum$|digiti minimi|pollicis|carpi)|Abductor pollicis longus)|extensor carpi/],
   ['Inner forearm', /flexor carpi|^Flexor carpi|pronator|^Pronator|^Palmaris longus|flexor digitorum superficialis|^Flexor digitorum profundus|^Flexor pollicis longus/],
   ['Abs', /^(Rectus abdominis|Pyramidalis|Linea alba)/], ['Obliques', /abdominal oblique/], ['Deep core', /^Transversus abdominis/],
-  ['Glutes', /^Gluteus maximus/], ['Side glutes', /^Gluteus|^Tensor fasciae/], ['Deep glutes', /^(Piriformis|Quadratus femoris|Obturator)|gemellus/],
+  ['Glutes', /^Gluteus maximus/], ['Side glutes', /^Gluteus/], ['Front of the hip (TFL)', /^Tensor fasciae/], ['Deep glutes', /^(Piriformis|Quadratus femoris|Obturator)|gemellus/],
   ['Quads', /^(Rectus femoris|Vastus)/], ['Hamstrings', /biceps femoris|^Semi(tendinosus|membranosus)/], ['Inner thigh', /^(Adductor (longus|brevis|magnus|minimus)|Gracilis|Pectineus)/],
   ['Hip flexors', /^(Psoas|Iliacus|Sartorius)/], ['IT band', /^Iliotibial/],
   ['Calves', /gastrocnemius|^Plantaris/], ['Lower calves', /^Soleus/], ['Achilles tendon', /^Calcaneal/],
   ['Shins', /^(Tibialis anterior|Extensor digitorum longus|Tendon of extensor digitorum longus|Extensor hallucis longus|Fibularis tertius)/],
-  ['Outer shins', /^Fibularis/], ['Deep calves', /^(Popliteus|Tibialis posterior|Flexor digitorum longus|Flexor hallucis longus)/],
-  ['Side ribs (serratus)', /^Serratus anterior/], ['Rib muscles', /intercostal|^Levatores|^Serratus posterior|^Subclavius/],
+  ['Outer shins', /^Fibularis/], ['Behind the knee', /^Popliteus/], ['Deep calves', /^(Tibialis posterior|Flexor digitorum longus|Flexor hallucis longus)/],
+  ['Side ribs (serratus)', /^Serratus anterior/], ['Rib muscles', /intercostal|^Levatores|^Serratus posterior/], ['Under the collarbone', /^Subclavius/],
   ['Upper arm (inner)', /^Coracobrachialis/],
   ['Side neck', /^(Sternocleidomastoid|Scalenus|Levator scapulae)/],
-  ['Front neck', /^(Sternohyoid|Sternothyroid|Omohyoid|Longus)/], ['Back neck', /^(Splenius|Semispinalis c|Longissimus c)/],
+  ['Front neck', /^(Sternohyoid|Sternothyroid|Thyrohyoid|Omohyoid|Longus)/], ['Back neck', /^(Splenius|Semispinalis c|Longissimus c)/],
   ['Under the chin', /hyoid|digastric/],
   ['Small neck muscles', /capitis|colli/], ['Small spine muscles', /^Interspinales|intertransversarii/],
   ['Jaw', /masseter|pterygoid|^Temporalis/], ['Forehead', /^(Frontalis|Procerus|Corrugator)/], ['Scalp', /^(Occipitalis|Temporoparietalis|Epicranial)/],
@@ -342,7 +345,7 @@ for (const [label, { name, group, mat, level, inside, geo: g }] of parts) {
     prim.setAttribute('_FIBRE', acc('VEC4', packed, true));
   }
   const node = doc.createNode(label).setMesh(doc.createMesh(label).addPrimitive(prim));
-  node.setExtras(mat === 'muscle' ? { label: name, group, level, ...(inside && { inside }) } : { level });
+  node.setExtras(mat === 'muscle' ? { label: name, group, ...(trainedBy[name] && { trainedBy: trainedBy[name] }), level, ...(inside && { inside }) } : { level });
   scene.addChild(node);
 }
 for (const n of groupOfName.keys()) console.log(`${n}: ${[...parts].filter(([, p]) => p.name === n).map(([l, p]) => `${l} ${p.level}`).join(', ')}`);

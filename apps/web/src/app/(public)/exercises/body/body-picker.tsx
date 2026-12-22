@@ -24,6 +24,9 @@ export function BodyPicker({ groups }: { groups: MuscleGroup[] }) {
   const [part, setPart] = useState<BodyMuscle | null>(null);
   const [layer, setLayer] = useState(0);
   const label = part && part.group === selected ? part.label : null;
+  // The group whose exercises to show: usually its own, but rows (middle back) for the mid and lower traps.
+  const list = (label && groups.find((g) => g.muscle === part?.trainedBy)) || group;
+  const title = label ?? group?.label;
   const latest = useRef({ selected, label, layer });
   useEffect(() => {
     latest.current = { selected, label, layer };
@@ -101,8 +104,8 @@ export function BodyPicker({ groups }: { groups: MuscleGroup[] }) {
               </Button>
               {/* On a phone the exercises sit below the body, so a tap needs an answer here. */}
               {group ? (
-                <a href="#muscle" aria-label={`${group.label}: see exercises`} className={`lg:hidden ${buttonClass({ size: 'small' })}`}>
-                  {group.label} ↓
+                <a href="#muscle" aria-label={`${title}: see exercises`} className={`lg:hidden ${buttonClass({ size: 'small' })}`}>
+                  {title} ↓
                 </a>
               ) : null}
             </div>
@@ -114,15 +117,16 @@ export function BodyPicker({ groups }: { groups: MuscleGroup[] }) {
 
       <div className="flex min-w-0 flex-col gap-6">
         <section id="muscle" aria-live="polite" className="flex scroll-mt-20 flex-col gap-4 lg:min-h-[420px]">
-          {group ? (
+          {group && list ? (
             <>
-              <h2 className="m-0 font-display text-[36px] font-normal uppercase leading-none md:text-[48px]">{group.label}</h2>
+              <h2 className="m-0 font-display text-[36px] font-normal uppercase leading-none md:text-[48px]">{title}</h2>
               <p className="m-0 text-[16px] text-ink-soft">
-                {label && label !== group.label ? `${label} is part of this group. ` : ''}
-                {group.mainCount} exercises mainly work this muscle group. Most also use others.
+                {label && label !== group.label ? `Part of: ${group.label}. ` : ''}
+                {list !== group ? `${list.label} exercises train it best. ` : ''}
+                {list.mainCount} exercises mainly work {list === group && !label ? 'this muscle' : `the ${list.label.toLowerCase()}`}. Most also use others.
               </p>
               <ul className="m-0 grid list-none grid-cols-2 gap-x-3 gap-y-6 p-0 sm:grid-cols-3">
-                {group.top.map((e) => (
+                {list.top.map((e) => (
                   <li key={e.slug}>
                     <Link href={`/exercises/${e.slug}`} className="group flex flex-col gap-1">
                       <div className="relative aspect-[4/3] overflow-hidden rounded-card bg-mist">
@@ -135,8 +139,8 @@ export function BodyPicker({ groups }: { groups: MuscleGroup[] }) {
                   </li>
                 ))}
               </ul>
-              <Link href={`/exercises?${new URLSearchParams({ muscle: group.muscle })}`} className="inline-flex min-h-11 items-center self-start text-[16px] font-semibold underline underline-offset-4">
-                See all {group.allCount} that work it, as the main muscle or a helper
+              <Link href={`/exercises?${new URLSearchParams({ muscle: list.muscle })}`} className="inline-flex min-h-11 items-center self-start text-[16px] font-semibold underline underline-offset-4">
+                See all {list.allCount} that work the {list.label.toLowerCase()}, as the main muscle or a helper
               </Link>
             </>
           ) : label ? (

@@ -6,7 +6,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // The 3D body, loaded only on /exercises/body. The model has one named node per muscle (scripts/build-body.mjs).
 
 /** One muscle by its gym name, such as "Side delt"; several parts of the model can share it. `group` is the muscle name the exercise list uses, or null when no exercise there targets it. */
-export type BodyMuscle = { label: string; group: string | null };
+export type BodyMuscle = {
+  label: string;
+  group: string | null;
+  /** Set when another muscle's exercises train this part: rows, listed under middle back, work the mid traps. */
+  trainedBy?: string;
+};
 export type BodyView = {
   /** Lights a group, and brightest the one named muscle in it, if given. */
   select: (group: string | null, label: string | null) => void;
@@ -144,10 +149,10 @@ export async function createBodyView(host: HTMLElement, onPick: (muscle: BodyMus
     mesh.material = look.material;
     materials.push(look.material);
     meshes.push(mesh);
-    const { label, group = null, level, inside = false } = mesh.userData as { label?: string; group?: string | null; level?: number; inside?: boolean };
+    const { label, group = null, trainedBy, level, inside = false } = mesh.userData as { label?: string; group?: string | null; trainedBy?: string; level?: number; inside?: boolean };
     levels.set(mesh, { level: level ?? 0, inside });
     if (!label) return;
-    const muscle = { label, group };
+    const muscle = { label, group, trainedBy };
     muscleOf.set(mesh, muscle);
     parts.push({ muscle, ...look });
   });
@@ -168,6 +173,7 @@ export async function createBodyView(host: HTMLElement, onPick: (muscle: BodyMus
     if (m.label === picked.label) return PICKED;
     if (m.label === hovered?.label) return LIT;
     if (picked.group && m.group === picked.group) return picked.label ? MATE : PICKED;
+    if (picked.group && !picked.label && m.trainedBy === picked.group) return PICKED;
     return colours.muscle!;
   };
   const render = () => {

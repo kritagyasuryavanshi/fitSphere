@@ -124,10 +124,20 @@ export default function ExercisesPage(props: PageProps<'/exercises'>) {
           <Tag variant="outline">Reference</Tag>
           Steps, photos and worked muscles from a public exercise database. A FitSphere coach has not checked these; the coach-checked lessons are in Learn.
         </p>
-        <Link href="/exercises/body" className={`self-start ${buttonClass({ variant: 'volt' })}`}>
-          Pick a muscle on the 3D body
-        </Link>
       </div>
+      {/* A picture, not the 3 MB model: that loads on its own page. */}
+      <Link href="/exercises/body" className="group relative flex min-h-[220px] items-center overflow-hidden rounded-panel bg-ink text-paper hover:text-paper md:min-h-[300px]">
+        <span className="relative z-10 flex w-[58%] flex-col items-start gap-4 p-5 pr-0 md:w-1/2 md:p-10">
+          <span className="font-display text-[34px] uppercase leading-[0.94] md:text-[56px]">Tap a muscle, get its exercises</span>
+          <span className={`whitespace-nowrap max-md:px-5 ${buttonClass({ variant: 'volt' })}`}>Open the 3D body</span>
+        </span>
+        <span className="absolute inset-y-0 right-0 w-[44%] overflow-hidden md:w-1/2">
+          {/* A phone has room for one figure, a wide screen for front and back. */}
+          <span className="absolute -left-10 top-4 aspect-square h-[170%] md:inset-x-0 md:top-3 md:aspect-auto md:h-full">
+          <Image src="/images/body-3d.webp" alt="" fill priority sizes="(min-width: 768px) 50vw, 100vw" className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none" />
+          </span>
+        </span>
+      </Link>
       <Suspense fallback={<div className="min-h-screen" />}>
         <Results {...props} />
       </Suspense>
