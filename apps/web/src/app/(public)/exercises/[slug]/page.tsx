@@ -100,7 +100,8 @@ async function Exercise({ params }: PageProps<'/exercises/[slug]'>) {
       ) : null}
 
       <p className="m-0 max-w-[70ch] border-t border-line pt-6 text-[14px] text-muted">
-        From free-exercise-db, a public-domain exercise database. A FitSphere coach has not checked this entry. Stop if anything hurts, and ask a coach before a new heavy lift.
+        {e.ours ? 'Written by FitSphere. ' : 'From free-exercise-db, a public-domain exercise database. '}
+        {e.corrected ? 'We corrected a mistake in its steps. ' : ''}A FitSphere coach has not checked this entry. Stop if anything hurts, and ask a coach before a new heavy lift.
       </p>
     </main>
   );

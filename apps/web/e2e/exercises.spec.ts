@@ -35,7 +35,7 @@ test('an unknown filter value is ignored and paging works', async ({ page }) => 
 
 test('a muscle part filters the list to exercises that aim at it, best first', async ({ page }) => {
   await page.goto('/exercises?muscle=Upper+chest');
-  await expect(page.getByRole('link', { name: /^Upper chest/ }).first()).toContainText('Barbell Incline Bench Press');
+  await expect(page.getByRole('listitem').getByRole('link').first()).toContainText('Upper chestBarbell Incline Bench Press');
 });
 
 // The page streams inside Suspense like the lesson page, so an unknown slug shows the not-found page.

@@ -7,61 +7,68 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { MuscleGroup, MusclePart } from '@/lib/exercises';
 import type { BodyMuscle, BodyView } from './body-view';
+import { choose } from './choice';
 
-const show = (muscle: string | null, part: string | null) => {
-  const q = new URLSearchParams({ ...(muscle && { muscle }), ...(part && { part }) }).toString();
+const show = (muscle: string | null, part: string | null, layer: number | null) => {
+  const q = new URLSearchParams({ ...(muscle && { muscle }), ...(part && { part }), ...(layer !== null && { layer: String(layer) }) }).toString();
   window.history.replaceState(null, '', q ? `?${q}` : window.location.pathname);
+};
+/** Shows what the URL picks. A link can leave the layer out, or name one where its muscle is already gone: then the muscle's own layer. */
+const apply = (view: BodyView, { muscle, label, layer }: ReturnType<typeof choose>) => {
+  const fits = layer !== null && (!(muscle || label) || view.shows(muscle, label, layer));
+  const top = fits ? layer : view.layerOf(muscle, label);
+  view.select(muscle, label);
+  view.peel(top);
+  if (top !== (layer ?? 0)) show(muscle, label, top);
 };
 const chip = (on: boolean) => `min-h-11 cursor-pointer rounded-pill px-4 text-[14px] font-medium ${on ? 'bg-ink text-paper' : 'border border-line-strong bg-paper text-ink hover:border-ink'}`;
 const layers = ['Outer', 'Middle', 'Deep'];
 
+// Said in place of "no exercises for this part alone", where that would mislead.
+const notes: Record<string, string> = {
+  'Achilles tendon': 'This is a tendon, not a muscle. It joins the calves to the heel, so these are calf exercises.',
+  'Middle line of the abs': 'This is a band of tissue, not a muscle. It joins the left and right abs, so these are for the abs and obliques.',
+  'IT band': 'This is a band of tissue, not a muscle, so no exercise trains it directly.',
+  'Deep chest': 'This small muscle moves the shoulder blade, and chest exercises do not aim at it. These are for the chest muscles over it.',
+};
+
 export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Record<string, MusclePart> }) {
-  // The muscle and its part live in the URL, so Back, a reload or a shared link returns to them.
+  // The muscle, its part and the layer live in the URL, so Back, a reload or a shared link returns to them.
   const query = useSearchParams();
-  const wanted = query.get('part');
-  const urlPart = wanted && Object.hasOwn(parts, wanted) ? wanted : null;
-  const group = groups.find((g) => (urlPart ? g.parts.includes(urlPart) : g.muscle === query.get('muscle'))) ?? null;
-  const selected = group?.muscle ?? null;
+  const { group, muscle: selected, label, own, layer: urlLayer } = choose(query, groups, parts);
+  const layer = urlLayer ?? 0;
+  // The part's own exercises when it has some, such as incline work for the upper chest, else its muscle's.
+  const list = own ?? group;
+  const title = label ?? group?.label;
 
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<BodyView | null>(null);
-  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
-  // The last muscle tapped on the body. The URL only counts for parts with exercises; the small ones are kept here.
-  const [tapped, setTapped] = useState<BodyMuscle | null>(null);
-  const [layer, setLayer] = useState(0);
-  const label = urlPart ?? (tapped && tapped.group === selected ? tapped.label : null);
-  // The part's own exercises when it has some, such as incline work for the upper chest, else its muscle's.
-  const own = label ? parts[label] : undefined;
-  const list = own ?? group;
-  const title = label ?? group?.label;
-  const side = (own ?? group)?.side ?? 'front';
-  const latest = useRef({ selected, label, side });
+  const [state, setState] = useState<'loading' | 'ready' | 'failed' | 'lost'>('loading');
+  const latest = useRef({ query, layer, groups, parts });
   useEffect(() => {
-    latest.current = { selected, label, side };
-    view.current?.select(selected, label);
-    view.current?.peel(layer);
-  }, [selected, label, side, layer]);
+    latest.current = { query, layer, groups, parts };
+    if (view.current) apply(view.current, choose(query, groups, parts));
+  }, [query, groups, parts, layer]);
 
   useEffect(() => {
     const stop = new AbortController();
     import('./body-view')
       .then(({ createBodyView }) => {
-        const onPick = (m: BodyMuscle) => {
-          setTapped(m);
-          show(m.group, m.label);
+        const onPick = (m: BodyMuscle) => show(m.group, m.label, latest.current.layer);
+        const onAlive = (alive: boolean) => {
+          if (!stop.signal.aborted) setState(alive ? 'ready' : 'lost');
         };
-        return stop.signal.aborted ? null : createBodyView(host.current!, onPick, stop.signal);
+        return stop.signal.aborted ? null : createBodyView(host.current!, onPick, onAlive, stop.signal);
       })
       .then((v) => {
         if (stop.signal.aborted) return v?.dispose();
         if (!v) return;
         view.current = v;
         // Next.js can bring this page back with its old state, so a new body starts from the latest choice.
-        v.select(latest.current.selected, latest.current.label);
-        const top = v.layerOf(latest.current.selected, latest.current.label);
-        v.peel(top);
-        setLayer(top);
-        v.face(latest.current.side);
+        const { query, groups, parts } = latest.current;
+        const now = choose(query, groups, parts);
+        apply(v, now);
+        v.face(now.side);
         setState('ready');
       })
       // No WebGL or no network: the muscle buttons still work.
@@ -72,16 +79,18 @@ export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Re
       stop.abort();
       view.current?.dispose();
       view.current = null;
+      // Next.js can bring this page back: no layer buttons until the body is there again.
+      setState('loading');
     };
   }, []);
 
   // A button turns the body and takes layers away until the muscle can be seen.
   const pick = (muscle: string | null, name: string | null, from: MusclePart) => {
-    setTapped(null);
-    show(muscle, name);
-    setLayer(view.current?.layerOf(muscle, name) ?? 0);
+    show(muscle, name, view.current?.layerOf(muscle, name) ?? null);
     view.current?.face(from.side);
   };
+  // A muscle that the new layer takes away is no longer picked.
+  const peel = (to: number) => (view.current?.shows(selected, label, to) ? show(selected, label, to) : show(null, null, to));
   const inGroups = new Set(groups.flatMap((g) => g.parts));
 
   return (
@@ -91,7 +100,7 @@ export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Re
           <div ref={host} data-state={state} data-testid="body-3d" role="img" aria-label="3D body. The muscle buttons on this page list the same exercises." className="absolute inset-0" />
           {state !== 'ready' ? (
             <p role="status" className="absolute inset-0 m-0 flex items-center justify-center p-8 text-center text-[15px] text-muted">
-              {state === 'loading' ? 'Loading the 3D body…' : 'The 3D body did not load. Pick a muscle from the buttons instead.'}
+              {state === 'loading' ? 'Loading the 3D body…' : `The 3D body ${state === 'lost' ? 'stopped' : 'did not load'}. Pick a muscle from the buttons instead.`}
             </p>
           ) : (
             <>
@@ -101,7 +110,7 @@ export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Re
                   key={name}
                   type="button"
                   aria-pressed={i === layer}
-                  onClick={() => setLayer(i)}
+                  onClick={() => peel(i)}
                   className={chip(i === layer)}
                 >
                   {name}
@@ -117,7 +126,7 @@ export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Re
                 Back
               </Button>
               {/* On a phone the exercises sit below the body, so a tap needs an answer here. */}
-              {group ? (
+              {list ? (
                 <a href="#muscle" aria-label={`${title}: see exercises`} className={`lg:hidden ${buttonClass({ size: 'small' })}`}>
                   {title} ↓
                 </a>
@@ -136,7 +145,8 @@ export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Re
               <h2 className="m-0 font-display text-[36px] font-normal uppercase leading-none md:text-[48px]">{title}</h2>
               <p className="m-0 text-[16px] text-ink-soft">
                 {label && group && label !== group.label ? `Part of: ${group.label}. ` : ''}
-                {own || !label || label === group?.label ? 'Suggested exercises for this muscle. A coach has not checked them yet.' : `We have no exercises for this part alone, so these are for the whole muscle: ${group?.label}.`}
+                {own || !label || label === group?.label ? 'Suggested exercises for this muscle. A coach has not checked them yet.' 
+                  : (notes[label] ?? `We have no exercises for this part alone, so these are for the whole muscle: ${group?.label}.`)}
               </p>
               {group?.parts.length ? (
                 <div role="group" aria-label={`Parts of: ${group.label}`} className="flex flex-wrap gap-2">
@@ -153,10 +163,11 @@ export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Re
                     <Link href={`/exercises/${e.slug}`} className="group flex flex-col gap-1">
                       <div className="relative aspect-[4/3] overflow-hidden rounded-card bg-mist">
                         {/* unoptimized, as on the exercise list: outside photos would use up the image quota. */}
-                        {e.image ? <Image src={e.image} alt="" fill unoptimized sizes="(min-width: 1024px) 16vw, 45vw" className="object-cover" /> : null}
+                        {e.image ? <Image src={e.image} alt="" fill unoptimized sizes="(min-width: 1024px) 16vw, 45vw" className="object-cover" /> : <span className="flex h-full items-center justify-center text-[14px] text-muted">No photo</span>}
                       </div>
                       <span className="mt-1.5 text-[15px] font-medium">{e.name}</span>
                       <span className="text-[14px] text-muted">{e.note}</span>
+                      {e.main.length > 1 ? <span className="text-[14px] text-ink-soft">Mainly: {e.main.join(', ')}</span> : null}
                       {e.also.length ? <span className="text-[14px] text-ink-soft">Also works: {e.also.join(', ')}</span> : null}
                     </Link>
                   </li>
@@ -189,7 +200,7 @@ export function BodyPicker({ groups, parts }: { groups: MuscleGroup[]; parts: Re
           ) : label ? (
             <>
               <h2 className="m-0 font-display text-[36px] font-normal uppercase leading-none md:text-[48px]">{label}</h2>
-              <p className="m-0 text-[16px] text-ink-soft">We have not matched any exercise to this muscle yet.</p>
+              <p className="m-0 text-[16px] text-ink-soft">{notes[label] ?? 'We have not matched any exercise to this muscle yet.'}</p>
             </>
           ) : (
             <p className="m-0 text-[18px] font-medium">Pick a muscle on the body, or from the list.</p>

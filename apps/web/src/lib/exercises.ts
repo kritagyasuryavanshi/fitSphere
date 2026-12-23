@@ -1,6 +1,6 @@
 import data from '../data/free-exercise-db.json';
 import { humanise } from './content';
-import { BACK_PARTS, GROUP_PARTS, MAIN_FIX, PARTS } from './exercise-parts';
+import { BACK_PARTS, GROUP_PARTS, MAIN_FIX, ONLY_HELPS, PARTS, STEP_FIX } from './exercise-parts';
 
 // The Reference tier: 880 exercises from free-exercise-db (Unlicense, public domain), not coach-reviewed.
 // Pages label them "Reference", and the AI guide never cites them (it reads content_items only).
@@ -21,6 +21,27 @@ type Raw = {
   images: string[];
 };
 
+// Written by us, where the database has no simple exercise for a part. No photos yet.
+const OURS: Raw[] = [
+  {
+    id: 'Wall_Toe_Raise',
+    name: 'Wall Toe Raise',
+    level: 'beginner',
+    equipment: 'body only',
+    category: 'strength',
+    primaryMuscles: [],
+    secondaryMuscles: [],
+    instructions: [
+      'Stand with your back and hips against a wall and your feet hip-width apart, about one foot length in front of it. This is your starting position.',
+      'Keep your knees straight but not locked, and your heels on the floor.',
+      'Pull your toes and the front of your feet up towards your shins as high as you can, and breathe out.',
+      'Hold for a second, then lower your feet slowly as you breathe in. Start with 2 sets of 10 to 15.',
+      'To make it easier, step closer to the wall. To make it harder, step further away.',
+    ],
+    images: [],
+  },
+];
+
 export type Exercise = {
   slug: string;
   name: string;
@@ -29,12 +50,17 @@ export type Exercise = {
   category: string;
   /** The dataset's muscle names, main first, for text and filters. */
   muscleNames: string[];
+  /** The main ones: the dataset's own, then any whose part it is a hand-picked exercise for. */
   primaryNames: string[];
   /** Muscles the map can draw, as public.muscles ids. */
   muscles: { id: string; name: string; primary: boolean }[];
   /** The exact parts it aims at, such as "Upper chest". Empty when the muscle has no parts, such as the quads. */
   targets: string[];
   steps: string[];
+  /** We changed the dataset's steps. */
+  corrected: boolean;
+  /** Written by us, not from the dataset. */
+  ours: boolean;
   images: string[];
 };
 
@@ -86,7 +112,11 @@ export const muscleLabel = (muscle: string) => labelOf.get(muscle) ?? humanise(m
 export const slugOf = (id: string) => id.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export function toExercise(raw: Raw): Exercise {
-  const r = { ...raw, primaryMuscles: MAIN_FIX[raw.id] ?? raw.primaryMuscles };
+  const picked = Object.keys(PARTS).filter((p) => PARTS[p]!.includes(raw.id));
+  const helps = ONLY_HELPS.includes(raw.id) ? raw.primaryMuscles : [];
+  const main = [...new Set([...(helps.length ? [] : (MAIN_FIX[raw.id] ?? raw.primaryMuscles)), ...Object.keys(GROUP_PARTS).filter((m) => GROUP_PARTS[m]!.some((p) => picked.includes(p)))])];
+  const r = { ...raw, primaryMuscles: main, secondaryMuscles: [...helps, ...raw.secondaryMuscles].filter((m) => !main.includes(m)) };
+  const steps = r.instructions.map((s) => STEP_FIX.reduce((text, [find, say]) => text.replace(find, say), s).trim()).filter(Boolean);
   const muscles: Exercise['muscles'] = [];
   for (const [names, primary] of [[r.primaryMuscles, true], [r.secondaryMuscles, false]] as const)
     for (const n of names) {
@@ -102,8 +132,10 @@ export function toExercise(raw: Raw): Exercise {
     muscleNames: [...r.primaryMuscles, ...r.secondaryMuscles],
     primaryNames: r.primaryMuscles,
     muscles,
-    targets: Object.keys(PARTS).filter((p) => !wholeMuscles.has(p) && PARTS[p]!.includes(r.id)),
-    steps: r.instructions,
+    targets: picked.filter((p) => !wholeMuscles.has(p)),
+    steps,
+    corrected: steps.join() !== r.instructions.map((s) => s.trim()).filter(Boolean).join(),
+    ours: OURS.includes(raw),
     images: r.images.map((i) => SOURCE + i),
   };
 }
@@ -111,7 +143,7 @@ export function toExercise(raw: Raw): Exercise {
 let all: Exercise[] | undefined;
 export function exercises(): Exercise[] {
   // 5 entries have no steps; a reference with nothing to read is dropped.
-  return (all ??= (data as Raw[]).filter((r) => r.instructions.length).map(toExercise).sort((a, b) => a.name.localeCompare(b.name)));
+  return (all ??= [...(data as Raw[]), ...OURS].filter((r) => r.instructions.length).map(toExercise).sort((a, b) => a.name.localeCompare(b.name)));
 }
 
 export function findExercise(slug: string): Exercise | undefined {
@@ -127,8 +159,8 @@ function bestFor(muscle: string): string[] {
   return [...new Set(Array.from({ length: longest }, (_, i) => lists.flatMap((l) => l[i] ?? [])).flat().map(slugOf))];
 }
 
-/** Does it mainly train this muscle: by the database, or by a pick for one of its parts? */
-const aimsAt = (e: Exercise, muscle: string) => e.primaryNames.includes(muscle) || e.targets.some((t) => t === muscle || GROUP_PARTS[muscle]?.includes(t));
+/** Does it mainly train this muscle or part? */
+const aimsAt = (e: Exercise, muscle: string) => e.primaryNames.includes(muscle) || e.targets.includes(muscle);
 
 /** Best picks first, then the others that mainly work the muscle, then those that only help. */
 function byAim(list: Exercise[], muscle: string): Exercise[] {
@@ -159,7 +191,7 @@ export function filterChoices(list: Exercise[]) {
   };
 }
 
-export type ExerciseCard = { slug: string; name: string; note: string; image: string | undefined; also: string[] };
+export type ExerciseCard = { slug: string; name: string; note: string; image: string | undefined; main: string[]; also: string[] };
 export type MusclePart = { side: 'front' | 'back'; mainCount: number; top: ExerciseCard[] };
 export type MuscleGroup = MusclePart & {
   muscle: string;
@@ -172,12 +204,13 @@ export type MuscleGroup = MusclePart & {
   helpers: { slug: string; name: string }[];
 };
 
-const card = (e: Exercise, muscle: string | undefined): ExerciseCard => ({
+const card = (e: Exercise): ExerciseCard => ({
   slug: e.slug,
   name: e.name,
   note: `${humanise(e.level)} · ${humanise(e.equipment)}`,
   image: e.images[0],
-  also: e.muscleNames.filter((m) => m !== muscle).map(muscleLabel),
+  main: mainTargets(e),
+  also: alsoWorks(e),
 });
 
 function helpersOf(list: Exercise[], muscle: string) {
@@ -197,7 +230,7 @@ export function muscleGroups(list: Exercise[]): MuscleGroup[] {
     const picks = new Set(bestFor(muscle));
     const main = found.filter((e) => aimsAt(e, muscle));
     const parts = (GROUP_PARTS[muscle] ?? []).filter((p) => !wholeMuscles.has(p));
-    return { muscle, label, parts, side, mainCount: main.length, allCount: found.length, top: main.filter((e) => picks.has(e.slug)).slice(0, 6).map((e) => card(e, muscle)), helpers: helpersOf(list, muscle) };
+    return { muscle, label, parts, side, mainCount: main.length, allCount: found.length, top: main.filter((e) => picks.has(e.slug)).slice(0, 6).map(card), helpers: helpersOf(list, muscle) };
   });
 }
 
@@ -209,9 +242,9 @@ export function muscleParts(list: Exercise[]): Record<string, MusclePart> {
       .filter(([name]) => !wholeMuscles.has(name))
       .map(([name, ids]) => {
         const muscle = Object.keys(GROUP_PARTS).find((m) => GROUP_PARTS[m]!.includes(name));
-        const main = ids.map((id) => bySlug.get(slugOf(id))!);
+        const main = ids.flatMap((id) => bySlug.get(slugOf(id)) ?? []);
         const side = BACK_PARTS.includes(name) ? 'back' : (BODY.find(([m]) => m === muscle)?.[2] ?? 'front');
-        return [name, { side, mainCount: main.length, top: main.slice(0, 6).map((e) => card(e, muscle)) }];
+        return [name, { side, mainCount: main.length, top: main.slice(0, 6).map(card) }];
       }),
   );
 }
@@ -225,9 +258,9 @@ export function mainTargets(e: Exercise): string[] {
   return [...new Set([...main, ...e.targets])];
 }
 
-/** The other muscles it works, without a muscle whose part is already named as a main one. */
+/** The muscles it only helps. */
 export function alsoWorks(e: Exercise): string[] {
-  return e.muscleNames.filter((m) => !aimsAt(e, m)).map(muscleLabel);
+  return e.muscleNames.filter((m) => !e.primaryNames.includes(m)).map(muscleLabel);
 }
 
 // Reference exercises that have a full FitSphere lesson. Close variations count, such as the barbell glute bridge.

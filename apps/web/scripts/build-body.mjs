@@ -60,7 +60,7 @@ const gymNames = [
   ['Biceps', /biceps brachii/], ['Brachialis (under biceps)', /^Brachialis/], ['Triceps', /triceps brachii/], ['Back of the elbow', /^Anconeus/],
   ['Outer forearm', /^(Brachioradialis|Supinator|Extensor (indicis|digitorum$|digiti minimi|pollicis|carpi)|Abductor pollicis longus)|extensor carpi/],
   ['Inner forearm', /flexor carpi|^Flexor carpi|pronator|^Pronator|^Palmaris longus|flexor digitorum superficialis|^Flexor digitorum profundus|^Flexor pollicis longus/],
-  ['Abs', /^(Rectus abdominis|Pyramidalis|Linea alba)/], ['Obliques', /abdominal oblique/], ['Deep core', /^Transversus abdominis/],
+  ['Abs', /^(Rectus abdominis|Pyramidalis)/], ['Middle line of the abs', /^Linea alba/], ['Obliques', /abdominal oblique/], ['Deep core', /^Transversus abdominis/],
   ['Glutes', /^Gluteus maximus/], ['Side glutes', /^Gluteus/], ['Front of the hip (TFL)', /^Tensor fasciae/], ['Deep glutes', /^(Piriformis|Quadratus femoris|Obturator)|gemellus/],
   ['Quads', /^(Rectus femoris|Vastus)/], ['Hamstrings', /biceps femoris|^Semi(tendinosus|membranosus)/], ['Inner thigh', /^(Adductor (longus|brevis|magnus|minimus)|Gracilis|Pectineus)/],
   ['Hip flexors', /^(Psoas|Iliacus|Sartorius)/], ['IT band', /^Iliotibial/],

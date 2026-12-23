@@ -1,12 +1,12 @@
 # fitSphere: Project Memory
 
-Current state only, as of 2026-12-22. Replace lines here when they change; do not add a history. The history is in the session notes and, before 2026-12-22, in `docs/memory/state-log-2026.md`.
+Current state only, as of 2026-12-23. Replace lines here when they change; do not add a history. The history is in the session notes and, before 2026-12-22, in `docs/memory/state-log-2026.md`.
 Other notes: `docs/memory/INDEX.md`. Owner items: `TASKS.md`. Board: https://claude.ai/artifact/BPCG8ghatzZkV7v1haJ1z1
 
 ## Where we are
 - **Phase:** M6 launch, step 1, an invite-only 18+ beta (`docs/memory/decision-m6-launch.md`). Launch is free. The first testers are still to be invited.
-- **Live site:** https://fit-sphere-xi.vercel.app. PRs up to #177 are merged.
-- **Open PRs, no migrations, waiting for the owner's "merge":** #178 stops the next-load suggestion from passing 500 kg. #179 adds the 3D body at `/exercises/body` (preview: https://claude.ai/artifact/RYoSh7Ba5EXmn6XHp7aNrW).
+- **Live site:** https://fit-sphere-xi.vercel.app. PRs up to #180 are merged.
+- **3D body** at `/exercises/body` is live (#179). Its follow-up fixes are on `fix/body-3d-review`. No coach has checked the exercise picks. `decision-body-3d.md`
 - **Last session note:** `docs/memory/session-34.md`.
 
 ## Live features (notes in `docs/memory/`)

@@ -122,7 +122,7 @@ export default function ExercisesPage(props: PageProps<'/exercises'>) {
         <h1 className="m-0 font-display text-[52px] md:text-[80px] font-normal uppercase leading-[0.85]">Exercises</h1>
         <p className="m-0 flex max-w-[70ch] flex-wrap items-center gap-2 text-[16px] leading-[1.5] text-ink-soft">
           <Tag variant="outline">Reference</Tag>
-          Steps, photos and worked muscles from a public exercise database. A FitSphere coach has not checked these; the coach-checked lessons are in Learn.
+          Steps, photos and worked muscles, nearly all from a public exercise database. A FitSphere coach has not checked these; the coach-checked lessons are in Learn.
         </p>
       </div>
       {/* A picture, not the 3 MB model: that loads on its own page. */}
