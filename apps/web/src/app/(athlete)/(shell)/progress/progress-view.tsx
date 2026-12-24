@@ -1,12 +1,13 @@
 import { allRows } from '@/lib/all-rows';
-import { adherence, calendarWeek, indiaToday } from '@fitsphere/core';
+import { addDays, adherence, calendarWeek, indiaToday } from '@fitsphere/core';
 import { buttonClass } from '@fitsphere/ui';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { BestLifts } from '@/components/best-lifts';
-import { records, SPORT_GROUPS as SPORTS } from '@/lib/progress';
-import { progressView } from '@/lib/sports';
+import { muscleTrend, records, SPORT_GROUPS as SPORTS } from '@/lib/progress';
+import { activeSports, openingView } from '@/lib/sports';
 import { supabaseServer } from '@/lib/supabase/server';
+import { BrowserWorkouts } from '../train/browser-workouts';
 import { WeightForm } from './weight-form';
 
 // C-Progress and G-Progress. Every number comes from the M3-10 rules (docs/plans/m3-metrics.md): SQL adherence,
@@ -49,25 +50,40 @@ function Rating({ value }: { value: number }) {
   );
 }
 
-/** The caller checks the athlete role and passes their id; route guards live in each page.tsx. */
-export async function ProgressView({ sport, userId, stay = false }: { sport: keyof typeof SPORTS; userId: string; stay?: boolean }) {
+const pill = (on: boolean) => `inline-flex min-h-11 items-center rounded-pill px-4 text-[14px] font-medium transition-colors duration-200 ${on ? 'bg-ink text-paper' : 'hover:bg-line'}`;
+
+/**
+ * The caller checks the athlete role and passes their id; route guards live in each page.tsx.
+ * `only`: one sport of the training view, for an athlete who does both boxing and S&C.
+ */
+export async function ProgressView({ sport, userId, stay = false, only }: { sport: keyof typeof SPORTS; userId: string; stay?: boolean; only?: 'boxing' | 'sc' }) {
   const supabase = await supabaseServer();
   const today = indiaToday();
   const week = calendarWeek(today);
   const gym = sport === 'gym';
 
-  const { data: programs, error } = await supabase.rpc('my_programs');
+  // The Progress tab opens here, unless the athlete picked this view (stay). It follows the sport they train now.
+  const opening = sport === 'training' && !stay;
+  const [{ data: programs, error }, prefs, last] = await Promise.all([
+    supabase.rpc('my_programs'),
+    supabase.from('athlete_prefs').select('category_id').eq('user_id', userId),
+    opening
+      ? supabase.from('session_logs').select('category_id').eq('athlete_id', userId).not('completed_at', 'is', null).order('on_date', { ascending: false }).order('completed_at', { ascending: false }).limit(1)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
   if (error) throw error;
-  const mine = programs.filter((p) => (SPORTS[sport] as readonly string[]).includes(p.category_id));
-  // The Progress tab opens here. With no boxing or S&C program, a gym athlete (by program, or by the sports chosen at
-  // sign-up) goes to gym progress, unless they picked this tab (stay).
-  if (sport === 'training' && !stay && !mine.length) {
-    const prefs = await supabase.from('athlete_prefs').select('category_id').eq('user_id', userId);
-    if (prefs.error) throw prefs.error;
-    if (programs.some((p) => p.category_id === 'gym') || progressView(prefs.data.map((p) => p.category_id)) === 'gym') redirect('/progress/gym');
-  }
+  if (prefs.error) throw prefs.error;
+  if (last.error) throw last.error;
+  const joined = programs.map((p) => p.category_id);
+  const chosen = prefs.data.map((p) => p.category_id);
+  if (opening && openingView({ lastTrained: last.data[0]?.category_id ?? null, programs: joined, chosen }) === 'gym') redirect('/progress/gym');
 
-  const [counts, history, ratings, muscles, weights] = await Promise.all([
+  const active = activeSports(joined, chosen);
+  const both = !gym && active.includes('boxing') && active.includes('sc');
+  const shown: readonly string[] = only ? [only] : SPORTS[sport];
+  const mine = programs.filter((p) => shown.includes(p.category_id));
+
+  const [counts, history, ratings, muscles, musclesBefore, weights] = await Promise.all([
     Promise.all(mine.map((p) => supabase.rpc('adherence', { athlete: userId, program: p.program_id }))),
     // Every log of the group, page by page past the API's 1,000-row cap.
     allRows((from, to) =>
@@ -75,7 +91,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
         .from('session_logs')
         .select('on_date, item_logs!inner(item_id, type, content_items(title), set_logs(reps, load_kg))')
         .eq('athlete_id', userId)
-        .in('category_id', [...SPORTS[sport]])
+        .in('category_id', [...shown])
         .eq('item_logs.type', 'sets')
         .order('on_date')
         .order('id')
@@ -84,10 +100,13 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
     gym ? Promise.resolve({ data: [], error: null }) : supabase.rpc('skill_ratings', { athlete: userId }),
     gym ? supabase.rpc('hard_sets_per_muscle', { athlete: userId, from_date: week[0]!.date, to_date: week[6]!.date }) : Promise.resolve({ data: [], error: null }),
     gym
+      ? supabase.rpc('hard_sets_per_muscle', { athlete: userId, from_date: addDays(week[0]!.date, -7), to_date: addDays(week[0]!.date, -1) })
+      : Promise.resolve({ data: [], error: null }),
+    gym
       ? supabase.from('body_metrics').select('weight_kg, measured_at').eq('user_id', userId).not('weight_kg', 'is', null).order('measured_at', { ascending: false }).limit(8)
       : Promise.resolve({ data: [], error: null }),
   ]);
-  for (const r of [...counts, history, ratings, muscles, weights]) if (r.error) throw r.error;
+  for (const r of [...counts, history, ratings, muscles, musclesBefore, weights]) if (r.error) throw r.error;
 
   const scheduled = counts.reduce((n, r) => n + (r.data![0]?.scheduled ?? 0), 0);
   const completed = counts.reduce((n, r) => n + (r.data![0]?.completed ?? 0), 0);
@@ -100,16 +119,19 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
   // Skill ratings are for drills; their names come from the library.
   const ratingRows = ratings.data as { item_id: string; rating: number; logs: number }[];
   const drillTitles = ratingRows.length
-    ? await supabase.from('content_items').select('id, title').in('id', ratingRows.map((r) => r.item_id))
+    ? await supabase.from('content_items').select('id, title, disciplines(category_id)').in('id', ratingRows.map((r) => r.item_id))
     : { data: [], error: null };
   if (drillTitles.error) throw drillTitles.error;
   const skills = ratingRows
-    .map((r) => ({ ...r, title: drillTitles.data!.find((d) => d.id === r.item_id)?.title }))
+    // With one sport picked, its own drills only: a drill belongs to the sport it is listed under in the library.
+    .map((r) => ({ ...r, title: drillTitles.data!.find((d) => d.id === r.item_id && (!only || d.disciplines?.category_id === only))?.title }))
     .filter((r): r is typeof r & { title: string } => !!r.title)
     .sort((a, b) => a.title.localeCompare(b.title));
 
   const hardSets = (muscles.data as { sets: number }[]).reduce((n, m) => n + m.sets, 0);
-  const mostSets = Math.max(1, ...(muscles.data as { sets: number }[]).map((m) => m.sets));
+  type MuscleRow = { muscle_id: string; name: string; sets: number };
+  const trend = muscleTrend(muscles.data as MuscleRow[], musclesBefore.data as MuscleRow[]);
+  const mostSets = Math.max(1, ...trend.map((m) => m.sets));
   const bw = (weights.data as { weight_kg: number | null; measured_at: string }[]).map((w) => ({ kg: Number(w.weight_kg), at: w.measured_at }));
   const bwChange = bw.length > 1 ? Math.round((bw[0]!.kg - bw[bw.length - 1]!.kg) * 10) / 10 : null;
   const noun = gym ? 'Workouts' : 'Sessions';
@@ -129,7 +151,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
               key={href}
               href={href}
               aria-current={on ? 'page' : undefined}
-              className={`inline-flex min-h-11 items-center rounded-pill px-4 text-[14px] font-medium transition-colors duration-200 ${on ? 'bg-ink text-paper' : 'hover:bg-line'}`}
+              className={pill(on)}
             >
               {label}
             </Link>
@@ -137,10 +159,29 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
         </nav>
       </div>
 
+      {both || only ? (
+        <div className="-mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <nav aria-label="Sport" className="flex gap-1 rounded-pill bg-mist p-1">
+            {(
+              [
+                ['/progress?view=training', 'Both', !only],
+                ['/progress?view=training&sport=boxing', 'Boxing only', only === 'boxing'],
+                ['/progress?view=training&sport=sc', 'S&C only', only === 'sc'],
+              ] as const
+            ).map(([href, label, on]) => (
+              <Link key={href} href={href} aria-current={on ? 'page' : undefined} className={pill(on)}>
+                {label}
+              </Link>
+            ))}
+          </nav>
+          {only ? <p className="m-0 text-[14px] text-muted">Records here compare {only === 'boxing' ? 'boxing' : 'S&C'} sessions only.</p> : null}
+        </div>
+      ) : null}
+
       {!mine.length && !history.data!.length ? (
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-panel bg-mist p-6">
           <p className="m-0 max-w-[620px] text-[16px] text-ink-soft">
-            {gym ? 'No gym program yet.' : 'No boxing or S&C program yet.'} Start a free plan or join your coach&rsquo;s program, and your progress shows here as you log.
+            {gym ? 'No gym program yet.' : only ? `No ${only === 'boxing' ? 'boxing' : 'S&C'} program yet.` : 'No boxing or S&C program yet.'} Start a free plan or join your coach&rsquo;s program, and your progress shows here as you log.
           </p>
           <Link href="/start" className={buttonClass({ size: 'small' })}>
             Start a free plan
@@ -164,14 +205,14 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
             <h2 id="by-muscle" className="m-0 font-display text-[28px] font-normal uppercase leading-none">
               Hard sets per muscle, this week
             </h2>
-            {muscles.data!.length ? (
+            {trend.length ? (
               <ul className="m-0 flex list-none flex-col gap-3 p-0">
-                {(muscles.data as { muscle_id: string; name: string; sets: number }[]).map((m) => (
+                {trend.map((m) => (
                   <li key={m.muscle_id} className="flex flex-col gap-1.5">
                     <div className="flex justify-between text-[15px]">
                       <span>{m.name}</span>
                       <span className="text-muted">
-                        {m.sets} {m.sets === 1 ? 'set' : 'sets'}
+                        {m.sets} {m.sets === 1 ? 'set' : 'sets'} · {m.before} last week
                       </span>
                     </div>
                     <div aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-mist">
@@ -181,9 +222,11 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
                 ))}
               </ul>
             ) : (
-              <p className="m-0 text-[15px] text-muted">No hard sets logged this week yet.</p>
+              <p className="m-0 text-[15px] text-muted">No hard sets logged this week or last week.</p>
             )}
-            <p className="m-0 text-[13px] text-muted">A hard set is at least one rep at effort 7 or more, counted for the exercise&rsquo;s main muscle.</p>
+            <p className="m-0 text-[13px] text-muted">
+              A hard set is at least one rep at effort 7 or more, counted for the exercise&rsquo;s main muscle. Gym workouts only. This week is still open, and last week is the full seven days.
+            </p>
           </section>
         ) : (
           <section aria-labelledby="skills" className="flex min-w-0 flex-[2_1_420px] flex-col gap-3">
@@ -208,6 +251,14 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
               <p className="m-0 text-[15px] text-muted">Log a drill in a session to see its rating here.</p>
             )}
             <p className="m-0 text-[13px] text-muted">Your own technique feel, the average of each drill&rsquo;s last 5 logs. Self-reported.</p>
+            {active.includes('gym') ? (
+              <p className="m-0 text-[15px]">
+                You also train in the gym.{' '}
+                <Link href="/progress/gym" className="font-medium underline underline-offset-4">
+                  See your muscles and gym records
+                </Link>
+              </p>
+            ) : null}
           </section>
         )}
 
@@ -241,7 +292,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
         ) : null}
       </div>
 
-      <BestLifts athlete={userId} categories={SPORTS[sport]} />
+      <BestLifts athlete={userId} categories={shown} />
 
       <section aria-labelledby="records" className="flex flex-col gap-3">
         <h2 id="records" className="m-0 font-display text-[28px] font-normal uppercase leading-none">
@@ -296,6 +347,8 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
         )}
         <p className="m-0 text-[13px] text-muted">Worked out from your own logs. Self-reported.</p>
       </section>
+
+      <BrowserWorkouts key={userId} userId={userId} />
     </>
   );
 }

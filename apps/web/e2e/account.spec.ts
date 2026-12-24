@@ -28,7 +28,10 @@ test('delete needs the confirm screen, then removes the account', async ({ page 
   await page.goto('/account');
   await page.getByRole('link', { name: 'Delete account' }).click();
   await expect(page).toHaveURL('/account/delete');
-  await expect(page.getByRole('alertdialog', { name: 'Delete your account?' })).toBeVisible();
+  const dialog = page.getByRole('alertdialog', { name: 'Delete your account?' });
+  await expect(dialog).toContainText('It does not erase what is saved only in your browser.');
+  await expect(dialog.getByRole('link', { name: 'Train' })).toHaveAttribute('href', '/train');
+  await expect(dialog.getByRole('link', { name: 'Nutrition' })).toHaveAttribute('href', '/nutrition');
 
   // Keeping the account changes nothing.
   await page.getByRole('link', { name: 'Keep my account' }).click();

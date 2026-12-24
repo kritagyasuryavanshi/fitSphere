@@ -169,16 +169,95 @@ function byAim(list: Exercise[], muscle: string): Exercise[] {
   return [...list].sort((a, b) => rank(a) - rank(b));
 }
 
+/** The muscles on the 3D body, for links to the exercise list. */
+export const bodyMuscles = BODY.map(([muscle, label]) => ({ muscle, label }));
+
+// Words people add that name no exercise: "chest workout", "exercises for legs".
+const FILLER = new Set('a an and at best excercise excercises exercise exercises for good in muscle muscles my of on routine routines the to training with workout workouts'.split(' '));
+// Everyday names for more than one muscle, or for a muscle the data calls something else.
+const COMMON = new Map<string, string[]>([
+  ['back', ['lats', 'middle back', 'lower back', 'traps']],
+  ['legs', ['quadriceps', 'hamstrings', 'glutes', 'calves', 'adductors', 'abductors']],
+  ['leg', ['quadriceps', 'hamstrings', 'glutes', 'calves', 'adductors', 'abductors']],
+  ['arms', ['biceps', 'triceps', 'forearms']],
+  ['arm', ['biceps', 'triceps', 'forearms']],
+  ['abs', ['abdominals']],
+  ['core', ['abdominals']],
+  ['pecs', ['chest']],
+  ['delts', ['shoulders']],
+  ['shoulder', ['shoulders']],
+]);
+
+/** The words of a search that can match something. "muscles" alone leaves none. */
+export function searchWords(q: string): string[] {
+  return q.toLowerCase().split(/\s+/).filter((w) => w && !FILLER.has(w));
+}
+
+/** The muscles or parts a whole search names, such as "chest", "quads" or "upper chest". */
+function musclesNamed(text: string): string[] {
+  const one = BODY.find(([muscle, label]) => muscle === text || label.toLowerCase() === text)?.[0] ?? Object.keys(PARTS).find((p) => p.toLowerCase() === text);
+  return COMMON.get(text) ?? (one ? [one] : []);
+}
+
+/** "dumbbells" also means "dumbbell". Muscle names stay whole ("lats" is not "lat", as in "flat"), and so do short words ("rows"). */
+const singular = (word: string) => (word.length > 4 && /[^s]s$/.test(word) && !musclesNamed(word).length ? word.slice(0, -1) : word);
+
+const inName = (e: Exercise, word: string) => e.name.toLowerCase().includes(word);
+/** A word matches the name, the equipment, or a muscle the exercise mainly trains. */
+const wordFits = (e: Exercise, word: string) =>
+  inName(e, word) ||
+  e.equipment.includes(word) ||
+  (word === 'bodyweight' && e.equipment === 'body only') ||
+  [...e.primaryNames, ...e.primaryNames.map(muscleLabel), ...e.targets].some((m) => m.toLowerCase().includes(word)) ||
+  (COMMON.get(word) ?? []).some((m) => e.primaryNames.includes(m));
+
+/** One letter added, missing, changed or swapped with the next. */
+function oneEdit(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  const rest = (x: number, y: number) => a.slice(i + x) === b.slice(i + y);
+  return rest(1, 1) || rest(1, 0) || rest(0, 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && rest(2, 2));
+}
+
+/**
+ * A better spelling for a search that found nothing: "dumbell press" -> "dumbbell press", "dumbells" -> "dumbbell".
+ * Null when there is none that finds an exercise. Call it only then, so a word we do not know is never "corrected" away.
+ */
+export function suggestQuery(list: Exercise[], q: string): string | null {
+  const words = searchWords(q);
+  const known = [...new Set(list.flatMap((e) => [e.name, e.equipment, ...e.primaryNames, ...e.targets].join(' ').toLowerCase().split(/[^a-z]+/)))].filter((w) => w.length >= 4);
+  const fixed = words.map((w) => {
+    const forms = w.length > 3 && w.endsWith('s') ? [w, w.slice(0, -1)] : [w];
+    const as = forms.find((f) => list.some((e) => wordFits(e, f)));
+    // The singular first, because it finds more. Short words have too many neighbours to guess.
+    return as ?? [...forms].reverse().filter((f) => f.length >= 5).flatMap((f) => known.filter((k) => oneEdit(f, k)))[0] ?? w;
+  });
+  const better = fixed.join(' ');
+  return better && better !== words.join(' ') && filterExercises(list, { q: better }).length ? better : null;
+}
+
 export function filterExercises(list: Exercise[], f: ExerciseFilter): Exercise[] {
-  const words = (f.q ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  const typed = searchWords(f.q ?? '');
+  // "Upper chest" is one thing, not two words that could match apart.
+  const named = musclesNamed(typed.join(' '));
+  const words = typed.map(singular);
   const found = list.filter(
     (e) =>
-      words.every((w) => e.name.toLowerCase().includes(w)) &&
+      (words.every((w) => wordFits(e, w)) || named.some((m) => aimsAt(e, m))) &&
       (!f.muscle || e.muscleNames.includes(f.muscle) || aimsAt(e, f.muscle)) &&
       (!f.equipment || e.equipment === f.equipment) &&
       (!f.level || e.level === f.level),
   );
-  return f.muscle ? byAim(found, f.muscle) : found;
+  if (f.muscle) return byAim(found, f.muscle);
+  if (named.length) {
+    const best = named.map((m) => new Map(bestFor(m).map((slug, i) => [slug, i])));
+    const rank = (e: Exercise) => Math.min(...named.map((m, i) => (aimsAt(e, m) ? (best[i]!.get(e.slug) ?? 1000) : 2000)));
+    const ranks = new Map(found.map((e) => [e, rank(e)]));
+    return [...found].sort((a, b) => ranks.get(a)! - ranks.get(b)!);
+  }
+  // An exercise named for the search comes before one that only uses that equipment or muscle.
+  return words.length ? [...found].sort((a, b) => Number(!words.every((w) => inName(a, w))) - Number(!words.every((w) => inName(b, w)))) : found;
 }
 
 /** The choices each filter offers, from the data itself. */

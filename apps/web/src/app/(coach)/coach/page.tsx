@@ -10,9 +10,12 @@ export const metadata: Metadata = { title: 'Athletes · FitSphere Coach' };
 
 // K-CoachEmpty: the first-run screen for a coach without a program. With one, the dashboard (C-CoachDash) shows.
 // Without a program the last two steps are never done, so only the profile and a live package count.
-const empties: [string, string, string, string][] = [
-  ['No athletes yet', 'Athletes you invite, and clients who hire you, show up here with their training each week.', 'Build a program to invite', '/coach/programs/new'],
-  ['No requests yet', 'Requests appear once your profile has a live package. You choose who to accept.', 'Add a package', '/coach/profile'],
+// While hiring is closed (the beta), nothing here promises a client from FitSphere.
+const empties = (hiring: boolean): [string, string, string, string][] => [
+  ['No athletes yet', `Athletes you invite${hiring ? ', and clients who hire you,' : ''} show up here with their training each week.`, 'Build a program to invite', '/coach/programs/new'],
+  hiring
+    ? ['No requests yet', 'Requests appear once your profile has a live package. You choose who to accept.', 'Add a package', '/coach/profile']
+    : ['Hiring is closed for now', 'During the beta nobody can hire you here. Your own athletes join with your invite link.', 'Get your profile ready', '/coach/profile'],
   ['No lessons yet', 'Your lessons and their review status appear here.', 'Write a lesson', '/coach/lessons/new'],
 ];
 
@@ -21,16 +24,17 @@ const linkClass = 'text-[14px] font-medium underline underline-offset-4';
 async function CoachHome() {
   const viewer = await requireRole('coach');
   const supabase = await supabaseServer();
-  const [programs, profile, packages] = await Promise.all([
+  const [programs, profile, packages, market] = await Promise.all([
     supabase.from('programs').select('id').eq('coach_id', viewer.userId),
     supabase.from('coach_profiles').select('headline').eq('coach_id', viewer.userId).maybeSingle(),
     supabase.from('packages').select('id').eq('coach_id', viewer.userId).eq('live', true).limit(1),
+    supabase.rpc('marketplace_open'),
   ]);
-  for (const r of [programs, profile, packages]) if (r.error) throw r.error;
+  for (const r of [programs, profile, packages, market]) if (r.error) throw r.error;
   if (programs.data!.length) return <Dashboard supabase={supabase} name={viewer.name} programIds={programs.data!.map((p) => p.id)} />;
   const steps: [string, string, string, boolean][] = [
     ['Fill in your profile', 'Photo, headline, how you coach', '/coach/profile', !!profile.data?.headline?.trim()],
-    ['Set your packages and prices', 'Athletes can hire you once one package is live', '/coach/profile', packages.data!.length > 0],
+    ['Set your packages and prices', market.data ? 'Athletes can hire you once one package is live' : 'Optional for now. Hiring is closed during the beta', '/coach/profile', packages.data!.length > 0],
     ['Build your first program', 'Weeks, sessions, drills from the library', '/coach/programs/new', false],
     ['Invite your first athlete', 'Share one link on WhatsApp', '/coach/programs', false],
   ];
@@ -92,7 +96,7 @@ async function CoachHome() {
         </aside>
       </div>
       <div className="grid gap-4 md:grid-cols-3">
-        {empties.map(([title, text, cta, href]) => (
+        {empties(!!market.data).map(([title, text, cta, href]) => (
           <section key={title} className="flex flex-col items-start gap-2 border border-dashed border-line-strong p-5 rounded-card">
             <h3 className="m-0 text-[17px] font-medium">{title}</h3>
             <p className="m-0 text-[14px] text-ink-soft">{text}</p>

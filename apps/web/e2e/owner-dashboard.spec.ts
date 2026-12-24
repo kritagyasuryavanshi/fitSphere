@@ -20,6 +20,7 @@ test('the owner sees totals, work that waits and each coach, and reaches every a
   const row = page.getByRole('list', { name: 'Coaches' }).getByRole('listitem').filter({ hasText: name });
   await expect(row).toContainText('Boxing');
   await expect(row).toContainText('1 athlete, 1 session');
+  await expect(page.getByText(/^Hiring is (open\.|off \(beta\)\.)$/)).toBeVisible();
   // Totals only: no athlete is named.
   await expect(page.getByText('Dev', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: /coach applications? to decide/ })).toHaveAttribute('href', '/admin/people');

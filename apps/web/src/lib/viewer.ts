@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { cache } from 'react';
 import { pendingJoin } from './pending-join';
+import { forgetPlan, pendingPlan } from './pending-plan';
 import { supabaseServer } from './supabase/server';
 
 export type Role = Database['public']['Enums']['app_role'];
@@ -85,13 +86,19 @@ export function homeFor(roles: Role[]): string {
 }
 
 /**
- * Where a person lands after signing in: the next sign-up step, the invite they were joining through, or their main
- * screen. Takes the client that just signed in,
+ * Where a person lands after signing in: the next sign-up step, the invite they were joining through, the free plan
+ * they chose as a visitor, or their main screen. Takes the client that just signed in,
  * because the new session cookie is not readable in the same request.
+ * An unfinished sign-up keeps the plan for its last step. Otherwise the plan is handed over once: this sign-in opens it,
+ * and the next one does not. Call it only where cookies can be set (a route handler or a server action).
  */
 export async function homeAfterSignIn(supabase: Client, userId: string): Promise<string> {
   const account = await readAccount(supabase, userId);
   if (account.nextStep) return account.nextStep;
   const code = await pendingJoin();
-  return code ? `/join/${code}` : homeFor(account.roles);
+  if (code) return `/join/${code}`;
+  const plan = account.roles.includes('athlete') ? await pendingPlan() : null;
+  if (!plan) return homeFor(account.roles);
+  await forgetPlan();
+  return `/start/${plan}`;
 }

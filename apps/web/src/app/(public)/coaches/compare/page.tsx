@@ -1,6 +1,7 @@
 import { formatInr } from '@fitsphere/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { Suspense, type ReactNode } from 'react';
 import { isUuid } from '@/lib/programs';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -24,6 +25,8 @@ async function Compare({ searchParams }: PageProps<'/coaches/compare'>) {
       </p>
     );
   }
+  // The cookie client reads Date.now() as soon as it is created, which a prerender refuses, so wait for the request first.
+  await connection();
   const supabase = await supabaseServer();
   const [coaches, singles, ...stats] = await Promise.all([
     supabase.rpc('find_coaches', { ids }),

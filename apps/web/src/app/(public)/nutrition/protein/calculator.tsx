@@ -2,14 +2,18 @@
 
 import { Input } from '@fitsphere/ui';
 import { useState } from 'react';
-import { proteinRange } from '@/lib/nutrition';
+import { parseDecimal, proteinRange } from '@/lib/nutrition';
+import { useHydrated } from '@/lib/use-hydrated';
 
 // Runs on the device only: nothing is stored or sent.
 export function ProteinCalculator() {
+  const hydrated = useHydrated();
   const [weight, setWeight] = useState('');
-  const result = weight.trim() ? proteinRange(Number(weight)) : null;
+  const kg = parseDecimal(weight);
+  const result = kg === undefined ? null : proteinRange(kg);
   return (
-    <div className="flex max-w-[560px] flex-col gap-5">
+    // Off until the page is ready in the browser, so early typing is never lost.
+    <fieldset disabled={!hydrated} className="m-0 flex min-w-0 max-w-[560px] flex-col gap-5 border-0 p-0">
       <Input label="Body weight (kg)" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} error={result && !result.ok ? result.error : undefined} />
       <div aria-live="polite">
         {result?.ok ? (
@@ -22,13 +26,15 @@ export function ProteinCalculator() {
             </div>
             <div>
               <dt className="text-[14px] text-muted">Each meal</dt>
-              <dd className="m-0 text-[18px] font-semibold">
-                About {result.perMealG} g, over {result.meals} meals
-              </dd>
+              {result.perMeal.map((m) => (
+                <dd key={m.meals} className="m-0 text-[18px] font-semibold">
+                  {m.meals} meals: {m.lowG} to {m.highG} g each
+                </dd>
+              ))}
             </div>
           </dl>
         ) : null}
       </div>
-    </div>
+    </fieldset>
   );
 }

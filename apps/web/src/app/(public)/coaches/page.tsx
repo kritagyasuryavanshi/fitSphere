@@ -2,6 +2,7 @@ import { buttonClass } from '@fitsphere/ui';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { CoachCard } from '@/components/coach-card';
 import { FilterForm } from '@/app/(public)/learn/[category]/filter-form';
@@ -71,6 +72,8 @@ async function Directory({ searchParams }: PageProps<'/coaches'>) {
   const minPaise = f.min ? rupeesToPaise(f.min) : null;
   const maxPaise = f.max ? rupeesToPaise(f.max) : null;
 
+  // The cookie client reads Date.now() as soon as it is created, which a prerender refuses, so wait for the request first.
+  await connection();
   const supabase = await supabaseServer();
   const viewer = await getViewer();
   const [choices, shown, mine] = await Promise.all([
@@ -194,7 +197,7 @@ export default function CoachesPage(props: PageProps<'/coaches'>) {
             <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.94] [--d:80ms] md:text-[clamp(64px,6.4vw,104px)]">
               Find a <span className="text-volt">boxing, strength or gym coach.</span>
             </h1>
-            <p className={`${lead} animate-enter text-mist [--d:160ms]`}>Coaches are joining now. See who is live, check their price and credentials, and shortlist the ones you like. Nobody pays to be listed higher.</p>
+            <p className={`${lead} animate-enter text-mist [--d:160ms]`}>This is a beta with only a few coaches. See who is live, check their price and credentials, and shortlist the ones you like. Hiring and messages open later.</p>
             <div className="flex animate-enter flex-wrap gap-3 [--d:240ms]">
               <a href="#directory" className={buttonClass({ variant: 'volt' })}>
                 Browse the coaches

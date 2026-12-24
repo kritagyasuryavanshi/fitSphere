@@ -21,10 +21,10 @@ test('home page shows real lessons and no placeholder', async ({ page }) => {
   for (const [href, noun] of [['/learn/boxing', 'lessons'], ['/learn/sc', 'exercises'], ['/learn/gym', 'exercises']])
     await expect(paths.locator(`a[href="${href}"]`)).toContainText(new RegExp(`\\d+ ${noun}`));
   await expect(paths.getByText('Planned, not on FitSphere yet: Cricket.')).toBeVisible();
-  // The starter row lists published lessons from the database, with their real count.
-  const rail = page.getByRole('region', { name: 'Easy first lessons' });
-  await expect(rail.getByRole('link', { name: /^All \d+ boxing lessons$/ })).toBeVisible();
-  await expect(rail.getByRole('listitem').first()).toBeVisible();
+  // The sample is the real first session of a free plan, and each drill opens its lesson without an account.
+  const sample = page.getByRole('region', { name: 'Your first stance' });
+  await expect(sample.getByRole('link', { name: 'See all 6 weeks' })).toHaveAttribute('href', '/start/boxing-foundations');
+  await expect(sample.getByRole('listitem').first().getByRole('link')).toHaveAttribute('href', /^\/learn\//);
   await expect(page.getByText('App scaffold')).toHaveCount(0);
   await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Help' })).toHaveAttribute('href', '/help');
 });

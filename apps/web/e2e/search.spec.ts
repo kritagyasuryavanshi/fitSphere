@@ -34,6 +34,17 @@ test.describe('search', () => {
     await expect(page.getByRole('region', { name: 'In the exercise list' }).filter({ visible: true })).toHaveCount(0);
   });
 
+  test('everyday searches work: a body part with "workout", "muscles", and a typo', async ({ page }) => {
+    const list = page.getByRole('region', { name: 'In the exercise list' });
+    await page.goto('/search?q=chest+workout');
+    await expect(list.getByRole('link').first()).toBeVisible();
+    await page.goto('/search?q=muscles');
+    await expect(page.getByRole('region', { name: 'Exercises by muscle' }).getByRole('link', { name: 'Chest', exact: true })).toHaveAttribute('href', '/exercises?muscle=chest');
+    await page.goto('/search?q=dumbell');
+    await expect(page.getByRole('status')).toHaveText(/^[1-9]\d* results for “dumbbell”/);
+    await expect(page.getByText('Nothing matched “dumbell”')).toBeVisible();
+  });
+
   test('no match says so', async ({ page }) => {
     await page.goto('/search?q=zzzqqq');
     await expect(page.getByRole('status')).toHaveText('0 results for “zzzqqq”');

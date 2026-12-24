@@ -24,6 +24,14 @@ test('the header opens the form check; the jab is picked, and the check waits fo
   await expect(page.getByRole('button', { name: /Check my form/ })).toHaveCount(0);
 });
 
+test('the setup cues follow the picked movement', async ({ page }) => {
+  await page.goto('/form-check?m=squat');
+  await expect(page.getByRole('list', { name: 'Setup for squat' })).toContainText('Stand tall before the first rep');
+  await page.getByText('Jab', { exact: true }).click();
+  await expect(page.getByRole('list', { name: 'Setup for jab' })).toContainText('Start in your guard');
+  await expect(page.getByRole('list', { name: 'Setup for squat' })).toHaveCount(0);
+});
+
 test('movements waiting for calibration show to admins only', async ({ page, browser }) => {
   await signInAs(page, ['athlete']);
   await page.goto('/form-check');

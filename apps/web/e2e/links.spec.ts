@@ -20,6 +20,7 @@ test('public pages link only to pages that exist', async ({ page, request }) => 
 test('the legal pages name each section for screen readers', async ({ page }) => {
   await page.goto('/legal/privacy');
   await expect(page.getByRole('region', { name: 'Who sees it' })).toContainText('stops once you have left all of that coach');
+  await expect(page.getByRole('region', { name: 'What stays only in your browser' })).toContainText('Logging out or deleting your account does not');
   await page.goto('/legal/terms');
   await expect(page.getByRole('region', { name: 'Train safely' })).toBeVisible();
 });

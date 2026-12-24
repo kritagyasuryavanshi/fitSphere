@@ -394,7 +394,14 @@ export function Player({ session, date, isToday, title, line, coach, drills, log
 
             {!fromSummary ? <UpNext drills={drills.slice(index + 1)} /> : null}
           </>
-        ) : (
+        ) : null}
+        {/* One tap to the summary, instead of skipping every drill that is left. */}
+        {drill && !last && !fromSummary && doneCount ? (
+          <Button variant="ghost" className="self-start" disabled={finishing} onClick={() => goTo(drills.length)}>
+            Finish early
+          </Button>
+        ) : null}
+        {!drill ? (
           <section aria-labelledby="end-title" className="flex flex-col items-start gap-5 rounded-panel bg-[#1b1b1b] p-6 md:p-10">
             <h1 id="end-title" className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">
               {completed ? 'Session done' : 'Finish the session'}
@@ -442,7 +449,7 @@ export function Player({ session, date, isToday, title, line, coach, drills, log
               <p className="m-0 text-[15px] text-faint">Log at least one drill or set to finish.</p>
             )}
           </section>
-        )}
+        ) : null}
       </main>
     </div>
   );

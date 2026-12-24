@@ -31,7 +31,7 @@ function CurrentLinks({ items, wide }: { items: NavItem[]; wide?: boolean }) {
 
 function Links({ items, wide, pathname }: { items: NavItem[]; wide?: boolean; pathname: string }) {
   return (
-    <div className={`hidden flex-wrap gap-7 text-[16px] font-medium ${wide ? 'lg:flex lg:gap-4 lg:text-[15px] xl:gap-7 xl:text-[16px]' : 'md:flex'}`}>
+    <div className={`hidden flex-wrap gap-7 text-[16px] font-medium ${wide ? 'lg:flex lg:gap-4 lg:text-[15px] xl:gap-7 xl:text-[16px]' : 'md:flex lg:gap-4 lg:text-[15px] xl:gap-7 xl:text-[16px]'}`}>
       {items.map((item) => {
         const current = isCurrent(pathname, item);
         return (
@@ -91,8 +91,8 @@ function Tabs({ items, label, pathname }: { items: NavItem[]; label: string; pat
 }
 
 /** A tab marks itself the moment it is tapped, so a slow page still shows the tap landed. Labels stay on one line,
- * so six tabs on a 390 px phone keep their icons and labels level ("Form check" wrapped before). Under 360 px a tab is
- * as wide as its label needs, or "Form check" runs into "Progress". */
+ * so the tabs keep their icons and labels level. Under 360 px a tab is as wide as its label needs, or long labels
+ * ("Form check" for visitors, "Nutrition" for athletes) run into the next one. */
 function Tab({ item, current }: { item: NavItem; current: boolean }) {
   const { pending } = useLinkStatus();
   const on = current || pending;

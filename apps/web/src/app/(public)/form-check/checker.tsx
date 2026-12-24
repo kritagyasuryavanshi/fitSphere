@@ -6,7 +6,8 @@ import { background, appleMobile, missingVideo, playSamples, recordedSetup, targ
 import { Tag } from '@fitsphere/ui';
 import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Icon } from '@/components/layout/icons';
-import { analyse, CHECKER_VERSION, faultsOf, inFrame, liveCount, type Finding, type Frame, type Movement, type MovementInfo, type Point, type Report, setupCheck, trimIdle } from '@/lib/form-check';
+import { analyse, CHECKER_VERSION, faultsOf, inFrame, liveCount, type Finding, type Frame, type Movement, type MovementInfo, type Point, type Report, type RepResult, setupCheck, trimIdle } from '@/lib/form-check';
+import { type Attempt, attemptOf, canAdvise, compareAttempts, failureText, labelOf, limitsOf, priority, rawChecks, setupCues, timeline, viewOf } from '@/lib/form-check-feedback';
 
 // shortcut: the WASM runtime and the model load from public CDNs (pinned versions); self-host them if a CDN is blocked.
 const LOCAL_WASM = '/form-engine-1.3.0';
@@ -166,8 +167,24 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
     if (state.step === 'done') document.getElementById(testPass === 2 ? 'phone-results' : 'result')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [state.step,testPass]);
 
+  // Counts from the last checked clip of each movement, in memory only. A clip never compares with itself, so checking it again is not a new try.
+  const [clip, setClip] = useState('');
+  const [previous, setPrevious] = useState<Partial<Record<Movement, { clip: string; attempt: Attempt }>>>({});
+  const latest = useRef<{ clip: string; attempt: Attempt } | null>(null);
+  function remember(m: Movement, report: Report) {
+    const picked = list.find((x) => x.id === m);
+    if (picked && !('error' in report)) latest.current = { clip, attempt: attemptOf(picked, report) };
+  }
+
   function choose(file: File | undefined) {
     if (!file) return;
+    const next = `${file.name}|${file.size}|${file.lastModified}`;
+    const last = latest.current;
+    if (last && last.clip !== next) {
+      setPrevious((p) => ({ ...p, [last.attempt.movement]: last }));
+      latest.current = null;
+    }
+    setClip(next);
     setSrc(URL.createObjectURL(file));
     setFileName(file.name);
     setState({ step: 'idle' });
@@ -392,14 +409,15 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
       }
       if(pass!==1){
         setState(done);
+        remember(movement, report);
         after = () => void addStills(report, kept);
       }
     } catch (e) {
       if(signal.aborted) return;
       console.error('form check failed', e);
-      const reason='Could not complete '+stage+'. Keep this tab visible and retry.';
+      const reason=failureText(e,stage,document.hidden);
       if(pass){
-        const summary='Run '+pass+' - '+reason+restarted+' Elapsed '+since(startTime)+' s.';
+        const summary='Run '+pass+' - Could not complete '+stage+'. '+reason+restarted+' Elapsed '+since(startTime)+' s.';
         if(pass===1)after=()=>void run(2,movement+' / FitSphere phone test 3\n'+summary);
         else setTestSummary(first+'\n'+summary);
       }
@@ -449,6 +467,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
   const percent = state.step === 'reading' ? state.done : state.step === 'loading' ? 0 : null;
   const info = list.find((m) => m.id === movement)!;
   const name = info.name;
+  const before = previous[movement];
 
   return (
     <div className="flex flex-col gap-12">
@@ -471,6 +490,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
                   if (state.step === 'done') {
                     const report = analyse(m.id, frames.current, ratio, {step:0,windows:[],strictRange});
                     setState({ ...state, report, stills: undefined });
+                    remember(m.id, report);
                     void addStills(report, frames.current);
                   }
                 }}
@@ -506,6 +526,11 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
             <li key={tip}>
               <Tag>{tip}</Tag>
             </li>
+          ))}
+        </ul>
+        <ul className="m-0 flex max-w-[70ch] flex-col gap-1 pl-5 text-[16px] leading-[1.5] text-ink-soft" aria-label={`Setup for ${name.toLowerCase()}`}>
+          {setupCues[movement].map((cue) => (
+            <li key={cue}>{cue}</li>
           ))}
         </ul>
         {mode === 'live' ? null : (
@@ -604,9 +629,14 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
             {state.step === 'failed' ? <p className="m-0 bg-danger-soft p-6 text-[16px] text-danger">{state.reason ?? 'The checker could not run. Check your connection, then try again. An older phone may not support it.'}</p> : null}
             {state.step === 'done' ? (
               'error' in state.report ? (
-                <p className="m-0 bg-mist p-6 text-[16px] rounded-card">{state.report.error}</p>
+                <div className="flex flex-col items-start gap-4 rounded-card bg-mist p-6">
+                  <p className="m-0 text-[16px]">{state.report.error}</p>
+                  <button type="button" onClick={() => input.current?.click()} className="inline-flex min-h-12 items-center rounded-pill bg-ink px-7 text-[16px] font-medium text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+                    Try another video
+                  </button>
+                </div>
               ) : (
-                <Results adaptive={adaptive} report={state.report} name={name} cut={state.cut} show={show} again={() => input.current?.click()} stills={state.stills} front={info.camera === 'front'} />
+                <Results adaptive={adaptive} report={state.report} info={info} before={before && before.clip !== clip ? before.attempt : undefined} cut={state.cut} show={show} again={() => input.current?.click()} stills={state.stills} />
               )
             ) : null}
             {trial && state.step === 'done' ? <p className="text-sm text-muted">{state.read}</p> : null}
@@ -626,60 +656,114 @@ const inWords = (moment: string) => {
   return ['bottom', 'top', 'start'].includes(m) ? `at the ${m}` : `at ${m}`;
 };
 
-/** The rep to copy and the one that could have been better, in a sentence: the short answer before the rep grid. */
-function RepSummary({ report }: { report: Exclude<Report, { error: string }> }) {
-  const best = report.perRep.find((r) => r.best);
-  const weak = report.perRep.filter((r) => r.notes.length).reduce<(typeof report.perRep)[number] | undefined>((w, r) => (!w || r.notes.length > w.notes.length ? r : w), undefined);
-  if (!best && !weak) return null;
-  const note = weak?.notes[0];
+/** The strongest rep and the one that needs attention, in a sentence, when the set supports naming them. */
+function RepSummary({ report, info }: { report: Exclude<Report, { error: string }>; info: MovementInfo }) {
+  const items = timeline(info, report);
+  const strong = items.find((i) => i.mark === 'strongest');
+  const weak = items.find((i) => i.mark === 'attention')?.rep;
+  const top = priority(info, report);
+  const note = weak?.notes.find((x) => top && x.label === labelOf(top));
+  if (!strong && !note) return null;
   return (
     <p className="m-0 text-[17px] leading-[1.5]">
-      {best ? <>Rep {best.n} was your best, so copy it. </> : null}
+      {strong ? <>Rep {strong.n} was your strongest: nothing flagged, and the furthest range. </> : null}
       {weak && note ? (
         <>
-          Rep {weak.n} could have been better {inWords(note.moment)}: {note.text}.
+          Rep {weak.n} needs attention {inWords(note.moment)}: {note.text}.
         </>
       ) : null}
     </p>
   );
 }
 
+/** How well the camera saw the set, and what this result cannot tell. */
+function Confidence({ report, info }: { report: Exclude<Report, { error: string }>; info: MovementInfo }) {
+  const { title, text } = viewOf(info, report);
+  return (
+    <section aria-labelledby="confidence" className="flex flex-col gap-3 rounded-card bg-mist p-5 md:p-6">
+      <h3 id="confidence" className="m-0 text-[20px] font-semibold">How sure is this? {title}</h3>
+      <p className="m-0 text-[16px] leading-[1.5] text-ink-soft">
+        {text} {report.frames.seen} of {report.frames.total} frames showed the joints this check needs. This rates the view, not how accurate the verdict is.
+      </p>
+      <ul className="m-0 flex flex-col gap-1 pl-5 text-[15px] leading-[1.5] text-ink-soft">
+        {limitsOf(info, report).map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** This try next to the last one of the same movement. */
+function Comparison({ before, now }: { before?: Attempt; now: Attempt }) {
+  const result = compareAttempts(before, now);
+  if (!result) return null;
+  return (
+    <section aria-labelledby="comparison" className="flex flex-col gap-3 rounded-card border border-line-strong p-5 md:p-6">
+      <h3 id="comparison" className="m-0 text-[20px] font-semibold">Compared with your last try</h3>
+      {'why' in result ? (
+        <p className="m-0 text-[16px] leading-[1.5]">{result.why}</p>
+      ) : (
+        <>
+          <ul className="m-0 flex flex-col gap-1 pl-5 text-[16px] leading-[1.5]">
+            {result.lines.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+          <p className="m-0 text-[14px] text-muted">Two short sets can differ by chance or by camera angle. Only these counts are kept, on this page, until you leave it.</p>
+        </>
+      )}
+    </section>
+  );
+}
+
 function Results({
   adaptive=false,
   report,
-  name,
+  info,
+  before,
   cut,
   show,
   again,
   againLabel = 'Check another video',
   stills,
-  front,
 }: {
   adaptive?:boolean;
   report: Exclude<Report, { error: string }>;
-  name: string;
+  info: MovementInfo;
+  before?: Attempt;
   cut: boolean;
   show: (t: number) => void;
   again: () => void;
   againLabel?: string;
   stills?: { rep: number; shots: Still[] };
-  front: boolean;
 }) {
+  const name = info.name;
+  const front = info.camera === 'front';
   const slow = report.slowdown;
-  // The rules list faults in order of importance, so the first is the one fix to work on now.
-  const [top, ...more] = report.findings.filter((f) => !f.ok);
-  const wins = report.findings.filter((f) => f.ok);
+  // One correction at a time. Without calibration and an adequate view there is no advice, only what each check returned.
+  const advise = canAdvise(info, report);
+  const top = priority(info, report);
+  const more = advise ? report.findings.filter((f) => !f.ok && f !== top) : [];
+  const wins = advise ? report.findings.filter((f) => f.ok) : [];
   return (
     <section aria-labelledby="result" className="flex flex-col gap-10">
       <div className="flex flex-col gap-6 bg-ink p-6 text-paper md:p-8">
+        {info.calibrated ? null : <p className="m-0 border border-paper/30 p-3 text-[15px] font-semibold">Diagnostic only. This movement is not calibrated, so these numbers are not a verdict on form.</p>}
         <div className="flex items-end gap-4">
           <p className="m-0 font-display text-[88px] uppercase leading-[0.8] md:text-[112px]">
-            {report.good}
-            <span className="text-faint">/{report.reps}</span>
+            {info.calibrated ? (
+              <>
+                {report.good}
+                <span className="text-faint">/{report.reps}</span>
+              </>
+            ) : (
+              report.reps
+            )}
           </p>
           <div className="flex flex-col gap-1 pb-1">
             <h2 id="result" className="m-0 text-[20px] font-semibold">
-              {report.hold ? 'Seconds in good position' : `Clean ${report.good === 1 ? 'rep' : 'reps'}`}
+              {!info.calibrated ? (report.hold ? 'Seconds tracked' : `${report.reps === 1 ? 'Rep' : 'Reps'} tracked`) : report.hold ? 'Seconds in good position' : `Clean ${report.good === 1 ? 'rep' : 'reps'}`}
             </h2>
             <p className="m-0 text-[15px] text-faint">
               {report.hold ? `${report.reps} seconds of ${name.toLowerCase()} held` : `${report.reps} ${name.toLowerCase()} ${report.reps === 1 ? 'rep' : 'reps'} found`}
@@ -687,8 +771,8 @@ function Results({
           </div>
         </div>
         {/* A hold has no reps: the seconds above and the findings below say it all. */}
-        {report.hold ? null : <RepSummary report={report} />}
-        {report.hold ? null : <RepGrid report={report} show={show} />}
+        {report.hold ? null : <RepSummary report={report} info={info} />}
+        {report.hold ? null : <RepTimeline report={report} info={info} show={show} />}
         <p className="m-0 text-[14px] text-faint">
           {report.frames.seen} of {report.frames.total} frames clearly seen
           {report.hold ? '' : ` · ${report.reps} ${report.reps === 1 ? 'rep' : 'reps'} checked`}
@@ -701,6 +785,10 @@ function Results({
           <span className="font-semibold text-ink">Couldn&rsquo;t see clearly: {report.unclear.length === 1 ? 'rep' : 'reps'} {report.unclear.join(', ')}.</span> {report.unclear.length === 1 ? 'It is' : 'They are'} left out of the count. {adaptive ? 'See the tracking details below.' : 'Film in good light with the phone held still.'}
         </p>
       ) : null}
+
+      <Comparison before={before} now={attemptOf(info, report)} />
+
+      <Confidence report={report} info={info} />
 
       {stills?.shots.length ? (
         <div className="flex flex-col gap-3">
@@ -727,14 +815,40 @@ function Results({
         </p>
       ) : null}
 
-      {top ? (
+      {advise ? null : (
+        <details>
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-[16px] font-medium underline underline-offset-4">
+            {info.calibrated ? 'What the checks returned, to recheck in a clearer clip' : 'What the checks returned (diagnostic only)'}
+          </summary>
+          <ul className="m-0 flex list-none flex-col gap-2 p-0 pt-4 text-[16px] leading-[1.5]">
+            {rawChecks(report).map(({ label, text, t }) => (
+              <li key={`${label} ${text}`} className="flex min-h-11 flex-wrap items-center gap-3">
+                <span>
+                  <span className="font-semibold">{label}:</span> {text}
+                </span>
+                {t !== undefined ? (
+                  <button type="button" onClick={() => show(t)} aria-label={`Show me: ${label}`} className="inline-flex min-h-11 items-center text-[15px] font-medium underline underline-offset-4">
+                    Show me
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {top || more.length ? (
         <div className="flex flex-col gap-4">
-          <h3 className="m-0 text-[24px] font-semibold">Fix this first</h3>
-          <FaultList faults={[top]} show={show} />
+          {top ? (
+            <>
+              <h3 className="m-0 text-[24px] font-semibold">Fix this first</h3>
+              <FaultList faults={[top]} show={show} />
+            </>
+          ) : null}
           {more.length ? (
             <details>
               <summary className="inline-flex min-h-11 cursor-pointer items-center text-[16px] font-medium underline underline-offset-4">
-                {more.length} more to work on
+                {`${more.length} more for later`}
               </summary>
               <div className="pt-4">
                 <FaultList faults={more} show={show} />
@@ -766,6 +880,14 @@ function Results({
       ) : null}
 
       <div className="flex flex-wrap items-center gap-4 border-t border-line pt-6">
+        <div className="flex w-full flex-col gap-1">
+          <h3 className="m-0 text-[20px] font-semibold">Try it again</h3>
+          <p className="m-0 text-[16px] leading-[1.5] text-ink-soft">
+            {top ? `Work on one thing: ${labelOf(top).toLowerCase()}. ` : info.calibrated && !advise ? 'Get a clearer view first: use the setup tips above. ' : ''}
+            {report.hold ? 'Hold for 10 to 30 seconds' : 'Do 2 to 5 reps'} {advise ? 'from the same camera spot' : 'in clear view of the camera'}
+            {info.calibrated ? `, with ${name.toLowerCase()} still picked${advise ? ', to see both tries side by side' : ''}.` : '. Uncalibrated tries are not compared.'}
+          </p>
+        </div>
         <button type="button" onClick={again} className="inline-flex min-h-12 items-center rounded-pill bg-ink px-7 text-[16px] font-medium text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
           {againLabel}
         </button>
@@ -775,26 +897,53 @@ function Results({
   );
 }
 
-function RepGrid({ report, show }: { report: Exclude<Report, { error: string }>; show: (t: number) => void }) {
+const MARKS = { strongest: 'Strongest rep', attention: 'Needs attention' } as const;
+
+/** The set in the order it happened: a bar for each judged rep, placed by its time, then a card for every rep. */
+function RepTimeline({ report, info, show }: { report: Exclude<Report, { error: string }>; info: MovementInfo; show: (t: number) => void }) {
+  const items = timeline(info, report);
+  // Without advice every rep looks the same: its number, time, angle and raw flags, with no good or bad colour and no notes.
+  const advise = canAdvise(info, report);
+  const heading = (r: RepResult) => (advise ? r.faults.join(', ') || 'Nothing flagged' : r.faults.length ? `Raw flags: ${r.faults.join(', ')}` : 'No raw flags');
+  const from = report.perRep[0]?.from ?? 0;
+  const span = Math.max((report.perRep.at(-1)?.to ?? 0) - from, 0.1);
   return (
     <>
-        <ol className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2 p-0">
+        <h3 className="m-0 text-[17px] font-semibold">Your set, rep by rep</h3>
+        {/* The cards below carry the same facts, so the bars are for the eye only. */}
+        <div aria-hidden="true" className="relative h-3 bg-paper/15">
           {report.perRep.map((r) => (
-            <li key={r.n}>
+            <span
+              key={r.n}
+              className={`absolute inset-y-0 border-x border-ink ${!advise || r.faults.length ? 'bg-paper/60' : 'bg-volt'}`}
+              style={{ left: `${((r.from - from) / span) * 100}%`, width: `${((r.to - r.from) / span) * 100}%` }}
+            />
+          ))}
+        </div>
+        <ol className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2 p-0">
+          {items.map(({ n, rep: r, mark }) => !r ? (
+            <li key={n} className="flex flex-col gap-1 border border-dashed border-paper/30 p-3">
+              <span className="text-[13px] font-medium opacity-80">Rep {n}</span>
+              <span className="text-[17px] font-semibold">Not judged</span>
+              <span className="text-[14px] leading-[1.35]">The camera did not see it clearly.</span>
+            </li>
+          ) : (
+            <li key={n}>
               <button
                 type="button"
                 onClick={() => show(r.t)}
-                aria-label={`Show me rep ${r.n}: ${r.notes.length ? r.notes.map((x) => `${inWords(x.moment)}, ${x.text}`).join('; ') : r.best ? 'your best rep' : 'good'}. ${report.phaseNames.map((p, i) => `${p} ${r.phases[i]!.toFixed(1)} s`).join(', ')}, total ${(r.to - r.from).toFixed(1)} s`}
+                aria-label={`Show me rep ${r.n}${mark ? `, ${MARKS[mark].toLowerCase()}` : ''}: ${advise && r.notes.length ? r.notes.map((x) => `${inWords(x.moment)}, ${x.text}`).join('; ') : heading(r).toLowerCase()}. ${report.phaseNames.map((p, i) => `${p} ${r.phases[i]!.toFixed(1)} s`).join(', ')}, total ${(r.to - r.from).toFixed(1)} s`}
                 className={`flex w-full flex-col items-start gap-1 p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper ${
-                  r.faults.length ? 'border border-paper/30 hover:border-paper' : 'bg-volt text-ink hover:bg-paper'
+                  !advise || r.faults.length ? 'border border-paper/30 hover:border-paper' : 'bg-volt text-ink hover:bg-paper'
                 }`}
               >
                 <span className="flex w-full items-center justify-between text-[13px] font-medium opacity-80">
                   Rep {r.n}
                   <span className="tabular-nums">{clock(r.t)}</span>
                 </span>
-                <span className="text-[17px] font-semibold">{r.faults.length ? r.faults.join(', ') : r.best ? 'Best rep' : 'Good'}</span>
-                {r.notes.length ? (
+                {mark ? <span className={`px-2 py-0.5 text-[13px] font-semibold ${mark === 'strongest' ? 'bg-ink text-paper' : 'bg-paper text-ink'}`}>{MARKS[mark]}</span> : null}
+                <span className="text-[17px] font-semibold">{heading(r)}</span>
+                {advise && r.notes.length ? (
                   <span className="flex flex-col gap-0.5 text-[14px] leading-[1.35]">
                     {r.notes.map((x) => (
                       <span key={x.label}>
@@ -911,7 +1060,14 @@ function LiveCheck({ info, admin, onBusy }: { info: MovementInfo; admin: boolean
     return problem ? ({ error: problem } as Report) : analyse(movement, kept, state.aspect);
   }, [state, movement]);
 
+  // The last set of each movement, as a small summary to compare the next one with.
+  const [previous, setPrevious] = useState<Partial<Record<Movement, Attempt>>>({});
+
   async function start() {
+    if (report && !('error' in report)) {
+      const attempt = attemptOf(info, report);
+      setPrevious((p) => ({ ...p, [movement]: attempt }));
+    }
     // Speaking inside the tap lets an iPhone talk later in the set.
     if (voice) say('Get ready');
     if (!navigator.mediaDevices?.getUserMedia) return setState({ step: 'failed', why: 'This browser cannot open the camera here. Use a video instead.' });
@@ -1112,7 +1268,7 @@ function LiveCheck({ info, admin, onBusy }: { info: MovementInfo; admin: boolean
           'error' in report ? (
             <p className="m-0 rounded-card bg-mist p-6 text-[16px]">{report.error}</p>
           ) : (
-            <Results report={report} name={info.name} cut={false} show={show} again={start} againLabel="Count another set" front={info.camera === 'front'} />
+            <Results report={report} info={info} before={previous[movement]} cut={false} show={show} again={start} againLabel="Count another set" />
           )
         ) : null}
         {admin && state.step === 'done' && state.frames.length ? <SaveClip info={info} frames={state.frames} aspect={state.aspect} read={`Live: ${state.frames.length} frames.`} /> : null}
