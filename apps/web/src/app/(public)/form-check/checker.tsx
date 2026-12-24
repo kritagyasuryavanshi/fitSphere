@@ -2,7 +2,7 @@
 
 import {selectBackend,forgetBackend,diagnostics,recover,recheckWindows,resample} from '@/lib/adaptive-video';
 import type {SamplingAudit} from '@/lib/form-check';
-import { background, appleMobile, missingVideo, playSamples, recordedSetup, targetFps, poorCoverage } from '@/lib/recorded-check';
+import { background, appleMobile, missingVideo, playSamples, readClip, recordedSetup, seek, seekSamples, targetFps, poorCoverage } from '@/lib/recorded-check';
 import { Tag } from '@fitsphere/ui';
 import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Icon } from '@/components/layout/icons';
@@ -108,26 +108,6 @@ const split = (f: Finding) => {
   const i = f.text.indexOf(':');
   return [f.text.slice(0, i), f.text.slice(i + 1).trim()] as const;
 };
-
-/**
- * Seek and wait for the frame, so each detection reads the right moment. False when the browser never says the seek finished:
- * that frame is a gap, not a guess at a stale picture. The listener always comes off, so a late `seeked` cannot end a later seek.
- */
-function seek(video: HTMLVideoElement, t: number) {
-  return new Promise<boolean>((resolve) => {
-    // A seek to where the video already is may never fire `seeked`.
-    if (Math.abs(video.currentTime - t) < 0.001 && video.readyState >= 2) return resolve(true);
-    const done = (ok: boolean) => {
-      clearTimeout(timer);
-      video.removeEventListener('seeked', onSeeked);
-      resolve(ok);
-    };
-    const onSeeked = () => done(true);
-    const timer = setTimeout(() => done(false), 3000);
-    video.addEventListener('seeked', onSeeked);
-    video.currentTime = t;
-  });
-}
 
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
@@ -285,7 +265,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
       try {
         surface = new OffscreenCanvas(width,height);
         if(adaptive){
-          if(!(await seek(v,0)))throw Error('Frame unavailable');
+          if(!(await seek(v,0,signal)))throw Error('Frame unavailable');
           signal.throwIfAborted();
           backend=ios?'CPU':await selectBackend(signal,capture);
           signal.throwIfAborted();
@@ -302,7 +282,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
         signal.throwIfAborted();
       }
       setup=clockNow()-startTime;
-      const read = async (t:number) => {
+      const readFrame = async (t:number) => {
         const pose = await detect(Math.round(t*1000));
         signal.throwIfAborted();
         out.push({t,pose});
@@ -310,70 +290,78 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
         const done = Math.floor(t/end*100);
         if(done > shown) setState({step:'reading',done:(shown=done)});
       };
-      let seekOnly = !('requestVideoFrameCallback' in v);
-      for (let attempt = 0; ; attempt++) {
-        try {
-          stage='video start';
-          if (!(await seek(v,0))) throw Error('First frame unavailable');
-          signal.throwIfAborted();
-          stage='first frame';
-          await read(0);
-          stage='video sampling';
-          signal.throwIfAborted();
-          if (!seekOnly) {
-            await playSamples(v,end,fps,signal,read,adaptive ? {limit:worker?(attempt?1.5:2):1,monitor:true} : undefined);
-            if(adaptive && !attempt && missingVideo(out,end,fps))throw Error('Incomplete frame sequence');
-          } else {
-            let misses = 0;
-            for(let i=1;i/fps<end;i++){
-              signal.throwIfAborted();
-              if(await seek(v,i/fps)) {
-                misses = 0;
-                await read(i/fps);
-              } else if (++misses >= 2) throw Error('Video seeking failed');
-            }
-          }
-          break;
-        } catch (error) {
-          signal.throwIfAborted();
-          if (attempt || document.hidden) throw error;
-          if (error instanceof DOMException && error.name === 'NotAllowedError') seekOnly = true;
-          else if (!worker && !adaptive) throw error;
-          if(adaptive)restarted=' Retried after '+(error instanceof Error && ['Incomplete frame sequence','Playback stalled','Video skipped frames','Worker stopped'].includes(error.message)?error.message:stage)+'.';
+      // Playback can fail while a frame is still being read. The retry waits for it, so it cannot reach the new tracker or frames.
+      let inflight:Promise<void> = Promise.resolve();
+      const read = (t:number) => {
+        const job = readFrame(t);
+        inflight = job.catch(()=>undefined);
+        return job;
+      };
+      const firstFrame = async () => {
+        stage='video start';
+        if (!(await seek(v,0,signal))) throw Error('First frame unavailable');
+        signal.throwIfAborted();
+        stage='first frame';
+        await read(0);
+        stage='video sampling';
+        signal.throwIfAborted();
+      };
+      const seeking = await readClip({
+        signal,
+        seekOnly: !('requestVideoFrameCallback' in v),
+        hidden: () => document.hidden,
+        play: async () => {
+          await firstFrame();
+          await playSamples(v,end,fps,signal,read,adaptive ? {limit:worker?2:1,monitor:true} : undefined);
+        },
+        seekAll: async () => {
+          await firstFrame();
+          await seekSamples(end,fps,signal,t=>seek(v,t,signal),read,()=>document.hidden);
+        },
+        // Compatibility mode has always accepted a lighter pass, so there only a clip that would be refused is read again.
+        incomplete: () => missingVideo(out,end,fps) && (adaptive || poorCoverage(movement,out,end)),
+        reset: async (error) => {
+          const known = error instanceof Error && ['Incomplete frame sequence','Playback stalled','Video skipped frames','Worker stopped'].includes(error.message);
+          const blocked = error instanceof DOMException && error.name === 'NotAllowedError';
+          if (!worker && !adaptive && !known && !blocked) throw error;
+          restarted=' Retried frame by frame after '+(known?(error as Error).message:stage)+'.';
           v.pause();
           if(adaptive)forgetBackend();
           worker?.close();
           worker = undefined;
+          await inflight;
+          signal.throwIfAborted();
           marker?.close();
           marker = undefined;
+          shown = -1;
+          out.length = 0;
+          setState({step:'loading'});
           if(adaptive && backend && surface){
             stage='worker restart';
             worker=background(signal,'CPU');
             backend='CPU';
             await worker.send();
           }
-          shown = -1;
-          out.length = 0;
-          setState({step:'loading'});
-        }
-      }
+        },
+      });
       signal.throwIfAborted();
       let kept = trimIdle(movement,out);
       const problem = recordedSetup(movement,out,aspect);
-      let missing=adaptive && missingVideo(out,end,fps);
+      // The frame-by-frame pass must meet the same coverage as playback.
+      let missing=(adaptive || restarted!=='') && missingVideo(out,end,fps);
       let sparse = poorCoverage(movement,out,end);
       let audit:SamplingAudit = {step:0,windows:[],strictRange};
       let report:Report = problem ? {error:problem} : analyse(movement,kept,aspect,adaptive?audit:undefined);
       let retry='';
       const mode=worker ? (backend ? backend+' worker' : 'worker') : 'compatibility mode';
-      if(adaptive && worker && backend && !seekOnly && audit.windows.some(w=>w.reason)){
+      if(adaptive && worker && backend && !seeking && audit.windows.some(w=>w.reason)){
         const ranges=recheckWindows(audit,end);
         worker.close();
         worker=undefined;
         setState({step:'reading',done:100,retry:true});
         retry=' Recheck could not confirm additional reps.';
         try{
-          const fresh=await resample(v,signal,backend,capture,ranges,fps,seek);
+          const fresh=await resample(v,signal,backend,capture,ranges,fps,(x,t)=>seek(x,t,signal));
           signal.throwIfAborted();
           const result=recover(movement,out,aspect,end,audit,report,fresh);
           if(result){
@@ -386,7 +374,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
           }
         }catch{signal.throwIfAborted();}
       }
-      if(adaptive && (sparse || missing))report={error:missing?'Video frames were skipped even after retrying. No score was saved. Keep this tab visible and try again.':'The video played, but body tracking had gaps. Check the full-body view and lighting.'};
+      if(missing || (adaptive && sparse))report={error:missing?'Video frames were skipped even after retrying. No score was saved. Keep this tab visible and try again.':'The video played, but body tracking had gaps. Check the full-body view and lighting.'};
       else if(sparse)report={error:'Tracking was interrupted. Keep the page open and your full body visible. Try a shorter clip.'};
       frames.current = kept;
       const done = {
@@ -394,7 +382,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
         report,
         cut: v.duration > MAX_SECONDS,
         frames: kept,
-        read: `Read ${out.length} frames of ${end.toFixed(1)} s of video in ${since(started)} s using ${mode}.${adaptive?' Setup '+(setup/1000).toFixed(1)+' s.'+restarted:''}${retry} ${diagnostics(audit)}`,
+        read: `Read ${out.length} frames of ${end.toFixed(1)} s of video in ${since(started)} s using ${mode}.${adaptive?' Setup '+(setup/1000).toFixed(1)+' s.':''}${restarted}${retry} ${diagnostics(audit)}`,
       } as const;
       if(pass){
         tick();
