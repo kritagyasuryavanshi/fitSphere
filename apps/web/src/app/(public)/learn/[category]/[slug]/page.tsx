@@ -1,6 +1,6 @@
 import { lessonPhotos } from '@/components/lesson-picture';
 import Image from 'next/image';
-import { Tag } from '@fitsphere/ui';
+import { buttonClass, Tag } from '@fitsphere/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -28,6 +28,19 @@ export async function generateMetadata({ params }: PageProps<'/learn/[category]/
 }
 
 const goals: Record<string, string> = { build_muscle: 'Build muscle', get_stronger: 'Get stronger', lose_fat: 'Lose fat', get_fitter: 'Get fitter' };
+
+/** The tool each nutrition guide leads to. */
+const guideTools: Record<string, { href: string; label: string; note?: string }> = {
+  'protein-for-training': {
+    href: '/nutrition/protein',
+    label: 'Work out your protein',
+    // The stored steps give 0.4 g per kg for 3 to 4 meals, which adds up to less than the daily range over 3.
+    note: 'About 0.4 g per kg at each meal suits 4 meals a day. With 3 meals, each one needs a little more. The calculator shows both.',
+  },
+  'water-and-hydration': { href: '/nutrition/water', label: 'Work out your water' },
+  'eating-around-training': { href: '/nutrition#plate', label: 'Choose a meal' },
+  'building-a-plate': { href: '/nutrition#plate', label: 'Choose a meal' },
+};
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -62,6 +75,7 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
   if (!item) notFound();
   // A nutrition guide is an article: no video, no equipment, no level.
   const guide = item.kind === 'guide';
+  const tool = guide ? guideTools[item.slug] : undefined;
   const meta = guide
     ? item.durationMin ? `${item.durationMin} min read` : ''
     : [levelLabel(category, item.level), item.durationMin ? `${item.durationMin} min` : null, item.equipment.length ? item.equipment.map(humanise).join(', ') : 'No equipment'].filter(Boolean).join(' · ');
@@ -130,6 +144,14 @@ async function Lesson({ params }: PageProps<'/learn/[category]/[slug]'>) {
             ))}
           </div>
           {item.summary ? <p className="m-0 text-[18px] leading-[1.5]">{item.summary}</p> : null}
+          {tool ? (
+            <div className="flex flex-col items-start gap-3">
+              {tool.note ? <p className="m-0 text-[16px] leading-[1.5]">{tool.note}</p> : null}
+              <Link href={tool.href} className={buttonClass({ variant: 'volt' })}>
+                {tool.label}
+              </Link>
+            </div>
+          ) : null}
           {card ? (
             <p className="m-0 text-[15px]">
               Written by <span className="font-medium">FitSphere</span>
