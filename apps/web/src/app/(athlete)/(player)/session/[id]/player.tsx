@@ -18,6 +18,8 @@ export type PlayerDrill = { position: number; item: string; best: BestLift | nul
 type Logged = { position: number; rounds: number | null; technique: number; effort: number; note: string };
 
 type Props = {
+  /** The signed-in athlete's id, so a saved rest never crosses accounts. */
+  athlete: string;
   session: string;
   date: string;
   isToday: boolean;
@@ -184,7 +186,7 @@ function LogForm({ drill, existing, autoRounds, coach, last, review, onSaved, se
   );
 }
 
-export function Player({ session, date, isToday, title, line, coach, drills, logged, sets, lastTimes, completed, openedAt }: Props) {
+export function Player({ athlete, session, date, isToday, title, line, coach, drills, logged, sets, lastTimes, completed, openedAt }: Props) {
   const [logs, setLogs] = useState(() => new Map(logged.map((l) => [l.position, l])));
   const [setRows, setSetRows] = useState(() => new Map(Object.entries(sets).map(([p, rows]) => [Number(p), rows])));
   // A drill counts as done once logged; an exercise once it has a set.
@@ -307,6 +309,7 @@ export function Player({ session, date, isToday, title, line, coach, drills, log
               initial={setRows.get(drill.position) ?? []}
               last={lastTimes[drill.position] ?? null}
               coach={coach}
+              athlete={athlete}
               session={session}
               date={date}
               nextLabel={(allDone) => (fromSummary ? 'Back to summary' : !last ? (allDone ? 'Next exercise' : 'Skip exercise') : allDone ? 'Finish session' : 'Skip to finish')}
