@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alsoWorks, exercises, filterChoices, filterExercises, findExercise, lessonFor, lessonSlugs, muscleGroups, toExercise, mainTargets, muscleLabel, muscleParts, slugOf } from './exercises';
+import { alsoWorks, exercises, filterChoices, filterExercises, findExercise, lessonFor, lessonSlugs, muscleGroups, toExercise, mainTargets, muscleLabel, muscleParts, searchWords, slugOf, suggestQuery } from './exercises';
 import { GROUP_PARTS, PARTS } from './exercise-parts';
 
 const raw = {
@@ -69,6 +69,55 @@ describe('filterExercises', () => {
     expect(names({ muscle: 'glutes' })).toEqual(['Barbell Squat', 'Front Squat (Clean Grip)']);
     expect(names({ equipment: 'body only' })).toEqual(['Pushups']);
     expect(names({ muscle: 'quadriceps', level: 'expert' })).toEqual(['Front Squat (Clean Grip)']);
+  });
+});
+
+describe('search words', () => {
+  const all = exercises();
+  const find = (q: string) => filterExercises(all, { q });
+
+  it('finds chest exercises for "chest workout", the best picks first', () => {
+    const found = find('chest workout');
+    expect(found.length).toBeGreaterThan(20);
+    for (const e of found.slice(0, 8)) expect(e.primaryNames, e.name).toContain('chest');
+    expect(found.map((e) => e.slug)).toEqual(find('Chest').map((e) => e.slug));
+  });
+
+  it('knows everyday muscle names, and parts as one thing', () => {
+    expect(find('leg workout')[0]!.primaryNames.some((m) => ['quadriceps', 'hamstrings', 'glutes', 'calves', 'adductors', 'abductors'].includes(m))).toBe(true);
+    expect(find('abs')[0]!.primaryNames).toContain('abdominals');
+    expect(find('upper chest')[0]!.targets).toContain('Upper chest');
+  });
+
+  it('puts an exercise with every word in its name first', () => {
+    expect(find('barbell squat')[0]!.name).toMatch(/barbell.*squat|squat.*barbell/i);
+  });
+
+  it('leaves no words for "muscles", and survives odd ones', () => {
+    expect(searchWords('Muscles')).toEqual([]);
+    expect(find('constructor')).toEqual([]);
+  });
+
+  it('fixes a spelling only to something that finds exercises', () => {
+    expect(find('dumbell')).toEqual([]);
+    expect(suggestQuery(all, 'dumbell')).toBe('dumbbell');
+    expect(suggestQuery(all, 'dumbells workout')).toBe('dumbbell');
+    expect(suggestQuery(all, 'dumbell press')).toBe('dumbbell press');
+    expect(suggestQuery(all, 'zzzqqq')).toBeNull();
+    expect(suggestQuery(all, 'dumbbell')).toBeNull();
+    expect(suggestQuery(all, 'muscles')).toBeNull();
+  });
+
+  it('finds the same exercises for a plural, and for a misspelt one once it is fixed', () => {
+    const slugs = (q: string) => find(q).map((e) => e.slug);
+    const dumbbell = slugs('dumbbell');
+    expect(dumbbell.length).toBeGreaterThan(50);
+    // One name has "Dumbbells" in it, so without the singular this search would find that exercise alone.
+    expect(slugs('dumbbells workout')).toEqual(dumbbell);
+    expect(slugs(suggestQuery(all, 'dumbells workout')!)).toEqual(dumbbell);
+    expect(slugs('barbell squats')).toEqual(slugs('barbell squat'));
+    // "lats" is a muscle, not a part of "flat" or "plate".
+    expect(find('lats').every((e) => e.primaryNames.includes('lats') || /lats/i.test(e.name))).toBe(true);
   });
 });
 

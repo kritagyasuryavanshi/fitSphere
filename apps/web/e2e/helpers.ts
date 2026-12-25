@@ -10,10 +10,14 @@ export function admin() {
 }
 
 async function userByEmail(email: string) {
-  // shortcut: reads the first 1000 users; fine because every local run starts from db reset.
-  const { data, error } = await admin().auth.admin.listUsers({ perPage: 1000 });
-  expect(error).toBeNull();
-  return data.users.find((u) => u.email === email);
+  // Local runs may start without a db reset, so read every page until the user turns up or a page is empty.
+  const db = admin();
+  for (let page = 1; ; page++) {
+    const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+    expect(error).toBeNull();
+    const user = data.users.find((u) => u.email === email);
+    if (user || data.users.length === 0) return user;
+  }
 }
 
 export async function userIdByEmail(email: string) {
@@ -44,12 +48,21 @@ export async function signInLink(email: string): Promise<string> {
 
 /** Requests a link for a new address, opens it, and lands on sign-up step 1. */
 export async function signUp(page: Page, email: string) {
-  await page.goto('/sign-in');
+  // WebKit can hang waiting for the window load event; signUpFromHere checks the URL and uses the form.
+  await page.goto('/sign-in', { waitUntil: 'domcontentloaded' });
+  await signUpFromHere(page, email);
+}
+
+/** The same sign-up for a page the app already sent to /sign-in. Loading it a second time can hang WebKit. */
+export async function signUpFromHere(page: Page, email: string) {
+  await expect(page).toHaveURL('/sign-in');
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Email me a link' }).click();
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
-  await page.goto(await signInLink(email));
+  // WebKit can hang waiting for the window load event here, so wait for the DOM and then the form itself.
+  await page.goto(await signInLink(email), { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL('/welcome/1');
+  await expect(page.getByLabel('First name')).toBeVisible();
 }
 
 /** Fills sign-up step 1 and presses Continue. `dob` is YYYY-MM-DD. */
@@ -87,7 +100,8 @@ export async function signInAs(page: Page, roles: Role[], options: { stepsDone?:
 export async function signInWithEmail(page: Page, email: string) {
   const { data: link, error } = await admin().auth.admin.generateLink({ type: 'magiclink', email });
   expect(error).toBeNull();
-  await page.goto(`/auth/confirm?token_hash=${link.properties!.hashed_token}&type=magiclink`);
+  // WebKit can hang waiting for the window load event. The redirect and its cookies are done by the time the DOM is ready.
+  await page.goto(`/auth/confirm?token_hash=${link.properties!.hashed_token}&type=magiclink`, { waitUntil: 'domcontentloaded' });
 }
 
 /**

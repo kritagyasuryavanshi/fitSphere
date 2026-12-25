@@ -39,7 +39,7 @@ test('the beta is 18+: a day short of 18 sees why, and nothing is saved', async 
   await expect(page.getByRole('link', { name: 'Delete my account' })).toHaveAttribute('href', '/account/delete');
   expect(await savedProfile(email)).toEqual({ display_name: '', date_of_birth: null, sports: [] });
   // Signed in but never past step 1, so the app keeps sending them back to it.
-  await page.goto('/today');
+  await page.goto('/today', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL('/welcome/1');
 });
 
@@ -67,6 +67,6 @@ test('a year in the future is a typo, not a child', async ({ page }, testInfo) =
 });
 
 test('step 1 needs a signed-in user', async ({ page }) => {
-  await page.goto('/welcome/1');
+  await page.goto('/welcome/1', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL('/sign-in');
 });

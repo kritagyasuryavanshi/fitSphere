@@ -106,6 +106,7 @@ async function Session({ params, searchParams }: PageProps<'/session/[id]'>) {
       // Next keeps a visited page's state. Finishing changes the key, so a finished session opens on its summary;
       // saving a drill does not, so a drill skipped earlier stays skipped.
       key={`${date}:${!!log.data?.completed_at}`}
+      athlete={viewer.userId}
       session={id}
       date={date}
       isToday={date === today}

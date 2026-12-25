@@ -21,6 +21,7 @@ const paths = {
   bars: <path d="M5 20V12M12 20V5M19 20v-9" />,
   home: <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />,
   dumbbell: <path d="M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12" />,
+  bowl: <path d="M3 11h18a9 9 0 0 1-6 8.5H9A9 9 0 0 1 3 11zM9 3v4M14 3v4" />,
   user: (
     <>
       <circle cx="12" cy="8" r="4" />

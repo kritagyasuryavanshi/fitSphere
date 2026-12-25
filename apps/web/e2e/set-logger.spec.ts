@@ -109,6 +109,95 @@ test.describe('Set logger', () => {
       ['10xbw@7', '10xbw@6'],
     ]);
   });
+
+  test('a refresh keeps the rest running, and does not bring back one that is over', async ({ page }) => {
+    test.slow(); // Four reloads.
+    const { joinPath } = await coachWithProgram(`Refresh Gym ${Date.now()}`, {
+      category: 'gym',
+      coachName: 'Ananya',
+      sessions: [{ day: 1, title: 'Upper A', items: [{ slug: 'push-up', type: 'sets', prescription: { sets: 4, reps: 10 } }] }],
+    });
+    await signInAs(page, ['athlete'], { name: 'Neha' });
+    await page.goto(joinPath);
+    await page.getByRole('button', { name: 'Join program' }).click();
+    await expect(page.getByText(/You are in/)).toBeVisible();
+    await page.goto('/today');
+    await page.getByRole('link', { name: 'Start session: Upper A' }).click();
+
+    const hydrationErrors: string[] = [];
+    const note = (text: string) => {
+      if (/hydrat|Minified React error #(418|423|425)/i.test(text)) hydrationErrors.push(text);
+    };
+    page.on('console', (m) => m.type() === 'error' && note(m.text()));
+    page.on('pageerror', (e) => note(e.message));
+
+    const sets = page.getByRole('region', { name: 'Your sets' });
+    const rest = sets.getByRole('timer');
+    const left = async () => {
+      const [m, s] = (await rest.innerText()).split(':').map(Number);
+      return m! * 60 + s!;
+    };
+    /** Makes the saved rest look this much older, instead of waiting. */
+    const age = (ms: number) =>
+      page.evaluate((by) => {
+        const key = 'fitsphere.rest.v1';
+        const saved = JSON.parse(sessionStorage.getItem(key)!);
+        sessionStorage.setItem(key, JSON.stringify({ ...saved, at: saved.at - by }));
+      }, ms);
+    const ready = (n: number) => expect(sets.getByRole('button', { name: `Log set ${n}` })).toBeEnabled();
+
+    await sets.getByLabel('Effort 7 of 10').check({ force: true });
+    await sets.getByRole('button', { name: 'Log set 1' }).click();
+    await expect(sets.getByText('Rest before set 2')).toBeVisible();
+    await sets.getByRole('button', { name: 'Add 30 s' }).click();
+    await expect.poll(left).toBeGreaterThan(95);
+    await age(40_000);
+    const before = await left();
+    await page.reload();
+    await expect(sets.getByText('Rest before set 2')).toBeVisible();
+    // 40 s older, plus the time the reload took. It counts on down.
+    const after = await left();
+    expect(after).toBeLessThanOrEqual(before - 39);
+    expect(after).toBeGreaterThan(before - 40 - 30);
+    await expect.poll(left).toBeLessThan(after);
+
+    // Correcting set 1 leaves the rest as it is, before and after a refresh.
+    await sets.getByRole('button', { name: 'Edit set 1' }).click();
+    await sets.getByLabel('Reps').fill('9');
+    await sets.getByRole('button', { name: 'Save set 1' }).click();
+    await ready(2);
+    await expect(rest).toBeVisible();
+    await page.reload();
+    await expect(sets.getByText('Rest before set 2')).toBeVisible();
+    expect(await left()).toBeLessThanOrEqual(after);
+
+    // Ran out while the page was away.
+    await age(200_000);
+    await page.reload();
+    await ready(2);
+    await expect(rest).toHaveCount(0);
+
+    // Skipped.
+    await sets.getByLabel('Effort 7 of 10').check({ force: true });
+    await sets.getByRole('button', { name: 'Log set 2' }).click();
+    await expect(sets.getByText('Rest before set 3')).toBeVisible();
+    await sets.getByRole('button', { name: 'Skip rest' }).click();
+    await expect(sets.getByText('Rest over', { exact: true })).toBeVisible();
+    await page.reload();
+    await ready(3);
+    await expect(rest).toHaveCount(0);
+
+    // The last set clears the rest that was running.
+    await sets.getByLabel('Effort 7 of 10').check({ force: true });
+    await sets.getByRole('button', { name: 'Log set 3' }).click();
+    await expect(sets.getByText('Rest before set 4')).toBeVisible();
+    await sets.getByRole('button', { name: 'Log set 4' }).click();
+    await expect(sets.getByText('All 4 sets logged.')).toBeVisible();
+    expect(await page.evaluate(() => sessionStorage.getItem('fitsphere.rest.v1'))).toBeNull();
+
+    expect(hydrationErrors).toEqual([]);
+  });
+
   test('with no connection a set stays on screen to retry, and the player stays', async ({ page, context }) => {
     const { joinPath } = await coachWithProgram(`Offline Gym ${Date.now()}`, {
       category: 'gym',

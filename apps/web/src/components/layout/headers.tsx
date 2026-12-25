@@ -193,13 +193,18 @@ async function AthleteAvatar() {
         <Link href="/coach" className="px-1 text-[14px] font-medium underline underline-offset-4">
           Coach tools
         </Link>
+      ) : viewer.roles.includes('admin') ? (
+        // An owner who coaches gets there through the coach tools, so a small phone keeps one link here.
+        <Link href="/admin" className="px-1 text-[14px] font-medium underline underline-offset-4">
+          Owner
+        </Link>
       ) : null}
       <Avatar viewer={viewer} label={`${viewer.name || 'You'}, your account`} />
     </>
   );
 }
 
-/** Athletes: Today, Learn and Progress. Phones get the same links as bottom tabs. */
+/** Athletes: Today, Explore (/learn), Train, Nutrition and Progress, also as bottom tabs on phones. Desktop adds the rest. */
 export function AthleteShell({ children }: { children: ReactNode }) {
   const athleteLinks = linksFor(aiModel() !== null);
   return (

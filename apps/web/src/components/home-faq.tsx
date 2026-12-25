@@ -7,6 +7,7 @@ const questions: [string, string][] = [
   ['Do I need an account?', 'Not to look around. You can read lessons, look up exercises, read a plan and check your form without one. You need an account to follow a plan and log your sessions. During the beta, accounts are by invite only, for adults 18 and over.'],
   ['I have never trained before. Where do I start?', 'Open a beginner plan. Each session tells you what to do, and links to a lesson for each move.'],
   ['Do I need a coach?', 'No. The beginner plans work without one. If you have a coach who uses FitSphere, their invite link adds their program to your account.'],
+  ['Can I hire a coach here?', 'Not yet. During the beta you can browse the few coaches who are live and shortlist them. Hiring and messages open later.'],
   ['Does my form check video get uploaded?', 'No. Your phone reads the video itself, and the video stays on your phone.'],
 ];
 

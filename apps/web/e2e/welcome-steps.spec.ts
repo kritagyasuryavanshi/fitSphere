@@ -72,7 +72,7 @@ test('boxing only skips the gym step, and no AI consent is given while Ask AI is
   await page.getByRole('button', { name: 'Continue' }).click();
 
   await expect(page).toHaveURL('/welcome/4');
-  await expect(page.locator('dl')).not.toContainText('Gym goal');
+  await expect(page.locator('dl')).not.toContainText('Training goal');
   await expect(page.locator('dl')).not.toContainText('Shared');
   const saved = await savedSignUp(email);
   expect(saved.consents).toEqual([{ purpose: 'ai_health_personalisation', granted: false }]);
@@ -122,12 +122,12 @@ test('the summary cannot be reached by skipping step 2', async ({ page }, testIn
   await fillAboutYou(page, 'Kabir', '1998-06-12', ['Boxing']);
   // Wait for step 1 to save before typing the address, or the guard sees an unfinished step 1.
   await expect(page).toHaveURL('/welcome/2');
-  await page.goto('/welcome/4');
+  await page.goto('/welcome/4', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL('/welcome/2');
 });
 
 test('a later step without step 1 goes back to step 1', async ({ page }, testInfo) => {
   await signUp(page, `e2e-skip-${testInfo.project.name}-${Date.now()}@test.fitsphere`);
-  await page.goto('/welcome/2');
+  await page.goto('/welcome/2', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL('/welcome/1');
 });

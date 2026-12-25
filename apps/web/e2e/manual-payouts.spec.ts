@@ -5,7 +5,9 @@ test.skip(({ isMobile }) => isMobile, 'An admin screen; desktop is enough.');
 
 // M4-13 phase a: an admin pays a ready payout by bank transfer and records it; the coach sees it as paid.
 test('an admin records a payout, and the coach sees it in Earnings', async ({ page }) => {
-  const coach = await liveCoach('Rohan', 'Pune', 450000);
+  // Unique per run: payouts from earlier runs stay in the local database.
+  const coachName = `Rohan ${crypto.randomUUID()}`;
+  const coach = await liveCoach(coachName, 'Pune', 450000);
   const athlete = await createUser(['athlete'], { name: 'Kabir' });
   const adminUser = await createUser(['admin'], { name: 'Asha' });
   const db = admin();
@@ -33,12 +35,12 @@ test('an admin records a payout, and the coach sees it in Earnings', async ({ pa
 
   await signInWithEmail(page, adminUser.email);
   await page.goto('/admin/payouts');
-  const card = page.getByRole('article', { name: 'Payout to Rohan' });
+  const card = page.getByRole('article', { name: `Payout to ${coachName}`, exact: true });
   await expect(card).toContainText('₹3,825');
   await card.getByLabel('Bank reference (UTR)').fill(`UTR${stamp}`);
   await card.getByRole('button', { name: 'Mark paid' }).click();
   await expect(page.getByRole('status')).toHaveText('Recorded as paid.');
-  await expect(page.getByRole('article', { name: 'Payout to Rohan' })).toHaveCount(0);
+  await expect(card).toHaveCount(0);
 
   await signInWithEmail(page, coach.email);
   await page.goto('/coach/earnings');

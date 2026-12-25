@@ -3,7 +3,7 @@
 import { Checkbox, RadioCard } from '@fitsphere/ui';
 import { useActionState } from 'react';
 import { Group, Pills, SubmitRow, TextArea, YesNo } from '../fields';
-import { boxingExperience, boxingWants, equipment, trainingDays } from '../options';
+import { boxingExperience, boxingWants, equipment, trainingDays, trainingMinutes } from '../options';
 import { saveStepTwo, type StepTwoValues } from './actions';
 import { ASK_AI_VISIBLE } from '@/lib/athlete-links';
 
@@ -38,7 +38,11 @@ export function StepTwoForm({ boxing, saved }: { boxing: boolean; saved: StepTwo
         <Pills name="days" options={trainingDays} value={values.days} />
       </Group>
 
-      <Group name="equipment" legend="Equipment you have">
+      <Group name="minutes" legend={<>Time for one session <span className="text-[14px] font-normal text-muted">Optional</span></>} hint="Warm-up and cool-down included.">
+        <Pills name="minutes" options={trainingMinutes} value={values.minutes} />
+      </Group>
+
+      <Group name="equipment" legend="Equipment you have" hint="Nothing? Leave them all empty.">
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-x-4">
           {equipment.map((o) => (
             <Checkbox key={o.value} name="equipment" value={o.value} label={o.label} defaultChecked={values.equipment.includes(o.value)} />

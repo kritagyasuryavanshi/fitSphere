@@ -2,11 +2,13 @@
 
 import {selectBackend,forgetBackend,diagnostics,recover,recheckWindows,resample} from '@/lib/adaptive-video';
 import type {SamplingAudit} from '@/lib/form-check';
-import { background, appleMobile, missingVideo, playSamples, recordedSetup, targetFps, poorCoverage } from '@/lib/recorded-check';
+import { background, appleMobile, missingVideo, playSamples, readClip, recordedSetup, seek, seekSamples, targetFps, poorCoverage } from '@/lib/recorded-check';
 import { Tag } from '@fitsphere/ui';
-import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Icon } from '@/components/layout/icons';
-import { analyse, CHECKER_VERSION, faultsOf, inFrame, liveCount, type Finding, type Frame, type Movement, type MovementInfo, type Point, type Report, setupCheck, trimIdle } from '@/lib/form-check';
+import { FIRST_HINT, positionHint, readiness } from '@/lib/live-ready';
+import { analyse, CHECKER_VERSION, faultsOf, inFrame, liveCount,type Finding, type Frame, type Movement, type MovementInfo, type Point, type Report, type RepResult, setupCheck, trimIdle } from '@/lib/form-check';
+import { type Attempt, attemptOf, canAdvise, compareAttempts, failureText, labelOf, limitsOf, priority, rawChecks, setupCues, timeline, viewOf } from '@/lib/form-check-feedback';
 
 // shortcut: the WASM runtime and the model load from public CDNs (pinned versions); self-host them if a CDN is blocked.
 const LOCAL_WASM = '/form-engine-1.3.0';
@@ -108,26 +110,6 @@ const split = (f: Finding) => {
   return [f.text.slice(0, i), f.text.slice(i + 1).trim()] as const;
 };
 
-/**
- * Seek and wait for the frame, so each detection reads the right moment. False when the browser never says the seek finished:
- * that frame is a gap, not a guess at a stale picture. The listener always comes off, so a late `seeked` cannot end a later seek.
- */
-function seek(video: HTMLVideoElement, t: number) {
-  return new Promise<boolean>((resolve) => {
-    // A seek to where the video already is may never fire `seeked`.
-    if (Math.abs(video.currentTime - t) < 0.001 && video.readyState >= 2) return resolve(true);
-    const done = (ok: boolean) => {
-      clearTimeout(timer);
-      video.removeEventListener('seeked', onSeeked);
-      resolve(ok);
-    };
-    const onSeeked = () => done(true);
-    const timer = setTimeout(() => done(false), 3000);
-    video.addEventListener('seeked', onSeeked);
-    video.currentTime = t;
-  });
-}
-
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-4">
@@ -166,8 +148,24 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
     if (state.step === 'done') document.getElementById(testPass === 2 ? 'phone-results' : 'result')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [state.step,testPass]);
 
+  // Counts from the last checked clip of each movement, in memory only. A clip never compares with itself, so checking it again is not a new try.
+  const [clip, setClip] = useState('');
+  const [previous, setPrevious] = useState<Partial<Record<Movement, { clip: string; attempt: Attempt }>>>({});
+  const latest = useRef<{ clip: string; attempt: Attempt } | null>(null);
+  function remember(m: Movement, report: Report) {
+    const picked = list.find((x) => x.id === m);
+    if (picked && !('error' in report)) latest.current = { clip, attempt: attemptOf(picked, report) };
+  }
+
   function choose(file: File | undefined) {
     if (!file) return;
+    const next = `${file.name}|${file.size}|${file.lastModified}`;
+    const last = latest.current;
+    if (last && last.clip !== next) {
+      setPrevious((p) => ({ ...p, [last.attempt.movement]: last }));
+      latest.current = null;
+    }
+    setClip(next);
     setSrc(URL.createObjectURL(file));
     setFileName(file.name);
     setState({ step: 'idle' });
@@ -268,7 +266,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
       try {
         surface = new OffscreenCanvas(width,height);
         if(adaptive){
-          if(!(await seek(v,0)))throw Error('Frame unavailable');
+          if(!(await seek(v,0,signal)))throw Error('Frame unavailable');
           signal.throwIfAborted();
           backend=ios?'CPU':await selectBackend(signal,capture);
           signal.throwIfAborted();
@@ -285,7 +283,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
         signal.throwIfAborted();
       }
       setup=clockNow()-startTime;
-      const read = async (t:number) => {
+      const readFrame = async (t:number) => {
         const pose = await detect(Math.round(t*1000));
         signal.throwIfAborted();
         out.push({t,pose});
@@ -293,70 +291,78 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
         const done = Math.floor(t/end*100);
         if(done > shown) setState({step:'reading',done:(shown=done)});
       };
-      let seekOnly = !('requestVideoFrameCallback' in v);
-      for (let attempt = 0; ; attempt++) {
-        try {
-          stage='video start';
-          if (!(await seek(v,0))) throw Error('First frame unavailable');
-          signal.throwIfAborted();
-          stage='first frame';
-          await read(0);
-          stage='video sampling';
-          signal.throwIfAborted();
-          if (!seekOnly) {
-            await playSamples(v,end,fps,signal,read,adaptive ? {limit:worker?(attempt?1.5:2):1,monitor:true} : undefined);
-            if(adaptive && !attempt && missingVideo(out,end,fps))throw Error('Incomplete frame sequence');
-          } else {
-            let misses = 0;
-            for(let i=1;i/fps<end;i++){
-              signal.throwIfAborted();
-              if(await seek(v,i/fps)) {
-                misses = 0;
-                await read(i/fps);
-              } else if (++misses >= 2) throw Error('Video seeking failed');
-            }
-          }
-          break;
-        } catch (error) {
-          signal.throwIfAborted();
-          if (attempt || document.hidden) throw error;
-          if (error instanceof DOMException && error.name === 'NotAllowedError') seekOnly = true;
-          else if (!worker && !adaptive) throw error;
-          if(adaptive)restarted=' Retried after '+(error instanceof Error && ['Incomplete frame sequence','Playback stalled','Video skipped frames','Worker stopped'].includes(error.message)?error.message:stage)+'.';
+      // Playback can fail while a frame is still being read. The retry waits for it, so it cannot reach the new tracker or frames.
+      let inflight:Promise<void> = Promise.resolve();
+      const read = (t:number) => {
+        const job = readFrame(t);
+        inflight = job.catch(()=>undefined);
+        return job;
+      };
+      const firstFrame = async () => {
+        stage='video start';
+        if (!(await seek(v,0,signal))) throw Error('First frame unavailable');
+        signal.throwIfAborted();
+        stage='first frame';
+        await read(0);
+        stage='video sampling';
+        signal.throwIfAborted();
+      };
+      const seeking = await readClip({
+        signal,
+        seekOnly: !('requestVideoFrameCallback' in v),
+        hidden: () => document.hidden,
+        play: async () => {
+          await firstFrame();
+          await playSamples(v,end,fps,signal,read,adaptive ? {limit:worker?2:1,monitor:true} : undefined);
+        },
+        seekAll: async () => {
+          await firstFrame();
+          await seekSamples(end,fps,signal,t=>seek(v,t,signal),read,()=>document.hidden);
+        },
+        // Compatibility mode has always accepted a lighter pass, so there only a clip that would be refused is read again.
+        incomplete: () => missingVideo(out,end,fps) && (adaptive || poorCoverage(movement,out,end)),
+        reset: async (error) => {
+          const known = error instanceof Error && ['Incomplete frame sequence','Playback stalled','Video skipped frames','Worker stopped'].includes(error.message);
+          const blocked = error instanceof DOMException && error.name === 'NotAllowedError';
+          if (!worker && !adaptive && !known && !blocked) throw error;
+          restarted=' Retried frame by frame after '+(known?(error as Error).message:stage)+'.';
           v.pause();
           if(adaptive)forgetBackend();
           worker?.close();
           worker = undefined;
+          await inflight;
+          signal.throwIfAborted();
           marker?.close();
           marker = undefined;
+          shown = -1;
+          out.length = 0;
+          setState({step:'loading'});
           if(adaptive && backend && surface){
             stage='worker restart';
             worker=background(signal,'CPU');
             backend='CPU';
             await worker.send();
           }
-          shown = -1;
-          out.length = 0;
-          setState({step:'loading'});
-        }
-      }
+        },
+      });
       signal.throwIfAborted();
       let kept = trimIdle(movement,out);
       const problem = recordedSetup(movement,out,aspect);
-      let missing=adaptive && missingVideo(out,end,fps);
+      // The frame-by-frame pass must meet the same coverage as playback.
+      let missing=(adaptive || restarted!=='') && missingVideo(out,end,fps);
       let sparse = poorCoverage(movement,out,end);
       let audit:SamplingAudit = {step:0,windows:[],strictRange};
       let report:Report = problem ? {error:problem} : analyse(movement,kept,aspect,adaptive?audit:undefined);
       let retry='';
       const mode=worker ? (backend ? backend+' worker' : 'worker') : 'compatibility mode';
-      if(adaptive && worker && backend && !seekOnly && audit.windows.some(w=>w.reason)){
+      if(adaptive && worker && backend && !seeking && audit.windows.some(w=>w.reason)){
         const ranges=recheckWindows(audit,end);
         worker.close();
         worker=undefined;
         setState({step:'reading',done:100,retry:true});
         retry=' Recheck could not confirm additional reps.';
         try{
-          const fresh=await resample(v,signal,backend,capture,ranges,fps,seek);
+          const fresh=await resample(v,signal,backend,capture,ranges,fps,(x,t)=>seek(x,t,signal));
           signal.throwIfAborted();
           const result=recover(movement,out,aspect,end,audit,report,fresh);
           if(result){
@@ -369,7 +375,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
           }
         }catch{signal.throwIfAborted();}
       }
-      if(adaptive && (sparse || missing))report={error:missing?'Video frames were skipped even after retrying. No score was saved. Keep this tab visible and try again.':'The video played, but body tracking had gaps. Check the full-body view and lighting.'};
+      if(missing || (adaptive && sparse))report={error:missing?'Video frames were skipped even after retrying. No score was saved. Keep this tab visible and try again.':'The video played, but body tracking had gaps. Check the full-body view and lighting.'};
       else if(sparse)report={error:'Tracking was interrupted. Keep the page open and your full body visible. Try a shorter clip.'};
       frames.current = kept;
       const done = {
@@ -377,7 +383,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
         report,
         cut: v.duration > MAX_SECONDS,
         frames: kept,
-        read: `Read ${out.length} frames of ${end.toFixed(1)} s of video in ${since(started)} s using ${mode}.${adaptive?' Setup '+(setup/1000).toFixed(1)+' s.'+restarted:''}${retry} ${diagnostics(audit)}`,
+        read: `Read ${out.length} frames of ${end.toFixed(1)} s of video in ${since(started)} s using ${mode}.${adaptive?' Setup '+(setup/1000).toFixed(1)+' s.':''}${restarted}${retry} ${diagnostics(audit)}`,
       } as const;
       if(pass){
         tick();
@@ -392,14 +398,15 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
       }
       if(pass!==1){
         setState(done);
+        remember(movement, report);
         after = () => void addStills(report, kept);
       }
     } catch (e) {
       if(signal.aborted) return;
       console.error('form check failed', e);
-      const reason='Could not complete '+stage+'. Keep this tab visible and retry.';
+      const reason=failureText(e,stage,document.hidden);
       if(pass){
-        const summary='Run '+pass+' - '+reason+restarted+' Elapsed '+since(startTime)+' s.';
+        const summary='Run '+pass+' - Could not complete '+stage+'. '+reason+restarted+' Elapsed '+since(startTime)+' s.';
         if(pass===1)after=()=>void run(2,movement+' / FitSphere phone test 3\n'+summary);
         else setTestSummary(first+'\n'+summary);
       }
@@ -449,6 +456,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
   const percent = state.step === 'reading' ? state.done : state.step === 'loading' ? 0 : null;
   const info = list.find((m) => m.id === movement)!;
   const name = info.name;
+  const before = previous[movement];
 
   return (
     <div className="flex flex-col gap-12">
@@ -471,6 +479,7 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
                   if (state.step === 'done') {
                     const report = analyse(m.id, frames.current, ratio, {step:0,windows:[],strictRange});
                     setState({ ...state, report, stills: undefined });
+                    remember(m.id, report);
                     void addStills(report, frames.current);
                   }
                 }}
@@ -506,6 +515,11 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
             <li key={tip}>
               <Tag>{tip}</Tag>
             </li>
+          ))}
+        </ul>
+        <ul className="m-0 flex max-w-[70ch] flex-col gap-1 pl-5 text-[16px] leading-[1.5] text-ink-soft" aria-label={`Setup for ${name.toLowerCase()}`}>
+          {setupCues[movement].map((cue) => (
+            <li key={cue}>{cue}</li>
           ))}
         </ul>
         {mode === 'live' ? null : (
@@ -604,9 +618,14 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
             {state.step === 'failed' ? <p className="m-0 bg-danger-soft p-6 text-[16px] text-danger">{state.reason ?? 'The checker could not run. Check your connection, then try again. An older phone may not support it.'}</p> : null}
             {state.step === 'done' ? (
               'error' in state.report ? (
-                <p className="m-0 bg-mist p-6 text-[16px] rounded-card">{state.report.error}</p>
+                <div className="flex flex-col items-start gap-4 rounded-card bg-mist p-6">
+                  <p className="m-0 text-[16px]">{state.report.error}</p>
+                  <button type="button" onClick={() => input.current?.click()} className="inline-flex min-h-12 items-center rounded-pill bg-ink px-7 text-[16px] font-medium text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+                    Try another video
+                  </button>
+                </div>
               ) : (
-                <Results adaptive={adaptive} report={state.report} name={name} cut={state.cut} show={show} again={() => input.current?.click()} stills={state.stills} front={info.camera === 'front'} />
+                <Results adaptive={adaptive} report={state.report} info={info} before={before && before.clip !== clip ? before.attempt : undefined} cut={state.cut} show={show} again={() => input.current?.click()} stills={state.stills} />
               )
             ) : null}
             {trial && state.step === 'done' ? <p className="text-sm text-muted">{state.read}</p> : null}
@@ -626,60 +645,114 @@ const inWords = (moment: string) => {
   return ['bottom', 'top', 'start'].includes(m) ? `at the ${m}` : `at ${m}`;
 };
 
-/** The rep to copy and the one that could have been better, in a sentence: the short answer before the rep grid. */
-function RepSummary({ report }: { report: Exclude<Report, { error: string }> }) {
-  const best = report.perRep.find((r) => r.best);
-  const weak = report.perRep.filter((r) => r.notes.length).reduce<(typeof report.perRep)[number] | undefined>((w, r) => (!w || r.notes.length > w.notes.length ? r : w), undefined);
-  if (!best && !weak) return null;
-  const note = weak?.notes[0];
+/** The strongest rep and the one that needs attention, in a sentence, when the set supports naming them. */
+function RepSummary({ report, info }: { report: Exclude<Report, { error: string }>; info: MovementInfo }) {
+  const items = timeline(info, report);
+  const strong = items.find((i) => i.mark === 'strongest');
+  const weak = items.find((i) => i.mark === 'attention')?.rep;
+  const top = priority(info, report);
+  const note = weak?.notes.find((x) => top && x.label === labelOf(top));
+  if (!strong && !note) return null;
   return (
     <p className="m-0 text-[17px] leading-[1.5]">
-      {best ? <>Rep {best.n} was your best, so copy it. </> : null}
+      {strong ? <>Rep {strong.n} was your strongest: nothing flagged, and the furthest range. </> : null}
       {weak && note ? (
         <>
-          Rep {weak.n} could have been better {inWords(note.moment)}: {note.text}.
+          Rep {weak.n} needs attention {inWords(note.moment)}: {note.text}.
         </>
       ) : null}
     </p>
   );
 }
 
+/** How well the camera saw the set, and what this result cannot tell. */
+function Confidence({ report, info }: { report: Exclude<Report, { error: string }>; info: MovementInfo }) {
+  const { title, text } = viewOf(info, report);
+  return (
+    <section aria-labelledby="confidence" className="flex flex-col gap-3 rounded-card bg-mist p-5 md:p-6">
+      <h3 id="confidence" className="m-0 text-[20px] font-semibold">How sure is this? {title}</h3>
+      <p className="m-0 text-[16px] leading-[1.5] text-ink-soft">
+        {text} {report.frames.seen} of {report.frames.total} frames showed the joints this check needs. This rates the view, not how accurate the verdict is.
+      </p>
+      <ul className="m-0 flex flex-col gap-1 pl-5 text-[15px] leading-[1.5] text-ink-soft">
+        {limitsOf(info, report).map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** This try next to the last one of the same movement. */
+function Comparison({ before, now }: { before?: Attempt; now: Attempt }) {
+  const result = compareAttempts(before, now);
+  if (!result) return null;
+  return (
+    <section aria-labelledby="comparison" className="flex flex-col gap-3 rounded-card border border-line-strong p-5 md:p-6">
+      <h3 id="comparison" className="m-0 text-[20px] font-semibold">Compared with your last try</h3>
+      {'why' in result ? (
+        <p className="m-0 text-[16px] leading-[1.5]">{result.why}</p>
+      ) : (
+        <>
+          <ul className="m-0 flex flex-col gap-1 pl-5 text-[16px] leading-[1.5]">
+            {result.lines.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+          <p className="m-0 text-[14px] text-muted">Two short sets can differ by chance or by camera angle. Only these counts are kept, on this page, until you leave it.</p>
+        </>
+      )}
+    </section>
+  );
+}
+
 function Results({
   adaptive=false,
   report,
-  name,
+  info,
+  before,
   cut,
   show,
   again,
   againLabel = 'Check another video',
   stills,
-  front,
 }: {
   adaptive?:boolean;
   report: Exclude<Report, { error: string }>;
-  name: string;
+  info: MovementInfo;
+  before?: Attempt;
   cut: boolean;
   show: (t: number) => void;
   again: () => void;
   againLabel?: string;
   stills?: { rep: number; shots: Still[] };
-  front: boolean;
 }) {
+  const name = info.name;
+  const front = info.camera === 'front';
   const slow = report.slowdown;
-  // The rules list faults in order of importance, so the first is the one fix to work on now.
-  const [top, ...more] = report.findings.filter((f) => !f.ok);
-  const wins = report.findings.filter((f) => f.ok);
+  // One correction at a time. Without calibration and an adequate view there is no advice, only what each check returned.
+  const advise = canAdvise(info, report);
+  const top = priority(info, report);
+  const more = advise ? report.findings.filter((f) => !f.ok && f !== top) : [];
+  const wins = advise ? report.findings.filter((f) => f.ok) : [];
   return (
     <section aria-labelledby="result" className="flex flex-col gap-10">
       <div className="flex flex-col gap-6 bg-ink p-6 text-paper md:p-8">
+        {info.calibrated ? null : <p className="m-0 border border-paper/30 p-3 text-[15px] font-semibold">Diagnostic only. This movement is not calibrated, so these numbers are not a verdict on form.</p>}
         <div className="flex items-end gap-4">
           <p className="m-0 font-display text-[88px] uppercase leading-[0.8] md:text-[112px]">
-            {report.good}
-            <span className="text-faint">/{report.reps}</span>
+            {info.calibrated ? (
+              <>
+                {report.good}
+                <span className="text-faint">/{report.reps}</span>
+              </>
+            ) : (
+              report.reps
+            )}
           </p>
           <div className="flex flex-col gap-1 pb-1">
             <h2 id="result" className="m-0 text-[20px] font-semibold">
-              {report.hold ? 'Seconds in good position' : `Clean ${report.good === 1 ? 'rep' : 'reps'}`}
+              {!info.calibrated ? (report.hold ? 'Seconds tracked' : `${report.reps === 1 ? 'Rep' : 'Reps'} tracked`) : report.hold ? 'Seconds in good position' : `Clean ${report.good === 1 ? 'rep' : 'reps'}`}
             </h2>
             <p className="m-0 text-[15px] text-faint">
               {report.hold ? `${report.reps} seconds of ${name.toLowerCase()} held` : `${report.reps} ${name.toLowerCase()} ${report.reps === 1 ? 'rep' : 'reps'} found`}
@@ -687,8 +760,8 @@ function Results({
           </div>
         </div>
         {/* A hold has no reps: the seconds above and the findings below say it all. */}
-        {report.hold ? null : <RepSummary report={report} />}
-        {report.hold ? null : <RepGrid report={report} show={show} />}
+        {report.hold ? null : <RepSummary report={report} info={info} />}
+        {report.hold ? null : <RepTimeline report={report} info={info} show={show} />}
         <p className="m-0 text-[14px] text-faint">
           {report.frames.seen} of {report.frames.total} frames clearly seen
           {report.hold ? '' : ` · ${report.reps} ${report.reps === 1 ? 'rep' : 'reps'} checked`}
@@ -701,6 +774,10 @@ function Results({
           <span className="font-semibold text-ink">Couldn&rsquo;t see clearly: {report.unclear.length === 1 ? 'rep' : 'reps'} {report.unclear.join(', ')}.</span> {report.unclear.length === 1 ? 'It is' : 'They are'} left out of the count. {adaptive ? 'See the tracking details below.' : 'Film in good light with the phone held still.'}
         </p>
       ) : null}
+
+      <Comparison before={before} now={attemptOf(info, report)} />
+
+      <Confidence report={report} info={info} />
 
       {stills?.shots.length ? (
         <div className="flex flex-col gap-3">
@@ -727,14 +804,40 @@ function Results({
         </p>
       ) : null}
 
-      {top ? (
+      {advise ? null : (
+        <details>
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-[16px] font-medium underline underline-offset-4">
+            {info.calibrated ? 'What the checks returned, to recheck in a clearer clip' : 'What the checks returned (diagnostic only)'}
+          </summary>
+          <ul className="m-0 flex list-none flex-col gap-2 p-0 pt-4 text-[16px] leading-[1.5]">
+            {rawChecks(report).map(({ label, text, t }) => (
+              <li key={`${label} ${text}`} className="flex min-h-11 flex-wrap items-center gap-3">
+                <span>
+                  <span className="font-semibold">{label}:</span> {text}
+                </span>
+                {t !== undefined ? (
+                  <button type="button" onClick={() => show(t)} aria-label={`Show me: ${label}`} className="inline-flex min-h-11 items-center text-[15px] font-medium underline underline-offset-4">
+                    Show me
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {top || more.length ? (
         <div className="flex flex-col gap-4">
-          <h3 className="m-0 text-[24px] font-semibold">Fix this first</h3>
-          <FaultList faults={[top]} show={show} />
+          {top ? (
+            <>
+              <h3 className="m-0 text-[24px] font-semibold">Fix this first</h3>
+              <FaultList faults={[top]} show={show} />
+            </>
+          ) : null}
           {more.length ? (
             <details>
               <summary className="inline-flex min-h-11 cursor-pointer items-center text-[16px] font-medium underline underline-offset-4">
-                {more.length} more to work on
+                {`${more.length} more for later`}
               </summary>
               <div className="pt-4">
                 <FaultList faults={more} show={show} />
@@ -766,6 +869,14 @@ function Results({
       ) : null}
 
       <div className="flex flex-wrap items-center gap-4 border-t border-line pt-6">
+        <div className="flex w-full flex-col gap-1">
+          <h3 className="m-0 text-[20px] font-semibold">Try it again</h3>
+          <p className="m-0 text-[16px] leading-[1.5] text-ink-soft">
+            {top ? `Work on one thing: ${labelOf(top).toLowerCase()}. ` : info.calibrated && !advise ? 'Get a clearer view first: use the setup tips above. ' : ''}
+            {report.hold ? 'Hold for 10 to 30 seconds' : 'Do 2 to 5 reps'} {advise ? 'from the same camera spot' : 'in clear view of the camera'}
+            {info.calibrated ? `, with ${name.toLowerCase()} still picked${advise ? ', to see both tries side by side' : ''}.` : '. Uncalibrated tries are not compared.'}
+          </p>
+        </div>
         <button type="button" onClick={again} className="inline-flex min-h-12 items-center rounded-pill bg-ink px-7 text-[16px] font-medium text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
           {againLabel}
         </button>
@@ -775,26 +886,53 @@ function Results({
   );
 }
 
-function RepGrid({ report, show }: { report: Exclude<Report, { error: string }>; show: (t: number) => void }) {
+const MARKS = { strongest: 'Strongest rep', attention: 'Needs attention' } as const;
+
+/** The set in the order it happened: a bar for each judged rep, placed by its time, then a card for every rep. */
+function RepTimeline({ report, info, show }: { report: Exclude<Report, { error: string }>; info: MovementInfo; show: (t: number) => void }) {
+  const items = timeline(info, report);
+  // Without advice every rep looks the same: its number, time, angle and raw flags, with no good or bad colour and no notes.
+  const advise = canAdvise(info, report);
+  const heading = (r: RepResult) => (advise ? r.faults.join(', ') || 'Nothing flagged' : r.faults.length ? `Raw flags: ${r.faults.join(', ')}` : 'No raw flags');
+  const from = report.perRep[0]?.from ?? 0;
+  const span = Math.max((report.perRep.at(-1)?.to ?? 0) - from, 0.1);
   return (
     <>
-        <ol className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2 p-0">
+        <h3 className="m-0 text-[17px] font-semibold">Your set, rep by rep</h3>
+        {/* The cards below carry the same facts, so the bars are for the eye only. */}
+        <div aria-hidden="true" className="relative h-3 bg-paper/15">
           {report.perRep.map((r) => (
-            <li key={r.n}>
+            <span
+              key={r.n}
+              className={`absolute inset-y-0 border-x border-ink ${!advise || r.faults.length ? 'bg-paper/60' : 'bg-volt'}`}
+              style={{ left: `${((r.from - from) / span) * 100}%`, width: `${((r.to - r.from) / span) * 100}%` }}
+            />
+          ))}
+        </div>
+        <ol className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2 p-0">
+          {items.map(({ n, rep: r, mark }) => !r ? (
+            <li key={n} className="flex flex-col gap-1 border border-dashed border-paper/30 p-3">
+              <span className="text-[13px] font-medium opacity-80">Rep {n}</span>
+              <span className="text-[17px] font-semibold">Not judged</span>
+              <span className="text-[14px] leading-[1.35]">The camera did not see it clearly.</span>
+            </li>
+          ) : (
+            <li key={n}>
               <button
                 type="button"
                 onClick={() => show(r.t)}
-                aria-label={`Show me rep ${r.n}: ${r.notes.length ? r.notes.map((x) => `${inWords(x.moment)}, ${x.text}`).join('; ') : r.best ? 'your best rep' : 'good'}. ${report.phaseNames.map((p, i) => `${p} ${r.phases[i]!.toFixed(1)} s`).join(', ')}, total ${(r.to - r.from).toFixed(1)} s`}
+                aria-label={`Show me rep ${r.n}${mark ? `, ${MARKS[mark].toLowerCase()}` : ''}: ${advise && r.notes.length ? r.notes.map((x) => `${inWords(x.moment)}, ${x.text}`).join('; ') : heading(r).toLowerCase()}. ${report.phaseNames.map((p, i) => `${p} ${r.phases[i]!.toFixed(1)} s`).join(', ')}, total ${(r.to - r.from).toFixed(1)} s`}
                 className={`flex w-full flex-col items-start gap-1 p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper ${
-                  r.faults.length ? 'border border-paper/30 hover:border-paper' : 'bg-volt text-ink hover:bg-paper'
+                  !advise || r.faults.length ? 'border border-paper/30 hover:border-paper' : 'bg-volt text-ink hover:bg-paper'
                 }`}
               >
                 <span className="flex w-full items-center justify-between text-[13px] font-medium opacity-80">
                   Rep {r.n}
                   <span className="tabular-nums">{clock(r.t)}</span>
                 </span>
-                <span className="text-[17px] font-semibold">{r.faults.length ? r.faults.join(', ') : r.best ? 'Best rep' : 'Good'}</span>
-                {r.notes.length ? (
+                {mark ? <span className={`px-2 py-0.5 text-[13px] font-semibold ${mark === 'strongest' ? 'bg-ink text-paper' : 'bg-paper text-ink'}`}>{MARKS[mark]}</span> : null}
+                <span className="text-[17px] font-semibold">{heading(r)}</span>
+                {advise && r.notes.length ? (
                   <span className="flex flex-col gap-0.5 text-[14px] leading-[1.35]">
                     {r.notes.map((x) => (
                       <span key={x.label}>
@@ -860,13 +998,15 @@ function FaultList({ faults, show }: { faults: Finding[]; show: (t: number) => v
   );
 }
 
-// Live counting: a set can run this long, after a countdown to walk back from the phone.
+// Live counting: a set can run this long, after a countdown that starts once the camera has a steady view. Positioning gets as long.
 const LIVE_SECONDS = 120;
 const COUNTDOWN = 5;
 
+type Facing = 'user' | 'environment';
 type Live =
   | { step: 'idle' }
   | { step: 'starting' }
+  | { step: 'positioning' }
   | { step: 'countdown'; left: number }
   | { step: 'counting' }
   | { step: 'done'; frames: Frame[]; aspect: number }
@@ -881,26 +1021,84 @@ function say(text: string) {
   speechSynthesis.speak(u);
 }
 
+function cameraWhy(e: unknown): string {
+  const name = e instanceof DOMException ? e.name : '';
+  if (name === 'NotAllowedError') return 'Camera access is off. Allow the camera for this site in your browser settings, then tap Start again.';
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'No camera was found. Try the other camera, or use a video instead.';
+  return 'The camera could not start. Close other apps that use it, then try again.';
+}
+
 /**
  * Count reps with the camera while the set happens, then check the set rep by rep. Nothing is recorded: only the pose points of
  * this set stay in memory, so "Show me" draws the stick figure at that moment instead of playing a video.
+ *
+ * While it runs, the same video and canvas elements fill the screen: only their wrapper's classes change, so the camera never
+ * restarts. Both use object-contain with the same pixel size, which keeps the whole picture visible and the skeleton on the body.
  */
 function LiveCheck({ info, admin, onBusy }: { info: MovementInfo; admin: boolean; onBusy: (busy: boolean) => void }) {
   const [state, setState] = useState<Live>({ step: 'idle' });
   const [count, setCount] = useState(0);
-  const [seen, setSeen] = useState(true);
+  // hint: how to get into position. notice: something about the camera itself, such as the phone being turned.
+  const [hint, setHint] = useState('');
+  const [notice, setNotice] = useState('');
   const [voice, setVoice] = useState(true);
-  const [facing, setFacing] = useState<'user' | 'environment'>('user');
+  const [facing, setFacing] = useState<Facing>('user');
   const [ratio, setRatio] = useState(9 / 16);
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const stopper = useRef<(() => void) | null>(null);
-  const voiceOn = useRef(voice);
+  const overlay = useRef<HTMLDivElement>(null);
+  const startButton = useRef<HTMLButtonElement>(null);
+  const results = useRef<HTMLDivElement>(null);
+  const opened = useRef(false);
+  /** The running camera. cancel: off, with no result. stop: off, and check the set if one was being counted. */
+  const session = useRef<{ cancel: () => void; stop: () => void; flip: () => void } | null>(null);
+  // Leaving the page turns the camera off. Next.js keeps a page it navigates away from alive but hidden, so this also puts the state
+  // back to idle: coming back must not show a set that is no longer running.
+  useLayoutEffect(
+    () => () => {
+      opened.current = false;
+      session.current?.cancel();
+    },
+    [],
+  );
+
+  const running = state.step === 'starting' || state.step === 'positioning' || state.step === 'countdown' || state.step === 'counting';
+  const finished = state.step === 'done';
+  // While the camera fills the screen, nothing behind it can scroll, take focus or be read out. Escape works like the Stop button.
   useEffect(() => {
-    voiceOn.current = voice;
-  }, [voice]);
-  // Leaving the page mid-set turns the camera off.
-  useEffect(() => () => stopper.current?.(), []);
+    const root = overlay.current;
+    if (!root) return;
+    if (!running) {
+      if (!opened.current) return;
+      opened.current = false;
+      if (finished) {
+        results.current?.focus({ preventScroll: true });
+        results.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else startButton.current?.focus();
+      return;
+    }
+    opened.current = true;
+    const behind: HTMLElement[] = [];
+    for (let el: HTMLElement = root; el !== document.body && el.parentElement; el = el.parentElement)
+      for (const other of el.parentElement.children)
+        if (other !== el && other instanceof HTMLElement && !other.inert) {
+          other.inert = true;
+          behind.push(other);
+        }
+    const page = document.documentElement;
+    const scroll = page.style.overflow;
+    page.style.overflow = 'hidden';
+    root.focus({ preventScroll: true });
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') session.current?.stop();
+    };
+    window.addEventListener('keydown', key);
+    return () => {
+      window.removeEventListener('keydown', key);
+      page.style.overflow = scroll;
+      for (const el of behind) el.inert = false;
+    };
+  }, [running, finished]);
 
   const movement = info.id;
   const report = useMemo(() => {
@@ -911,117 +1109,269 @@ function LiveCheck({ info, admin, onBusy }: { info: MovementInfo; admin: boolean
     return problem ? ({ error: problem } as Report) : analyse(movement, kept, state.aspect);
   }, [state, movement]);
 
+  // The last set of each movement, as a small summary to compare the next one with.
+  const [previous, setPrevious] = useState<Partial<Record<Movement, Attempt>>>({});
+
   async function start() {
+    if (session.current) return;
+    if (report && !('error' in report)) {
+      const attempt = attemptOf(info, report);
+      setPrevious((p) => ({ ...p, [movement]: attempt }));
+    }
     // Speaking inside the tap lets an iPhone talk later in the set.
-    if (voice) say('Get ready');
+    if (voice) say('Get into position');
+    setNotice('');
     if (!navigator.mediaDevices?.getUserMedia) return setState({ step: 'failed', why: 'This browser cannot open the camera here. Use a video instead.' });
     setState({ step: 'starting' });
     setCount(0);
     onBusy(true);
+
+    const v = video.current!;
+    const hold = !!info.hold;
     let stream: MediaStream | undefined;
     let marker: Awaited<ReturnType<typeof loadMarker>> | undefined;
     let lock: WakeLockSentinel | undefined;
+    let camera = facing;
     let stopped = false;
-    const v = video.current!;
-    const frames: Frame[] = [];
+    let switching = false;
+    // Each camera gets its own loop: a frame still due from the last one is ignored.
+    let turn = 0;
+    let phase: 'positioning' | 'countdown' | 'counting' = 'positioning';
     let aspect = 9 / 16;
-    const release = () => {
-      stopped = true;
+    let frames: Frame[] = [];
+    let check = readiness(movement);
+    let giveUpAt = 0;
+    let recordFrom = 0;
+    let lastMs = -1;
+    let left = 0;
+    let shown = 0;
+    let lastCount = 0;
+    let lastLive = 0;
+    let hiddenSince: number | undefined;
+    let said = '';
+    let saidAt = 0;
+
+    const closeCamera = () => {
       stream?.getTracks().forEach((t) => t.stop());
+      stream = undefined;
       v.srcObject = null;
+    };
+    const release = () => {
+      if (stopped) return;
+      stopped = true;
+      closeCamera();
       lock?.release().catch(() => undefined);
       marker?.close();
-      stopper.current = null;
+      marker = undefined;
+      if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+      session.current = null;
       onBusy(false);
+    };
+    const cancel = () => {
+      if (stopped) return;
+      release();
+      draw(canvas.current, null);
+      setState({ step: 'idle' });
+    };
+    const fail = (why: string) => {
+      if (stopped) return;
+      release();
+      draw(canvas.current, null);
+      setState({ step: 'failed', why });
     };
     const finish = () => {
       if (stopped) return;
       release();
       setState({ step: 'done', frames, aspect });
     };
-    // Leaving the page stops the camera with no result to show.
-    stopper.current = release;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 720 }, height: { ideal: 1280 } }, audio: false });
-    } catch (e) {
-      release();
-      const name = e instanceof DOMException ? e.name : '';
-      return setState({
-        step: 'failed',
-        why:
-          name === 'NotAllowedError'
-            ? 'Camera access is off. Allow the camera for this site in your browser settings, then tap Start again.'
-            : name === 'NotFoundError' || name === 'OverconstrainedError'
-              ? 'No camera was found. Try the other camera, or use a video instead.'
-              : 'The camera could not start. Close other apps that use it, then try again.',
-      });
-    }
-    try {
-      v.srcObject = stream;
-      await v.play();
-      aspect = v.videoWidth / v.videoHeight || aspect;
-      setRatio(aspect);
-      if (canvas.current) Object.assign(canvas.current, { width: v.videoWidth, height: v.videoHeight });
-      marker = await loadMarker();
-      if (stopped) return marker.close();
-      lock = await navigator.wakeLock?.request('screen').catch(() => undefined);
-    } catch (e) {
-      console.error('live count failed', e);
-      release();
-      return setState({ step: 'failed', why: 'The checker could not start. Check your connection, then try again. An older phone may not support it.' });
-    }
-    const pm = marker;
-    const recordFrom = clockNow() + COUNTDOWN * 1000;
-    let lastMs = -1;
-    let left = COUNTDOWN + 1;
-    let shown = 0;
-    let lastCount = 0;
-    let lastLive = 0;
-    let inView = true;
-    const hold = !!info.hold;
-    const loop = () => {
-      if (stopped) return;
-      const now = clockNow();
-      const ms = Math.max(Math.round(now), lastMs + 1);
-      lastMs = ms;
-      const pose = pm.detectForVideo(v, ms).landmarks[0] ?? null;
-      draw(canvas.current, pose);
-      const visible = inFrame(movement, pose);
-      if (visible !== inView) setSeen((inView = visible));
-      if (now < recordFrom) {
-        const l = Math.ceil((recordFrom - now) / 1000);
-        if (l !== left) setState({ step: 'countdown', left: (left = l) });
-      } else {
-        if (left > 0) {
-          left = 0;
-          setState({ step: 'counting' });
-          if (voiceOn.current) say('Go');
-        }
-        const t = (now - recordFrom) / 1000;
-        frames.push({ t, pose });
-        // The rules reread the whole set, so a few times a second is plenty.
-        if (now - lastLive > 250) {
-          lastLive = now;
-          const n = liveCount(movement, frames, aspect);
-          // Only up: the side being read can settle mid-set, and a count that drops back reads as a mistake.
-          if (n > lastCount) {
-            lastCount = n;
-            setCount(n);
-            // A hold says every 10 seconds; reps say each number.
-            if (voiceOn.current && (!hold || n >= shown + 10)) say(hold ? `${(shown = n - (n % 10))} seconds` : String(n));
-          }
-        }
-        if (t >= LIVE_SECONDS) return finish();
-      }
-      if ('requestVideoFrameCallback' in v) v.requestVideoFrameCallback(loop);
-      else requestAnimationFrame(loop);
-    };
-    setStop(() => finish);
-    loop();
-  }
 
-  const [stop, setStop] = useState<(() => void) | null>(null);
-  const running = state.step === 'starting' || state.step === 'countdown' || state.step === 'counting';
+    /** The canvas takes the camera's own pixel size, so both elements letterbox alike. True when the picture changed shape. */
+    const measure = () => {
+      if (!v.videoWidth || !v.videoHeight) return false;
+      const c = canvas.current;
+      if (c && (c.width !== v.videoWidth || c.height !== v.videoHeight)) Object.assign(c, { width: v.videoWidth, height: v.videoHeight });
+      const next = v.videoWidth / v.videoHeight;
+      if (Math.abs(next / aspect - 1) < 0.02) return false;
+      aspect = next;
+      setRatio(next);
+      return true;
+    };
+    const open = async (want: Facing) => {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: want, width: { ideal: 720 }, height: { ideal: 1280 } }, audio: false });
+      // Stopped while the permission question was open: this camera arrived too late, so turn it off here.
+      if (stopped) return s.getTracks().forEach((t) => t.stop());
+      stream = s;
+      const track = s.getVideoTracks()[0];
+      // Fires when the camera is unplugged or taken by another app, not when we stop it.
+      track?.addEventListener('ended', () => {
+        if (stopped || stream !== s) return;
+        if (phase !== 'counting') return fail('The camera stopped. Close other apps that use it, then try again.');
+        setNotice('The camera stopped, so the set ended there.');
+        finish();
+      });
+      v.srcObject = s;
+      await v.play();
+      if (stopped) return;
+      const real = track?.getSettings().facingMode;
+      camera = real === 'user' || real === 'environment' ? real : want;
+      setFacing(camera);
+      measure();
+    };
+
+    const position = () => {
+      phase = 'positioning';
+      setState({ step: 'positioning' });
+    };
+    /** Say a new hint, but let the last one finish; repeat one that still stands. */
+    const speakHint = (text: string, now: number) => {
+      if (!voice || now - saidAt < (text === said ? 8000 : 2500)) return;
+      said = text;
+      saidAt = now;
+      say(text);
+    };
+
+    const step = (pm: NonNullable<typeof marker>) => {
+      const now = clockNow();
+      if (phase === 'counting' && v.videoWidth && Math.abs(v.videoWidth / v.videoHeight / aspect - 1) >= 0.02) {
+        // The angles of one set all need the same picture shape. Keep the reps done so far.
+        setNotice('The phone was turned, so the set ended there.');
+        return finish();
+      }
+      if (measure()) position();
+      lastMs = Math.max(Math.round(now), lastMs + 1);
+      const pose = pm.detectForVideo(v, lastMs).landmarks[0] ?? null;
+      draw(canvas.current, pose);
+
+      if (phase !== 'counting') {
+        const view = check(pose, now / 1000, aspect);
+        if (phase === 'positioning') {
+          setHint(view.hint);
+          if (view.ready) {
+            phase = 'countdown';
+            recordFrom = now + COUNTDOWN * 1000;
+            left = 0;
+            setHint('');
+            if (voice) say(`Ready. Starting in ${COUNTDOWN}.`);
+          } else if (now >= giveUpAt) {
+            return fail('We could not get a steady view of you, so the camera was turned off. Check the setup tips above, then start again.');
+          } else speakHint(view.hint, now);
+        } else if (view.lost) {
+          // Out of view, or turned the wrong way: do not start a set the camera cannot read.
+          position();
+          setHint(view.hint);
+        }
+        if (phase !== 'countdown') return;
+        if (now < recordFrom) {
+          const l = Math.ceil((recordFrom - now) / 1000);
+          if (l !== left) setState({ step: 'countdown', left: (left = l) });
+          return;
+        }
+        phase = 'counting';
+        setState({ step: 'counting' });
+        if (voice) say('Go');
+      }
+
+      if (inFrame(movement, pose)) {
+        if (hiddenSince !== undefined) setHint('');
+        hiddenSince = undefined;
+      } else {
+        // A joint can hide for a moment in a good rep; only a longer gap is worth a message.
+        hiddenSince ??= now;
+        if (now - hiddenSince > 600) setHint((h) => h || (positionHint(movement, pose, aspect) ?? ''));
+      }
+      const t = (now - recordFrom) / 1000;
+      frames.push({ t, pose });
+      // The rules reread the whole set, so a few times a second is plenty.
+      if (now - lastLive > 250) {
+        lastLive = now;
+        const n = liveCount(movement, frames, aspect);
+        // Only up: the side being read can settle mid-set, and a count that drops back reads as a mistake.
+        if (n > lastCount) {
+          lastCount = n;
+          setCount(n);
+          // A hold says every 10 seconds; reps say each number.
+          if (voice && (!hold || n >= shown + 10)) say(hold ? `${(shown = n - (n % 10))} seconds` : String(n));
+        }
+      }
+      if (t >= LIVE_SECONDS) finish();
+    };
+    const loop = (id: number) => {
+      if (stopped || id !== turn || !marker) return;
+      try {
+        step(marker);
+      } catch (e) {
+        console.error('live count failed', e);
+        return fail('The checker stopped on this device. Close other tabs and apps, then try again.');
+      }
+      if (stopped) return;
+      if ('requestVideoFrameCallback' in v) v.requestVideoFrameCallback(() => loop(id));
+      else requestAnimationFrame(() => loop(id));
+    };
+
+    /** A fresh set on the camera that is now open. */
+    const begin = () => {
+      const now = clockNow();
+      switching = false;
+      frames = [];
+      check = readiness(movement);
+      shown = lastCount = lastLive = 0;
+      hiddenSince = undefined;
+      said = '';
+      saidAt = now;
+      giveUpAt = now + LIVE_SECONDS * 1000;
+      setCount(0);
+      setHint(FIRST_HINT);
+      position();
+      loop(++turn);
+    };
+
+    /** Swap cameras and go back to positioning. Many phones open only one camera at a time, so the old one closes first. */
+    const flip = async () => {
+      if (stopped || switching || !turn) return;
+      switching = true;
+      turn++;
+      phase = 'positioning';
+      const old = camera;
+      setNotice('');
+      setState({ step: 'starting' });
+      closeCamera();
+      draw(canvas.current, null);
+      try {
+        await open(old === 'user' ? 'environment' : 'user');
+      } catch {
+        if (stopped) return;
+        closeCamera();
+        try {
+          await open(old);
+          setNotice('The other camera could not open, so this one stays on.');
+        } catch (e) {
+          return fail(cameraWhy(e));
+        }
+      }
+      if (!stopped) begin();
+    };
+
+    session.current = { cancel, stop: () => (phase === 'counting' ? finish() : cancel()), flip: () => void flip() };
+    try {
+      await open(camera);
+    } catch (e) {
+      return fail(cameraWhy(e));
+    }
+    if (stopped) return;
+    try {
+      const loaded = await loadMarker();
+      if (stopped) return loaded.close();
+      marker = loaded;
+      const awake = await navigator.wakeLock?.request('screen').catch(() => undefined);
+      if (stopped) return void awake?.release().catch(() => undefined);
+      lock = awake;
+    } catch (e) {
+      if (stopped) return;
+      console.error('live count failed', e);
+      return fail('The checker could not start. Check your connection, then try again. An older phone may not support it.');
+    }
+    begin();
+  }
 
   function show(t: number) {
     if (state.step !== 'done') return;
@@ -1032,30 +1382,45 @@ function LiveCheck({ info, admin, onBusy }: { info: MovementInfo; admin: boolean
 
   const unit = info.hold ? 'seconds' : count === 1 ? 'rep' : 'reps';
   const mirror = facing === 'user' ? '-scale-x-100' : '';
+  const counting = state.step === 'counting';
+  const status = {
+    starting: 'Getting the camera and the checker ready…',
+    positioning: hint,
+    countdown: 'Get into your starting position.',
+    counting: hint || 'Counting. Stop when your set is done.',
+    idle: '',
+    done: '',
+    failed: '',
+  }[state.step];
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-12">
-      <div className="flex flex-col gap-4 lg:sticky lg:top-24">
-        <div className="relative mx-auto w-full overflow-hidden bg-ink" style={{ aspectRatio: ratio, maxWidth: `calc(70svh * ${ratio})` }}>
-          <video ref={video} muted playsInline autoPlay className={`block size-full object-cover ${mirror}`} aria-label="Your camera" />
-          <canvas ref={canvas} aria-hidden="true" className={`pointer-events-none absolute inset-0 size-full ${mirror}`} />
+      {/* Running: this same box covers the screen, above the site header (z-40). The picture takes all of it; the controls float in its corners, clear of the head and feet. */}
+      <div
+        ref={overlay}
+        role={running ? 'dialog' : undefined}
+        aria-modal={running ? true : undefined}
+        aria-label={running ? `Live ${info.name.toLowerCase()} check` : undefined}
+        tabIndex={running ? -1 : undefined}
+        className={running ? 'fixed inset-0 z-50 bg-ink text-paper outline-none' : 'flex flex-col gap-4 lg:sticky lg:top-24'}
+      >
+        <div
+          className={running ? 'absolute inset-0 overflow-hidden' : 'relative mx-auto w-full overflow-hidden bg-ink'}
+          style={running ? undefined : { aspectRatio: ratio, maxWidth: `calc(70svh * ${ratio})` }}
+        >
+          <video ref={video} muted playsInline autoPlay className={`absolute inset-0 block size-full object-contain ${mirror}`} aria-label="Your camera" />
+          <canvas ref={canvas} aria-hidden="true" className={`pointer-events-none absolute inset-0 size-full object-contain ${mirror}`} />
           {state.step === 'countdown' ? (
-            <p aria-live="assertive" className="absolute inset-0 m-0 flex flex-col items-center justify-center gap-2 bg-ink/50 text-center text-paper">
-              <span className="font-display text-[120px] leading-none">{state.left}</span>
-              <span className="text-[18px] font-semibold">Step back into position</span>
+            <p aria-live="assertive" className="absolute inset-0 m-0 flex items-center justify-center bg-ink/40 text-center text-paper [text-shadow:0_2px_16px_rgb(0_0_0/0.7)]">
+              <span className="font-display text-[clamp(160px,45vmin,420px)] leading-none tabular-nums">{state.left}</span>
             </p>
           ) : null}
-          {state.step === 'counting' ? (
-            <p className="absolute left-4 top-3 m-0 flex flex-col text-volt [text-shadow:0_2px_12px_rgb(0_0_0/0.6)]">
-              <span aria-live="polite" className="font-display text-[112px] leading-[0.85] tabular-nums">
+          {counting ? (
+            <p className="pointer-events-none absolute left-[max(12px,env(safe-area-inset-left))] top-[max(12px,env(safe-area-inset-top))] m-0 flex flex-col rounded-card bg-ink/75 px-3 pb-1.5 pt-2.5 text-volt">
+              <span aria-live="polite" className="font-display text-[clamp(88px,24vmin,220px)] leading-[0.85] tabular-nums">
                 {count}
               </span>
-              <span className="text-[18px] font-semibold uppercase tracking-wide">{unit}</span>
-            </p>
-          ) : null}
-          {(state.step === 'countdown' || state.step === 'counting') && !seen ? (
-            <p role="status" className="absolute inset-x-3 bottom-3 m-0 rounded-pill bg-paper px-4 py-2 text-center text-[15px] font-semibold text-ink">
-              Step back: show your whole body
+              <span className="text-[16px] font-semibold uppercase tracking-wide">{unit}</span>
             </p>
           ) : null}
           {state.step === 'idle' || state.step === 'failed' ? (
@@ -1063,17 +1428,43 @@ function LiveCheck({ info, admin, onBusy }: { info: MovementInfo; admin: boolean
           ) : null}
         </div>
         {running ? (
-          <button
-            type="button"
-            onClick={() => stop?.()}
-            disabled={state.step === 'starting'}
-            className="inline-flex min-h-14 w-full items-center justify-center rounded-pill bg-ink px-6 text-[18px] font-semibold text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-70"
-          >
-            {state.step === 'starting' ? 'Opening the camera…' : 'Stop and check my set'}
-          </button>
+          <>
+            {/* Top right, opposite the count, and narrow enough to leave the middle clear. While a set counts well only screen readers get the text. */}
+            <div
+              role="status"
+              className={
+                counting && !hint && !notice
+                  ? 'sr-only'
+                  : 'pointer-events-none absolute right-[max(12px,env(safe-area-inset-right))] top-[max(12px,env(safe-area-inset-top))] flex w-max max-w-[min(42vw,340px)] flex-col gap-1 rounded-card bg-ink/80 px-3 py-2.5 landscape:max-w-[min(28vw,340px)]'
+              }
+            >
+              <p className="m-0 text-[clamp(18px,5vmin,28px)] font-semibold leading-[1.2]">{status}</p>
+              {notice ? <p className="m-0 text-[14px] leading-[1.3] text-paper">{notice}</p> : null}
+            </div>
+            {/* One button in each bottom corner, so the feet stay visible between them. The short label is part of the full name. */}
+            <button
+              type="button"
+              onClick={() => session.current?.stop()}
+              aria-label={counting ? 'Stop and check' : 'Stop camera'}
+              className="absolute bottom-[max(12px,env(safe-area-inset-bottom))] left-[max(12px,env(safe-area-inset-left))] inline-flex min-h-14 min-w-20 items-center justify-center rounded-pill bg-volt px-5 text-[18px] font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper focus-visible:ring-[6px] focus-visible:ring-ink"
+            >
+              Stop
+            </button>
+            {/* aria-disabled, not disabled, so the button keeps the focus while the cameras swap. */}
+            <button
+              type="button"
+              onClick={() => session.current?.flip()}
+              aria-label={counting ? 'Flip and restart' : 'Flip camera'}
+              aria-disabled={state.step === 'starting'}
+              className="absolute bottom-[max(12px,env(safe-area-inset-bottom))] right-[max(12px,env(safe-area-inset-right))] inline-flex min-h-14 min-w-20 items-center justify-center rounded-pill border border-paper/60 bg-ink/80 px-5 text-[18px] font-semibold text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper focus-visible:ring-[6px] focus-visible:ring-ink aria-disabled:text-paper/60"
+            >
+              Flip
+            </button>
+          </>
         ) : (
           <>
             <button
+              ref={startButton}
               type="button"
               onClick={start}
               className="inline-flex min-h-14 w-full items-center justify-center rounded-pill bg-volt px-6 text-[18px] font-semibold text-ink transition-transform hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:translate-y-px"
@@ -1097,12 +1488,13 @@ function LiveCheck({ info, admin, onBusy }: { info: MovementInfo; admin: boolean
         )}
       </div>
 
-      <div aria-live="polite" className="flex flex-col gap-6">
+      <div ref={results} tabIndex={-1} aria-live="polite" className="flex scroll-mt-24 flex-col gap-6 outline-none">
+        {notice && !running ? <p className="m-0 rounded-card bg-mist p-5 text-[16px]">{notice}</p> : null}
         {state.step === 'idle' || running ? (
           <div className="flex flex-col gap-2 rounded-card bg-mist p-6">
             <p className="m-0 text-[18px] font-semibold">{running ? 'Counting while you train' : 'Count as you go'}</p>
             <p className="m-0 text-[16px] text-ink-soft">
-              Prop your phone up {info.camera === 'front' ? 'facing you' : 'side on to you'}, tap Start, and step back during the {COUNTDOWN}-second countdown. The checker counts each {info.hold ? 'second you hold the position' : 'rep as you finish it'}
+              Prop your phone up {info.camera === 'front' ? 'facing you' : 'side on to you'}, tap Start, and step back. The camera fills the screen and tells you how to get into view. Once it sees you steadily, a {COUNTDOWN}-second countdown starts. The checker counts each {info.hold ? 'second you hold the position' : 'rep as you finish it'}
               {voice ? ' and says it out loud' : ''}. Tap Stop when you are done to see which {info.hold ? 'moments' : 'reps'} could be better. It stops by itself after {LIVE_SECONDS / 60} minutes.
             </p>
           </div>
@@ -1112,7 +1504,7 @@ function LiveCheck({ info, admin, onBusy }: { info: MovementInfo; admin: boolean
           'error' in report ? (
             <p className="m-0 rounded-card bg-mist p-6 text-[16px]">{report.error}</p>
           ) : (
-            <Results report={report} name={info.name} cut={false} show={show} again={start} againLabel="Count another set" front={info.camera === 'front'} />
+            <Results report={report} info={info} before={previous[movement]} cut={false} show={show} again={start} againLabel="Count another set" />
           )
         ) : null}
         {admin && state.step === 'done' && state.frames.length ? <SaveClip info={info} frames={state.frames} aspect={state.aspect} read={`Live: ${state.frames.length} frames.`} /> : null}

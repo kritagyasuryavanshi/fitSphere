@@ -4,6 +4,7 @@ import { addTime, clock, nextTarget, percentLoad, skip, startTimer, type TimerSt
 import { Button } from '@fitsphere/ui';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import type { PlayerDrill } from './player';
+import { clearRest, readRest, REST_S, restFor, saveRest } from '@/lib/rest-timer';
 import type { LastTime } from '@/lib/session-player';
 import { parseLoad } from '@/lib/session-player';
 import { useHydrated } from '@/lib/use-hydrated';
@@ -14,8 +15,6 @@ import { useTicking, useWakeLock } from './timer-hooks';
 
 export type SetRow = { setNo: number; reps: number; loadKg: number | null; rpe: number };
 
-// The prescription has no rest for sets; 90 s suits most lifting, and "Add 30 s" stretches it.
-const REST_S = 90;
 const kg = (n: number | null) => (n === null ? 'bodyweight' : `${n} kg`);
 const short = (s: { reps: number; loadKg: number | null }) => (s.loadKg === null ? `${s.reps} reps` : `${s.reps} × ${s.loadKg}`);
 const shortDate = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -52,6 +51,7 @@ export function SetLogger({
   initial,
   last,
   coach,
+  athlete,
   session,
   date,
   nextLabel,
@@ -63,6 +63,7 @@ export function SetLogger({
   initial: SetRow[];
   last: LastTime | null;
   coach: string | null;
+  athlete: string;
   session: string;
   date: string;
   nextLabel: (allDone: boolean) => string;
@@ -103,11 +104,21 @@ export function SetLogger({
   const change = useTicking(rest, setRest);
   useWakeLock(!!rest?.running);
   const repsInput = useRef<HTMLInputElement>(null);
+  const restBefore = (setNo: number) => restFor({ athlete, session, date, position: drill.position, setNo });
 
-  // The end of a rest: a buzz where phones allow it, and words for screen readers.
+  // After a refresh, pick up the rest still running. Only once hydrated: the server cannot know it, so its HTML has none.
+  const [restored, setRestored] = useState(false);
+  if (hydrated && !restored) {
+    setRestored(true);
+    const open = openSet(rows);
+    if (open) setRest(readRest(restBefore(open)));
+  }
+
+  // The end of a rest, run out or skipped: a buzz where phones allow it, and words for screen readers.
   const restDone = rest?.phase === 'done';
   useEffect(() => {
     if (!restDone) return;
+    clearRest();
     navigator.vibrate?.([200, 100, 200]);
   }, [restDone]);
   const announce = restDone && openSet(rows) ? `Rest over. Set ${openSet(rows)}.` : '';
@@ -150,8 +161,15 @@ export function SetLogger({
         setReps(v.reps);
         setRpe(row.rpe);
         setLoad(wasOpen ? load : v.load);
-        if (wasOpen) setRest(startTimer({ rounds: 1, workS: REST_S, restS: 0 }));
-      } else setRest(null);
+        if (wasOpen) {
+          const started = startTimer({ rounds: 1, workS: REST_S, restS: 0 });
+          setRest(started);
+          saveRest(restBefore(open), started);
+        }
+      } else {
+        setRest(null);
+        clearRest();
+      }
     });
   };
 
@@ -247,7 +265,15 @@ export function SetLogger({
           </div>
           {rest.phase !== 'done' ? (
             <div className="flex gap-2">
-              <Button variant="ghost" size="small" onClick={() => change((t) => addTime(t, 30_000))}>
+              <Button
+                variant="ghost"
+                size="small"
+                onClick={() => {
+                  change((t) => addTime(t, 30_000));
+                  // The time on screen, at most one tick (0.2 s) old.
+                  saveRest(restBefore(nextOpen), addTime(rest, 30_000));
+                }}
+              >
                 Add 30 s
               </Button>
               <Button variant="ghost" size="small" onClick={() => change(skip)}>

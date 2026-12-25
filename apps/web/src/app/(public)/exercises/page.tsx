@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { FilterForm } from '@/app/(public)/learn/[category]/filter-form';
 import { humanise } from '@/lib/content';
-import { type Exercise, type ExerciseFilter, exercises, filterChoices, filterExercises, lessonFor, mainTargets, muscleLabel } from '@/lib/exercises';
+import { type Exercise, type ExerciseFilter, exercises, filterChoices, filterExercises, lessonFor, mainTargets, muscleLabel, suggestQuery } from '@/lib/exercises';
 
 export const metadata: Metadata = { title: 'Exercise list with steps and muscles worked · FitSphere', description: 'Steps, photos and worked muscles for hundreds of exercises.' };
 
@@ -53,6 +53,10 @@ async function Results({ searchParams }: PageProps<'/exercises'>) {
     const v = one(sp[k]);
     if (v && choices[k].includes(v)) f[k] = v;
   }
+  // A misspelt search that finds nothing at all is fixed; the box shows the spelling that was used.
+  const typed = f.q;
+  const fixed = typed && !filterExercises(all, { q: typed }).length ? suggestQuery(all, typed) : null;
+  if (fixed) f.q = fixed;
   const shown = filterExercises(all, f);
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const page = Math.min(pages, Math.max(1, Math.floor(Number(one(sp.page))) || 1));
@@ -86,6 +90,7 @@ async function Results({ searchParams }: PageProps<'/exercises'>) {
       <p className="m-0 text-[16px] font-medium text-muted">
         {shown.length} {shown.length === 1 ? 'exercise' : 'exercises'}
         {pages > 1 ? ` · page ${page} of ${pages}` : ''}
+        {fixed ? ` · nothing matched “${typed}”, so this shows “${fixed}”` : ''}
       </p>
 
       {slice.length ? (

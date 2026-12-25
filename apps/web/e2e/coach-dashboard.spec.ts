@@ -41,8 +41,9 @@ test.describe('Coach dashboard', () => {
     await signInWithEmail(page, coach.email);
     await page.goto('/coach');
     await expect(page.getByRole('heading', { level: 1, name: 'Athletes' })).toBeVisible();
-    // One published program: Invite links opens its invite page, not the program list.
-    await expect(page.getByRole('link', { name: 'Invite links' })).toHaveAttribute('href', `/coach/programs/${programId}/invite`);
+    // One published program: Invite athletes opens its invite page, not the program list.
+    await expect(page.getByRole('link', { name: 'Invite athletes' })).toHaveAttribute('href', `/coach/programs/${programId}/invite`);
+    await expect(page.getByText(/from the athlete.s start date to today, not only this week/)).toBeVisible();
 
     const stats = page.locator('dl[aria-label="This week"]');
     await expect(stats).toContainText('Active athletes2');
@@ -57,5 +58,23 @@ test.describe('Coach dashboard', () => {
     const attention = page.getByRole('region', { name: 'Needs your attention' });
     await expect(attention.getByRole('listitem').filter({ hasText: 'Ravi' })).toContainText('3 sessions missed in a row. None finished in the last 8 weeks.');
     await expect(attention.getByRole('listitem').filter({ hasText: 'Neha' })).toContainText('Effort 9 or higher in the last two sessions (14 days).');
+  });
+
+  test('keeps an athlete past the last week apart from the active ones', async ({ page }) => {
+    // coachWithProgram publishes six weeks, so a start 60 days ago is past the end.
+    const { coach, programId } = await coachWithProgram(`Past Camp ${Date.now()}`, { sessions: [{ day: 1, title: 'Day 1', items: [] }] });
+    const db = admin();
+    const now = await createUser(['athlete'], { name: 'Isha' });
+    const done = await createUser(['athlete'], { name: 'Omar' });
+    for (const [athlete, start] of [[now.id, india()], [done.id, india(-60)]] as const) {
+      expect((await db.from('enrollments').insert({ athlete_id: athlete, program_id: programId, start_date: start })).error).toBeNull();
+    }
+    await signInWithEmail(page, coach.email);
+    await page.goto('/coach');
+    await expect(page.locator('dl[aria-label="This week"]')).toContainText('Active athletes1');
+    const active = page.getByRole('list', { name: 'Athletes this week' });
+    await expect(active).toContainText('Isha');
+    await expect(active).not.toContainText('Omar');
+    await expect(page.getByRole('list', { name: 'Finished programs' })).toContainText('Omar');
   });
 });

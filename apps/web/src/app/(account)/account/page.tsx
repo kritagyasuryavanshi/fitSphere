@@ -5,9 +5,10 @@ import { Suspense } from 'react';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireSignedIn } from '@/lib/viewer';
 import { aiSwitches, boxingExperience, equipment as equipmentOptions, labelOf } from '../../welcome/options';
-import { logOut, setConsent } from './actions';
+import { setConsent } from './actions';
+import { LogOut } from './log-out';
 import { NameForm } from './name-form';
-import { ASK_AI_VISIBLE } from '@/lib/athlete-links';
+import { ASK_AI_VISIBLE, roleLinks } from '@/lib/athlete-links';
 
 export const metadata: Metadata = { title: 'Account · FitSphere' };
 
@@ -16,12 +17,11 @@ const SHORTCUTS: [string, string, string][] = [
   ['/account/programs', 'My programs', 'Programs you joined, and where you are in them'],
   ['/coaching', 'Your coaching', 'Your coach, paid coaching and other coaches'],
   ['/account/feedback', 'Coach feedback', 'Notes from your coach on your sessions'],
+  ['/form-check', 'Form check', 'Film a squat, push-up or punch and see what to fix'],
   ['/messages', 'Messages', 'Talk to the coaches you hire'],
   ['/account/saved', 'Saved and completed lessons', 'Lessons you kept for later or finished'],
   ['/account/notifications', 'Notifications', 'What FitSphere told you lately'],
 ];
-
-const OWNER: typeof SHORTCUTS = [['/admin', 'Owner dashboard', 'Sign-ups, coaches and what waits for you']];
 
 function Switch({ purpose, label, hint, on }: { purpose: string; label: string; hint: string; on: boolean }) {
   // A plain form, so the change is saved on the server at once; the newest consent row is the answer.
@@ -90,7 +90,7 @@ async function Account() {
       </section>
 
       <nav aria-label="Your things" className="grid gap-3 sm:grid-cols-2">
-        {[...(viewer.roles.includes('admin') ? OWNER : []), ...SHORTCUTS].map(([href, title, hint]) => (
+        {[...roleLinks(viewer.roles), ...SHORTCUTS].map(([href, title, hint]) => (
           <Link key={href} href={href} className="group flex min-h-[88px] items-center justify-between gap-4 border border-line p-5 lift hover:border-ink hover:text-ink rounded-card">
             <span className="flex flex-col gap-1">
               <span className="text-[17px] font-semibold">{title}</span>
@@ -164,11 +164,7 @@ async function Account() {
         </div>
       </section>
 
-      <form action={logOut}>
-        <button type="submit" className={buttonClass({ variant: 'light' })}>
-          Log out
-        </button>
-      </form>
+      <LogOut />
     </>
   );
 }

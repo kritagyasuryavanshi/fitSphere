@@ -127,10 +127,10 @@ async function Coaching() {
           <section className="rounded-panel flex flex-col items-start gap-4 bg-ink p-8 text-paper md:p-10">
             <p className="m-0 font-display text-[40px] uppercase leading-none md:text-[56px]">No coaching yet.</p>
             <p className="m-0 max-w-[560px] text-[17px] text-[#d0d0d2]">
-              Hire a coach below, or open the invite link your coach sent you. Their program then shows up here and in Today.
+              Has your coach sent you an invite link? Open it, and their program shows up here and in Today. During the beta you can browse and shortlist coaches; hiring opens later.
             </p>
             <Link href="/coaches" className={buttonClass({ variant: 'volt' })}>
-              Find a coach
+              Browse coaches
             </Link>
           </section>
         )}

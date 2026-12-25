@@ -23,11 +23,13 @@ test.describe('library', () => {
     await expect(tiles.filter({ hasText: /The Jab/ })).toHaveCount(1);
     await expect(page.getByText(/^\d+ lessons shown/)).toBeVisible();
 
-    await (await filterBox(page)).getByRole('checkbox', { name: /Heavy bag/ }).check();
+    // click, not check: a choice submits the form, and the new page has the phone panel closed, so check() would wait on a hidden box.
+    await (await filterBox(page)).getByRole('checkbox', { name: /Heavy bag/ }).click();
     await expect(page).toHaveURL(/equipment=heavy_bag/);
     await expect(tiles).toHaveCount(1);
     await expect(tiles.first()).toContainText('Heavy bag rhythm');
     await expect(page.getByText(/^1 lesson shown/)).toBeVisible();
+    await expect((await filterBox(page)).getByRole('checkbox', { name: /Heavy bag/ })).toBeChecked();
 
     // Reload and share keep the filter.
     await page.reload();

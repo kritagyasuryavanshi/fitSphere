@@ -3,6 +3,7 @@
 import { normaliseEmail } from '@fitsphere/core';
 import { redirect } from 'next/navigation';
 import { captchaToken, otpOptions } from '@/lib/captcha';
+import { forgetPlan } from '@/lib/pending-plan';
 import { siteOrigin } from '@/lib/site-origin';
 import { supabaseServer } from '@/lib/supabase/server';
 
@@ -44,8 +45,14 @@ export async function resendLink(email: string, captcha?: string): Promise<strin
   return valid ? sendLink(valid, captcha && captcha.length <= 2048 ? captcha : undefined) : INVALID_EMAIL;
 }
 
+/** The person changed their mind about the plan they came from. The page shows again without it. */
+export async function cancelPlan(): Promise<void> {
+  await forgetPlan();
+}
+
 export async function signInWithGoogle() {
   const supabase = await supabaseServer();
-  const { data, error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: await callbackUrl() } });
+  // Google shows its account list every time; without this it silently reuses the last account on a shared phone or PC.
+  const { data, error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: await callbackUrl(), queryParams: { prompt: 'select_account' } } });
   redirect(error || !data.url ? '/sign-in?error=google' : data.url);
 }
