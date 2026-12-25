@@ -613,6 +613,15 @@ async function Today() {
               No more sessions are planned in your programs for the next four weeks.
             </p>
           )}
+          <p className="m-0 mt-2 text-[15px] text-ink-soft">Want to move anyway? It is optional.</p>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/train" className={buttonClass({ variant: 'light' })}>
+              Start a workout
+            </Link>
+            <Link href="/exercises" className={buttonClass({ variant: 'light' })}>
+              Browse exercises
+            </Link>
+          </div>
         </section>
       )}
 

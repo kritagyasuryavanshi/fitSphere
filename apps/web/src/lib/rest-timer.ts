@@ -7,9 +7,16 @@ import { startTimer, tick, type TimerState } from '@fitsphere/core';
  */
 const KEY = 'fitsphere.rest.v1';
 
+// The prescription has no rest for sets; 90 s suits most lifting.
+export const REST_S = 90;
+
 /** Whose rest it is, and the set it comes before. Any difference means it is not this rest. */
 export const restFor = (r: { athlete: string; session: string; date: string; position: number; setNo: number }) =>
   [r.athlete, r.session, r.date, r.position, r.setNo].join(':');
+
+/** The same for a workout on Train, by the set it comes after: once that set is undone, its rest belongs to nothing. */
+export const restAfter = (r: { athlete: string; workout: string; entry: string; set: string }) =>
+  ['train', r.athlete, r.workout, r.entry, r.set].join(':');
 
 export function clearRest() {
   try {

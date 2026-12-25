@@ -221,11 +221,26 @@ export type Entry = {
   notes: string[];
   /** Read as "no rice": never added. */
   out: boolean;
+  /** Grams in one portion, when the person named a food and gave no amount at all. A start for them to check, not what they said. */
+  portion?: number;
+  /** For words that are not a food we have: the name to keep, and its grams only when they were typed as a weight. */
+  own?: { name: string; grams?: number };
 };
 
 const foodOf = (id: string) => foods.find((f) => f.id === id);
 
-function entryFrom(group: Word[], { trusted, negated, several }: { trusted: boolean; negated: boolean; several: boolean }): Entry {
+const toTenth = (grams: number) => Math.round(grams * 10) / 10;
+
+/** "100 g paneer" keeps its name and weight. A count such as "2 samosa" has no weight we know. */
+function ownFrom(group: Word[], trusted: boolean): Entry['own'] {
+  const name = group.flatMap((w) => (['food', 'unknown', 'raw', 'size'].includes(w.kind) ? [w.raw] : [])).join(' ');
+  const units = [...new Set(group.flatMap((w) => (w.kind === 'unit' ? [w.unit] : [])))];
+  const count = countOf(group);
+  const grams = count !== undefined && trusted && units.length === 1 ? (units[0] === 'g' ? count : units[0] === 'kg' ? count * 1000 : undefined) : undefined;
+  return validGrams(grams) ? { name, grams: toTenth(grams) } : { name };
+}
+
+function entryFrom(group: Word[], { trusted, negated, several, bare }: { trusted: boolean; negated: boolean; several: boolean; bare: boolean }): Entry {
   const text = group.map((w) => w.raw).join(' ');
   const unknown = group.filter((w) => w.kind === 'unknown').map((w) => w.raw);
   const named = group.find((w) => w.kind === 'food');
@@ -248,9 +263,11 @@ function entryFrom(group: Word[], { trusted, negated, several }: { trusted: bool
     else if (count === undefined) notes.push(`How much? One portion is ${measureText(portion(food))}, about ${food.grams} g.`);
     else if (typed === undefined || !trusted || group.some((w) => w.kind === 'size')) notes.push('The amount is not clear. Enter the grams.');
     else if (!validGrams(typed)) notes.push('Enter an amount from 1 to 1000 g.');
-    else grams = Math.round(typed * 10) / 10;
+    else grams = toTenth(typed);
   }
-  return { text, id: food && !unknown.length ? food.id : '', grams: unknown.length ? undefined : grams, notes, out: false };
+  if (unknown.length) return { text, id: '', notes, out: false, ...(negated ? {} : { own: ownFrom(group, trusted) }) };
+  const portionOnly = food && bare && !negated && !group.some((w) => w.kind === 'raw' || w.kind === 'size');
+  return { text, id: food?.id ?? '', grams, notes, out: false, ...(portionOnly ? { portion: food.grams } : {}) };
 }
 
 /** Reads a meal in English, Hindi or Hinglish. Every result still needs the person to confirm it. */
@@ -262,7 +279,7 @@ export function parseEntry(text: string): Entry[] {
     const first = segment.find((w) => w.kind !== 'fill');
     const trusted = !several || (first !== undefined && isAmount(first) && groups.every((g) => g.some((w) => w.kind === 'food') && g.some(isAmount)));
     // "Roti 2" is one food with its amount after it.
-    return (several ? groups : [segment]).map((g) => entryFrom(g, { trusted, negated: segment.some((w) => w.kind === 'no'), several }));
+    return (several ? groups : [segment]).map((g) => entryFrom(g, { trusted, negated: segment.some((w) => w.kind === 'no'), several, bare: !segment.some(isAmount) }));
   });
 }
 

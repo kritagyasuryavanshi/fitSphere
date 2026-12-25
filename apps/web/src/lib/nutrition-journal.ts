@@ -81,7 +81,40 @@ export const addWater = (day: string, ml: number) => (j: Journal): Journal => {
 export const mergeInto = (from: Journal) => (j: Journal): Journal =>
   Object.entries(from.water).reduce((next, [day, ml]) => addWater(day, ml)(next), from.meals.reduce((next, meal) => addMeal(meal)(next), j));
 
-/** `missing` counts foods that are no longer in our list. */
+/**
+ * A food that is not in our list, under the name the person typed. Its values are for 100 g, from the pack, and null when not given.
+ * It is kept as its own id in `Meal.items`, so journals saved before this still open, and nothing about them changes.
+ */
+export type OwnFood = { name: string; protein: number | null; kcal: number | null };
+export const cleanName = (name: string) => name.replace(/[|\s]+/g, ' ').trim().slice(0, 60).trim();
+export const ownFoodId = ({ name, protein, kcal }: OwnFood) => `own|${cleanName(name)}|${protein ?? ''}|${kcal ?? ''}`;
+
+/** Null for a food in our list, and for anything damaged. */
+export function ownFood(id: string): OwnFood | null {
+  const [tag, name, protein, kcal, ...rest] = id.split('|');
+  if (tag !== 'own' || !name || protein === undefined || kcal === undefined || rest.length) return null;
+  const read = (text: string, max: number) => (text === '' ? null : Number(text) >= 0 && Number(text) <= max ? Number(text) : undefined);
+  const [p, k] = [read(protein, 100), read(kcal, 900)];
+  return p === undefined || k === undefined ? null : { name, protein: p, kcal: k };
+}
+
+type Nutrient = 'protein' | 'carbs' | 'fat' | 'kcal';
+/** Values for 100 g. Undefined when we do not know this food now. */
+const valuesOf = (id: string): Partial<Record<Nutrient, number | null>> | undefined => foods.find((f) => f.id === id) ?? ownFood(id) ?? undefined;
+
+/** The sum of one value where it is known. `amount` is null when no food has it, and `unknown` counts the foods left out. */
+export function knownTotal(meals: readonly Pick<Meal, 'items'>[], key: 'protein' | 'kcal'): { amount: number | null; unknown: number } {
+  let amount: number | null = null;
+  let unknown = 0;
+  for (const [id, grams] of meals.flatMap((m) => m.items)) {
+    const value = valuesOf(id)?.[key];
+    if (value === null || value === undefined) unknown++;
+    else amount = (amount ?? 0) + (value * grams) / 100;
+  }
+  return { amount, unknown };
+}
+
+/** `missing` counts foods that are not in our list: the person's own foods, and foods we no longer have. */
 export function itemsOf(meal: Pick<Meal, 'items'>, catalogue: readonly Food[] = foods): { items: Item[]; missing: number } {
   const items = meal.items.flatMap(([id, grams]) => {
     const food = catalogue.find((f) => f.id === id);
@@ -92,7 +125,12 @@ export function itemsOf(meal: Pick<Meal, 'items'>, catalogue: readonly Food[] = 
 
 export function mealText(meal: Pick<Meal, 'items'>): string {
   const { items, missing } = itemsOf(meal);
-  return [...items.map((i) => `${i.food.name} ${i.grams} g`), ...(missing ? [`${missing} not in our list now`] : [])].join(', ');
+  const own = meal.items.flatMap(([id, grams]) => {
+    const food = ownFood(id);
+    return food ? [`${food.name} ${grams} g`] : [];
+  });
+  const gone = missing - own.length;
+  return [...items.map((i) => `${i.food.name} ${i.grams} g`), ...own, ...(gone ? [`${gone} not in our list now`] : [])].join(', ');
 }
 
 /** `partial` means that some values are unknown, so the real total is higher. */
@@ -100,14 +138,12 @@ export type Totals = { protein: number; carbs: number; fat: number; kcal: number
 
 export function totalsOf(meals: readonly Pick<Meal, 'items'>[]): Totals {
   const total: Totals = { protein: 0, carbs: 0, fat: 0, kcal: 0, partial: false };
-  for (const { items, missing } of meals.map((m) => itemsOf(m))) {
-    if (missing) total.partial = true;
-    for (const { food, grams } of items) {
-      for (const key of ['protein', 'carbs', 'fat', 'kcal'] as const) {
-        const value: number | null | undefined = food[key];
-        if (value === null || value === undefined) total.partial = true;
-        else total[key] += (value * grams) / 100;
-      }
+  for (const [id, grams] of meals.flatMap((m) => m.items)) {
+    const values = valuesOf(id);
+    for (const key of ['protein', 'carbs', 'fat', 'kcal'] as const) {
+      const value = values?.[key];
+      if (value === null || value === undefined) total.partial = true;
+      else total[key] += (value * grams) / 100;
     }
   }
   return total;
@@ -139,13 +175,31 @@ export function averageOf(days: readonly Day[]): { days: number; totals: Totals 
   return { days: known.length, totals: { protein: mean('protein'), carbs: mean('carbs'), fat: mean('fat'), kcal: mean('kcal'), partial: known.some((t) => t.partial) } };
 }
 
+const foodsKey = (meal: Meal) => meal.items.map(([id]) => id).sort().join(' ');
+
+/** The newest meals first. The same foods show once, with their newest amounts. */
+export function recentMeals(meals: readonly Meal[], limit = 4): Meal[] {
+  const seen = new Set<string>();
+  return meals
+    .map((meal, at) => ({ meal, at }))
+    .sort((a, b) => b.meal.day.localeCompare(a.meal.day) || b.at - a.at)
+    .filter(({ meal }) => {
+      const key = foodsKey(meal);
+      const first = !seen.has(key);
+      seen.add(key);
+      return first;
+    })
+    .slice(0, limit)
+    .map(({ meal }) => meal);
+}
+
 export type Usual = { meal: Meal; times: number };
 
 /** Meals with the same foods count as one, with the newest amounts. The most frequent come first, then the newest. */
 export function usualMeals(meals: readonly Meal[], limit = 5): Usual[] {
   const groups = new Map<string, Usual & { at: number }>();
   meals.forEach((meal, at) => {
-    const key = meal.items.map(([id]) => id).sort().join(' ');
+    const key = foodsKey(meal);
     const old = groups.get(key);
     const newest = !old || meal.day >= old.meal.day;
     groups.set(key, { times: (old?.times ?? 0) + 1, meal: newest ? meal : old.meal, at: newest ? at : old.at });

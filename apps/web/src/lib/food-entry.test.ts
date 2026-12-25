@@ -81,6 +81,27 @@ describe('parseEntry', () => {
       expect(parseEntry(text).every((e) => !e.out && e.notes.length > 0), text).toBe(true);
     }
   });
+  it('reads the example on the page: a count, a food with no amount, and a food we do not have', () => {
+    const [roti, dal, paneer, ...rest] = parseEntry('2 roti, dal, 100g paneer');
+    expect(rest).toEqual([]);
+    expect(roti).toMatchObject({ id: 'roti', grams: measures('roti', 2), notes: [] });
+    expect(dal).toMatchObject({ id: 'dal', grams: undefined, portion: 120 });
+    expect(paneer).toMatchObject({ id: '', own: { name: 'paneer', grams: 100 } });
+    expect(paneer.grams).toBeUndefined();
+  });
+  it('offers a portion only when no amount was given at all', () => {
+    expect(parseEntry('dal chawal').map((e) => e.portion)).toEqual([120, 150]);
+    for (const text of ['1 bowl dal chawal', '2 dal', 'katori dal', 'raw rice', 'large banana', 'roti without rice', '2 roti']) expect(parseEntry(text).every((e) => e.portion === undefined), text).toBe(true);
+  });
+  it('keeps the name of an unknown food, and its grams only when typed as a weight', () => {
+    const own = (text: string) => parseEntry(text).map((e) => e.own);
+    expect(own('1 bowl dal makhani')).toEqual([{ name: 'dal makhani' }]);
+    expect(own('2 samosa')).toEqual([{ name: 'samosa' }]);
+    expect(own('0.2 kg paneer')).toEqual([{ name: 'paneer', grams: 200 }]);
+    expect(own('5 kg paneer')).toEqual([{ name: 'paneer' }]);
+    expect(own('2 roti')).toEqual([undefined]);
+    expect(own('1 bowl dal without butter')).toEqual([undefined]);
+  });
   it('finds nothing in blank text', () => {
     for (const text of ['', '  \n , ', 'I ate']) expect(parseEntry(text)).toEqual([]);
   });

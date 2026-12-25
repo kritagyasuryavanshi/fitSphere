@@ -1,7 +1,9 @@
 'use client';
 
 import { Button, Checkbox, Input } from '@fitsphere/ui';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { eyebrow, h2 } from '@/components/type';
 import { parseDecimal } from '@/lib/nutrition';
 import {
   allergens,
@@ -37,7 +39,8 @@ import { FoodEntry, type Added } from './entry';
 import { FamilyRecipes, GroceryList, type Basket } from './family';
 import { Journal, UsualMeals } from './journal';
 import { useAccount, useJournal, useToday } from './journal-store';
-import { FoodChips, FoodPicker, LazyDetails, Select, hint, panel } from './parts';
+import { MealLog } from './log';
+import { FoodChips, FoodPicker, LazyDetails, Select, hint, panel, summary } from './parts';
 import { Prices, pricesFrom, type PriceDrafts } from './prices';
 
 const modes = { budget: 'Eat within a budget', build: 'Build my plate', enter: 'Type or scan', fridge: 'Fridge to Fit', family: 'Family recipes', repeat: 'Repeat my usual' };
@@ -76,6 +79,34 @@ function Notes({ items, filters }: { items: Item[]; filters: Filters }) {
   ));
 }
 
+/** Planning and the detailed journal, closed at first. Links to /nutrition#plate open it. */
+function MoreTools({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDetailsElement>(null);
+  const plate = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const reveal = () => {
+      // Many browsers open it and scroll by themselves. Scrolling again later would move the page under a person's tap.
+      if (window.location.hash !== '#plate' || !box.current || box.current.open) return;
+      box.current.open = true;
+      plate.current?.scrollIntoView();
+    };
+    reveal();
+    window.addEventListener('hashchange', reveal);
+    return () => window.removeEventListener('hashchange', reveal);
+  }, []);
+  return (
+    <details ref={box}>
+      <summary className="flex min-h-14 cursor-pointer flex-col justify-center rounded-card border border-line-strong bg-paper px-4 py-3 md:px-5">
+        <span className="text-[17px] font-semibold underline underline-offset-4">More tools</span>
+        <span className="text-[14px] text-muted">Plan a meal, set allergies, scan a pack, use the calculators</span>
+      </summary>
+      <div id="plate" ref={plate} className="flex max-w-[860px] scroll-mt-16 flex-col gap-5 pt-6">
+        {children}
+      </div>
+    </details>
+  );
+}
+
 /** Starts again when the account in this browser changes, so one person never sees what another typed. */
 export function Plate() {
   const account = useAccount();
@@ -91,6 +122,9 @@ function PlateTools({ account }: { account: string }) {
   const hasHistory = store.journal.meals.length > 0;
   const [picked, setMode] = useState<Mode>('budget');
   const mode = picked === 'repeat' && !hasHistory ? 'budget' : picked;
+  // Journal messages show next to where the person is working, and not in two places.
+  // Set with onClick, never onClickCapture: a render in the capture phase resets a checkbox before its onChange, and the click is lost.
+  const [inTools, setInTools] = useState(false);
   const [entryUsed, setEntryUsed] = useState(false);
   const [diet, setDiet] = useState<Diet>('vegetarian');
   const [budgetText, setBudgetText] = useState('60');
@@ -178,7 +212,31 @@ function PlateTools({ account }: { account: string }) {
 
   return (
     // Every control below is off until the page is ready in the browser, so early typing is never lost. Links and <summary> still work.
-    <fieldset disabled={!hydrated} className="m-0 flex min-w-0 max-w-[860px] flex-col gap-5 border-0 p-0">
+    <fieldset disabled={!hydrated} className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0">
+      {/* Logging uses only the foods to leave out. Budget, time and diet are for planning, and never stop a log. */}
+      <div onClick={() => setInTools(false)}>
+        <MealLog store={store} today={today} exclude={exclude} quiet={inTools} />
+      </div>
+
+      <div onClick={() => setInTools(true)}>
+      <MoreTools>
+      <div className="flex flex-wrap gap-x-6">
+        <Link href="/nutrition/protein" className={summary}>
+          Protein calculator
+        </Link>
+        <Link href="/nutrition/water" className={summary}>
+          Water calculator
+        </Link>
+        <a href="#guides" className={summary}>
+          Guides
+        </a>
+      </div>
+      <div className="flex flex-col gap-2">
+        <p lang="hi-Latn" className={eyebrow}>
+          Aaj kya khaun?
+        </p>
+        <h2 className={h2}>Choose a meal</h2>
+      </div>
       <div role="group" aria-label="How to start" className="flex flex-wrap gap-2">
         {(Object.keys(modes) as Mode[]).filter((value) => value !== 'repeat' || hasHistory).map((value) => (
           // Off until the page is ready in the browser (`today` is empty before that), so a press is never lost.
@@ -478,6 +536,8 @@ function PlateTools({ account }: { account: string }) {
       <p className="m-0 text-[14px] text-muted">
         Prices are samples unless you enter your own, and portions are estimates, so yours will differ. Your plate is not sent. It is saved only if you log it and turn on saving. Food values: USDA FoodData Central.
       </p>
+      </MoreTools>
+      </div>
     </fieldset>
   );
 }

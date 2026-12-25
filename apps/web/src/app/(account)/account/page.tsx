@@ -5,7 +5,8 @@ import { Suspense } from 'react';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireSignedIn } from '@/lib/viewer';
 import { aiSwitches, boxingExperience, equipment as equipmentOptions, labelOf } from '../../welcome/options';
-import { logOut, setConsent } from './actions';
+import { setConsent } from './actions';
+import { LogOut } from './log-out';
 import { NameForm } from './name-form';
 import { ASK_AI_VISIBLE, roleLinks } from '@/lib/athlete-links';
 
@@ -163,11 +164,7 @@ async function Account() {
         </div>
       </section>
 
-      <form action={logOut}>
-        <button type="submit" className={buttonClass({ variant: 'light' })}>
-          Log out
-        </button>
-      </form>
+      <LogOut />
     </>
   );
 }

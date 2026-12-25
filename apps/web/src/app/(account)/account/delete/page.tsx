@@ -39,7 +39,7 @@ async function Confirm({ searchParams }: { searchParams: PageProps<'/account/del
             <Link href="/nutrition" className="underline underline-offset-4">
               Nutrition
             </Link>
-            : open “Journal settings” in the food journal, then choose “Erase my journal”.
+            : open “More tools”, then “Journal settings” in the food journal, then choose “Erase my journal”.
           </li>
         </ul>
         <p className="m-0">Clearing this site’s data in your browser settings also removes them.</p>

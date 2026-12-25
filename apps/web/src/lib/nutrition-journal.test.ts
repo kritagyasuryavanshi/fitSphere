@@ -9,10 +9,15 @@ import {
   checkRepeat,
   dayKey,
   emptyJournal,
+  knownTotal,
   lastDays,
+  mealText,
   mergeInto,
+  ownFood,
+  ownFoodId,
   parseJournal,
   prune,
+  recentMeals,
   removeMeal,
   serializeJournal,
   shareText,
@@ -126,6 +131,43 @@ describe('summaries', () => {
     expect(average.days).toBe(2);
     expect(average.totals.kcal).toBeCloseTo(totalsOf([meal('a')]).kcal, 6);
     expect(averageOf(lastDays(emptyJournal, today, 7))).toBeNull();
+  });
+});
+
+describe('foods that are not in our list', () => {
+  const paneer = ownFoodId({ name: 'paneer', protein: 20, kcal: null });
+  const plain = ownFoodId({ name: ' home | halwa\n', protein: null, kcal: null });
+
+  it('keeps the name and pack values, also after saving', () => {
+    expect(ownFood(paneer)).toEqual({ name: 'paneer', protein: 20, kcal: null });
+    expect(ownFood(plain)).toEqual({ name: 'home halwa', protein: null, kcal: null });
+    const saved = journal({ meals: [meal('a', today, [['rice', 100], [paneer, 50]])] });
+    expect(parseJournal(serializeJournal({ epoch: 'e1', journal: saved }))?.journal).toEqual(saved);
+  });
+  it('refuses foods in our list and damaged ones', () => {
+    for (const id of ['rice', 'own', 'own|', 'own||1|2', 'own|a', 'own|a|1', 'own|a|1|2|3', 'own|a|x|', 'own|a|101|', 'own|a||901', 'own|a|-1|']) expect(ownFood(id), id).toBeNull();
+  });
+  it('shows the name, and counts only what is known', () => {
+    const meals = [meal('a', today, [['rice', 100], [paneer, 50], [plain, 80]])];
+    expect(mealText(meals[0])).toBe('Cooked rice 100 g, paneer 50 g, home halwa 80 g');
+    const protein = knownTotal(meals, 'protein');
+    expect(protein.amount).toBeCloseTo(2.69 + 10, 6);
+    expect(protein.unknown).toBe(1);
+    expect(knownTotal(meals, 'kcal')).toEqual({ amount: 130, unknown: 2 });
+    expect(knownTotal([meal('b', today, [[plain, 80]])], 'kcal')).toEqual({ amount: null, unknown: 1 });
+    expect(totalsOf(meals).protein).toBeCloseTo(12.69, 6);
+    expect(totalsOf(meals).partial).toBe(true);
+  });
+  it('is not put on a planned plate, where its price and allergens are unknown', () => {
+    expect(checkRepeat(meal('a', today, [[paneer, 50]]), base).problems.join(' ')).toContain('cannot use');
+  });
+});
+
+describe('recent meals', () => {
+  it('shows the newest first, and the same foods once with the newest amounts', () => {
+    const meals = [meal('old', '2026-12-20', [['banana', 100]]), meal('new', today, [['dal', 200], ['rice', 100]]), meal('same', '2026-12-22'), meal('last', today, [['curd', 100]])];
+    expect(recentMeals(meals).map((m) => m.id)).toEqual(['last', 'new', 'old']);
+    expect(recentMeals(meals, 1).map((m) => m.id)).toEqual(['last']);
   });
 });
 

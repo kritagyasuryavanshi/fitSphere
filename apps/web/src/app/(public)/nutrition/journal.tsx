@@ -417,7 +417,7 @@ function Settings({ store, onDone }: { store: JournalStore; onDone: () => void }
         <h4 className={title}>Keep my journal in this browser</h4>
         <ul className={`${text} flex flex-col gap-1 pl-5`}>
           <li>
-            It keeps your meals, amounts, water, protein goal and this view. Each time you change your journal, days before the last {KEEP_DAYS} are removed. Nothing is removed while you make no changes, so older days can stay until then or until you erase them.
+            It keeps your meals, amounts, water, protein goal and this view, with any food names and pack values you type. Each time you change your journal, days before the last {KEEP_DAYS} are removed. Nothing is removed while you make no changes, so older days can stay until then or until you erase them.
           </li>
           <li>It never keeps your body weight, budget, prices or foods you leave out.</li>
           <li>It is not encrypted. Anyone who can use this browser may be able to see it. Do not turn it on if you share this device.</li>

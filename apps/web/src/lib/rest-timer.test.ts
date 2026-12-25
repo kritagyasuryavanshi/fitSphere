@@ -1,6 +1,6 @@
 import { addTime, skip, startTimer, tick } from '@fitsphere/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearRest, readRest, restFor, saveRest } from './rest-timer';
+import { clearRest, readRest, restAfter, restFor, saveRest } from './rest-timer';
 
 const NOW = 1_800_000_000_000;
 const mine = { athlete: 'athlete-a', session: 'session-a', date: '2026-12-25', position: 1, setNo: 2 };
@@ -54,6 +54,18 @@ describe('the saved rest', () => {
   ])('belongs to one %s', (_, other) => {
     saveRest(scope, rest(), NOW);
     expect(readRest(restFor({ ...mine, ...other }), NOW)).toBeNull();
+  });
+
+  it.each([
+    ['account', { athlete: 'athlete-b' }],
+    ['workout', { workout: 'workout-b' }],
+    ['exercise', { entry: 'entry-b' }],
+    ['set', { set: 'set-b' }],
+  ])('on Train belongs to one %s', (_, other) => {
+    const after = { athlete: 'athlete-a', workout: 'workout-a', entry: 'entry-a', set: 'set-a' };
+    saveRest(restAfter(after), rest(), NOW);
+    expect(readRest(restAfter(after), NOW)?.remainingMs).toBe(90_000);
+    expect(readRest(restAfter({ ...after, ...other }), NOW)).toBeNull();
   });
 
   it('never grows when the phone clock moves back', () => {

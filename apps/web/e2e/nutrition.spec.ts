@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 // New-user path M4 (docs/plans/new-user-path.md, section 4): nutrition guides and on-device calculators.
 test('the nutrition hub lists the guides and calculators, with the medical note and no calorie targets', async ({ page }) => {
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await expect(page.getByRole('note')).toContainText('Not medical advice');
   for (const g of ['Protein for training', 'Water and hydration', 'Eating around training', 'Building a plate']) await expect(page.getByRole('link', { name: new RegExp(g) })).toBeVisible();
   for (const path of ['/nutrition', '/nutrition/protein', '/nutrition/water', '/learn/sc/building-a-plate']) {
@@ -13,7 +13,7 @@ test('the nutrition hub lists the guides and calculators, with the medical note 
 });
 
 test('a guide opens on the lesson page', async ({ page }) => {
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await page.getByRole('link', { name: /Protein for training/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Protein for training' })).toBeVisible();
   await expect(page.locator('body')).toContainText('1.4 to 2.0 g per kg');
@@ -36,6 +36,7 @@ test('every nutrition control is off until the page is ready, and links still wo
     await expect(page.locator('main :is(button, input, select, textarea):disabled')).toHaveCount(0);
   }
   await still.goto('/nutrition');
+  await still.getByText('More tools', { exact: true }).click();
   // Without JavaScript, these sections still say what they are for, and what the journal keeps.
   await still.getByText('Place, time and order').click();
   await expect(still.getByText('These choices need JavaScript.')).toBeVisible();
@@ -84,17 +85,29 @@ test('the water calculator plans the day, warns at 2% and refuses at 5%', async 
   await expect(plan).toBeHidden();
 });
 
-test('both calculators are on the first phone screen and nothing overflows', async ({ page }) => {
+test('the meal box is on the first phone screen, the tools are closed, and nothing overflows', async ({ page }) => {
   for (const width of [320, 390, 430]) {
     await page.setViewportSize({ width, height: 675 });
     await page.goto('/nutrition');
-    if (width === 390) for (const name of ['Protein calculator', 'Water calculator']) await expect(page.getByRole('link', { name, exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByLabel('What did you eat?')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Review meal' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByLabel('This meal (₹)')).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await page.getByText('More tools', { exact: true }).click();
+    for (const name of ['Protein calculator', 'Water calculator']) await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   }
 });
 
+test('a link to the planner opens More tools', async ({ page }) => {
+  await page.goto('/learn/sc/building-a-plate');
+  await page.getByRole('link', { name: 'Choose a meal' }).click();
+  await expect(page.getByLabel('This meal (₹)')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Choose a meal' })).toBeInViewport();
+});
+
 test('a budget option opens an editable plate', async ({ page }) => {
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   const choose = page.getByRole('button', { name: /^Choose / });
   await expect(choose).toHaveCount(3);
   await page.getByLabel('This meal (₹)').fill('1');
@@ -116,7 +129,7 @@ test('a budget option opens an editable plate', async ({ page }) => {
 });
 
 test('build my plate suggests one addition and respects exclusions', async ({ page }) => {
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await page.getByRole('button', { name: 'Build my plate' }).click();
   const plate = page.getByRole('region', { name: 'My plate' });
   const add = plate.getByLabel('Add a food');
@@ -132,7 +145,7 @@ test('build my plate suggests one addition and respects exclusions', async ({ pa
 });
 
 test('a swap can be undone, and a filter or price change keeps the plate', async ({ page }) => {
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await page.getByRole('button', { name: 'Build my plate' }).click();
   const plate = page.getByRole('region', { name: 'My plate' });
   await plate.getByLabel('Add a food').selectOption('dal');
@@ -163,7 +176,7 @@ test('a swap can be undone, and a filter or price change keeps the plate', async
 
 test('Fridge to Fit and family recipes lead to a plate and one grocery list', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 675 });
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await page.getByRole('button', { name: 'Fridge to Fit' }).click();
   await page.getByLabel('A food at home').selectOption('dal');
   await page.getByRole('button', { name: 'I have this' }).click();
@@ -191,7 +204,7 @@ test('Fridge to Fit and family recipes lead to a plate and one grocery list', as
 
 test('typed food is checked before it reaches the plate, and works offline', async ({ page, context }) => {
   await page.setViewportSize({ width: 320, height: 675 });
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await expect(page.getByRole('button', { name: 'Type or scan' })).toBeEnabled();
   // The connection goes before food entry is first opened, so its code must already be here.
   await context.setOffline(true);
@@ -213,7 +226,7 @@ test('typed food is checked before it reaches the plate, and works offline', asy
 });
 
 test('an excluded food cannot be added from text', async ({ page }) => {
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await page.getByText('Leave out foods', { exact: true }).click();
   await page.getByLabel('Milk', { exact: true }).check();
   await page.getByRole('button', { name: 'Type or scan' }).click();
@@ -224,7 +237,7 @@ test('an excluded food cannot be added from text', async ({ page }) => {
 });
 
 test('a menu dish uses the menu price only when it is one plain food', async ({ page }) => {
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await page.getByRole('button', { name: 'Type or scan' }).click();
   await page.getByRole('button', { name: 'Restaurant menu' }).click();
   await page.getByLabel('Menu text').fill('Plain rice ₹90\nDal makhani ₹220');
@@ -252,7 +265,7 @@ test('a refused camera leaves the barcode number, and a match needs confirming',
       value: { getUserMedia: () => Promise.reject(new DOMException('', 'NotAllowedError')) },
     });
   });
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await page.getByRole('button', { name: 'Type or scan' }).click();
   await page.getByRole('button', { name: 'Barcode', exact: true }).click();
   await page.getByRole('button', { name: 'Scan with the camera' }).click();
@@ -274,7 +287,7 @@ test('a refused camera leaves the barcode number, and a match needs confirming',
 
 test('a browser without barcode scanning still takes the number', async ({ page }) => {
   await page.addInitScript(() => Object.assign(window, { BarcodeDetector: undefined }));
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await page.getByRole('button', { name: 'Type or scan' }).click();
   await page.getByRole('button', { name: 'Barcode', exact: true }).click();
   await expect(page.getByText(/This browser cannot scan barcodes/)).toBeVisible();
@@ -287,7 +300,7 @@ test('photo suggestions are off in production, and download nothing before opt-i
     if (/nutrition-lab|form-engine|food-photo/.test(r.url())) files.push(r.url());
   });
   await context.route('**/nutrition-lab/**', (route) => route.abort());
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await page.getByRole('button', { name: 'Type or scan' }).click();
   const photo = page.getByRole('button', { name: 'Photo (test)' });
   // CI tests the production build (playwright.config.ts).
@@ -318,7 +331,7 @@ for (const missing of ['OffscreenCanvas', 'WebAssembly']) {
       const response = await route.fetch();
       await route.fulfill({ response, body: `self.${missing} = undefined;\n${await response.text()}` });
     });
-    await page.goto('/nutrition');
+    await page.goto('/nutrition#plate');
     await page.getByRole('button', { name: 'Type or scan' }).click();
     await page.getByRole('button', { name: 'Photo (test)' }).click();
     await page.getByRole('button', { name: 'Download and turn on (about 36 MB)' }).click();
@@ -349,7 +362,7 @@ test('leaving the photo panel stops its worker', async ({ page }) => {
     }
     Object.assign(window, { photoLog: log, Worker: FakeWorker });
   });
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await page.getByRole('button', { name: 'Type or scan' }).click();
   await page.getByRole('button', { name: 'Photo (test)' }).click();
   await page.getByRole('button', { name: 'Download and turn on (about 36 MB)' }).click();
@@ -365,7 +378,7 @@ test('leaving the photo panel stops its worker', async ({ page }) => {
 });
 
 test('food entry and long food lists are made on first use, then keep what was typed or picked', async ({ page }) => {
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await expect(page.getByRole('button', { name: 'Type or scan' })).toBeEnabled();
   const curd = page.locator('#plate option[value="curd"]');
   await expect(curd).toHaveCount(0);
@@ -403,6 +416,7 @@ test('a section opened before the page is ready still gets its food list', async
     await route.continue();
   });
   await page.goto('/nutrition', { waitUntil: 'commit' });
+  await page.getByText('More tools', { exact: true }).click();
   await page.locator('summary', { hasText: 'Prices and food facts' }).click();
   await expect(page.getByLabel('See or change a food')).toBeDisabled();
   release();
@@ -415,7 +429,7 @@ test('the title shows at once, and the guides animation loads only near the guid
   page.on('request', (r) => {
     if (r.url().includes('/assets/moments/')) files.push(r.url());
   });
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await expect(page.getByRole('button', { name: 'Type or scan' })).toBeEnabled();
   await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('animation-name', 'none');
   // Time for a load that should not happen.
@@ -431,14 +445,14 @@ test('a browser without IntersectionObserver still shows the guides and the meal
   await page.addInitScript(() => {
     Reflect.deleteProperty(window, 'IntersectionObserver');
   });
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await expect(page.getByRole('button', { name: 'Type or scan' })).toBeEnabled();
   await expect(page.locator('#guidesh')).toBeVisible();
   expect(errors.filter((e) => e.includes('IntersectionObserver'))).toEqual([]);
 });
 
 test('closed sections are filled on first use, also offline, and keep their choices', async ({ page, context }) => {
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await expect(page.getByRole('button', { name: 'Type or scan' })).toBeEnabled();
   const place = page.getByLabel('Where or when');
   const save = page.getByRole('button', { name: 'Save in this browser' });
@@ -476,7 +490,7 @@ async function fakePhoto(page: Page, results: { label: string; score: number }[]
     }
     Object.assign(window, { Worker: FakeWorker });
   }, results);
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await page.getByRole('button', { name: 'Type or scan' }).click();
   await page.getByRole('button', { name: 'Photo (test)' }).click();
   await page.getByRole('button', { name: 'Download and turn on (about 36 MB)' }).click();
@@ -524,5 +538,5 @@ test('guides live under Nutrition and diet, not in the S&C exercise grid', async
 
   await page.goto('/learn/sc/protein-for-training');
   await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Nutrition and diet' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Nutrition for boxing and gym training.' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'What did you eat?' })).toBeVisible();
 });

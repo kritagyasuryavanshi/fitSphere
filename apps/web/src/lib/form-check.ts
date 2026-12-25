@@ -747,6 +747,14 @@ export function inFrame(m: Movement, pose: Point[] | null): boolean {
   return (['left', 'right'] as const).some((side) => need.every((k) => (sideOf(pose, side)[k].visibility ?? 1) >= SURE));
 }
 
+export type JointKey = Key;
+/** The joints a movement's rules read on one side, for the live positioning check (live-ready.ts). */
+export function jointsOf(m: Movement, pose: Point[], side: 'left' | 'right'): { key: JointKey; point: Point }[] {
+  const { need } = m === 'plank' || m === 'stance-guard' ? holds[m] : specs[m];
+  const s = sideOf(pose, side);
+  return need.map((key) => ({ key, point: s[key] }));
+}
+
 /**
  * A live set starts with walking back from the phone and ends with walking up to it. Keep only the frames from the first to the last
  * one with the whole body in view, so the check after the set reads the set. A short gap inside stays, for the rules to judge.

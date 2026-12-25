@@ -26,7 +26,7 @@ function read(userId: string): string | null {
 }
 
 /** Signed out, or another account signed in from another tab. A cookie we cannot read does not block. */
-function accountChanged(userId: string) {
+export function accountChanged(userId: string) {
   const account = accountFrom(document.cookie);
   return account !== 'unknown' && account !== `user-${userId}`;
 }

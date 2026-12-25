@@ -1,13 +1,16 @@
 'use client';
 
+import { startTimer } from '@fitsphere/core';
 import { Button } from '@fitsphere/ui';
 import { useRef, useState, type FormEvent } from 'react';
 import { newId } from '@/app/(public)/nutrition/journal-store';
 import { describePrescription, prescriptionError, type Prescription } from '@/lib/program-draft';
+import { clearRest, REST_S, restAfter, saveRest } from '@/lib/rest-timer';
 import { parseLoad } from '@/lib/session-player';
 import type { Place } from '@/lib/starter';
 import { addEntry, addSet, again, discard, finish, hasWork, isDone, newEntry, nextSet, removeSet, setRounds, start, swap, swapsFor, type Entry, type EntryPlan, type Swap, type Workout } from '@/lib/train';
 import { useHydrated } from '@/lib/use-hydrated';
+import { Rest } from './rest';
 import { RoundTimer } from './round-timer';
 import { useTrainStore } from './store';
 
@@ -42,7 +45,7 @@ export function Train({ userId, choice, sessions, swaps, limits }: { userId: str
           <Confirm label="Erase saved workouts" sure="Yes, erase them" onSure={erase} />
         </section>
       ) : store.draft ? (
-        <Open key={store.draft.id} workout={store.draft} swaps={swaps} change={change} />
+        <Open key={store.draft.id} userId={userId} workout={store.draft} swaps={swaps} change={change} />
       ) : (
         <>
           <Ready choice={choice} sessions={sessions} limits={limits} begin={begin} />
@@ -305,7 +308,7 @@ function ExerciseForm({ label, onAdd }: { label: string; onAdd: (e: EntryPlan) =
 }
 
 /** The open workout: also what the athlete comes back to after an interruption. */
-function Open({ workout, swaps, change }: { workout: Workout; swaps: Record<string, Swap[]>; change: Change }) {
+function Open({ userId, workout, swaps, change }: { userId: string; workout: Workout; swaps: Record<string, Swap[]>; change: Change }) {
   const { id, entries } = workout;
   // Opens on the first one not done, and stays there after its last set, so Undo does not move away.
   const [picked, setPicked] = useState(() => entries.find((e) => !isDone(e))?.id);
@@ -371,7 +374,7 @@ function Open({ workout, swaps, change }: { workout: Workout; swaps: Record<stri
             </details>
           ) : null}
           {entry.kind === 'sets' ? (
-            <Sets key={`${entry.id}:${entry.itemId}`} workout={id} entry={entry} change={change} />
+            <Sets key={`${entry.id}:${entry.itemId}`} userId={userId} workout={id} entry={entry} change={change} />
           ) : (
             <RoundTimer key={entry.id} entry={entry} onRounds={(n) => change((s) => setRounds(s, id, entry.id, n))} />
           )}
@@ -391,10 +394,10 @@ function Open({ workout, swaps, change }: { workout: Workout; swaps: Record<stri
       ) : null}
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <Button disabled={!hasWork(workout)} onClick={() => change((s) => finish(s, id, Date.now()), 'Workout saved.')}>
+        <Button disabled={!hasWork(workout)} onClick={() => change((s) => finish(s, id, Date.now()), 'Workout saved.') && clearRest()}>
           {complete ? 'Finish workout' : 'Finish early'}
         </Button>
-        <Confirm label="Discard workout" sure="Yes, discard it" onSure={() => change((s) => discard(s, id), 'Workout discarded.')} />
+        <Confirm label="Discard workout" sure="Yes, discard it" onSure={() => change((s) => discard(s, id), 'Workout discarded.') && clearRest()} />
       </div>
       {!hasWork(workout) ? <p className="m-0 text-[14px] text-muted">Log a set or a round to finish.</p> : null}
     </>
@@ -403,8 +406,8 @@ function Open({ workout, swaps, change }: { workout: Workout; swaps: Record<stri
 
 const DOUBLE_TAP_MS = 500;
 
-/** One big button logs the set, then the same set again. Undo takes back the last one. */
-function Sets({ workout, entry, change }: { workout: string; entry: Entry; change: Change }) {
+/** One big button logs the set, then the same set again. Undo takes back the last one, and its rest. */
+function Sets({ userId, workout, entry, change }: { userId: string; workout: string; entry: Entry; change: Change }) {
   const planned = nextSet(entry);
   const [reps, setReps] = useState(planned.reps);
   const [load, setLoad] = useState(planned.loadKg === null ? '' : String(planned.loadKg));
@@ -413,6 +416,7 @@ function Sets({ workout, entry, change }: { workout: string; entry: Entry; chang
   const loadKg = parseLoad(load);
   const last = entry.sets.at(-1);
   const full = entry.sets.length >= 20;
+  const restScope = (set: string) => restAfter({ athlete: userId, workout, entry: entry.id, set });
 
   const log = (at: number) => {
     // A bounced thumb is one set.
@@ -420,7 +424,12 @@ function Sets({ workout, entry, change }: { workout: string; entry: Entry; chang
     if (loadKg === undefined) return setError('Enter the load in kg, up to 500, or leave it blank for bodyweight.');
     setError('');
     tapped.current = at;
-    change((s) => addSet(s, workout, entry.id, { id: newId(), reps, loadKg }), `Set ${entry.sets.length + 1} saved.`);
+    const set = newId();
+    const done = entry.sets.length + 1;
+    if (!change((s) => addSet(s, workout, entry.id, { id: set, reps, loadKg }), `Set ${done} saved.`)) return;
+    // A rest comes between planned sets, as in a plan's session: none after the last one.
+    if (done < Number(entry.plan.sets)) saveRest(restScope(set), startTimer({ rounds: 1, workS: REST_S, restS: 0 }));
+    else clearRest();
   };
 
   return (
@@ -457,8 +466,9 @@ function Sets({ workout, entry, change }: { workout: string; entry: Entry; chang
         {last && last.reps === reps && last.loadKg === loadKg ? 'Repeat' : 'Log'} set {entry.sets.length + 1}
         {loadKg === undefined ? '' : `: ${setText({ reps, loadKg })}`}
       </Button>
+      {last ? <Rest key={last.id} userId={userId} scope={restScope(last.id)} setNo={entry.sets.length + 1} /> : null}
       {last ? (
-        <Button variant="light" className="w-full" onClick={() => change((s) => removeSet(s, workout, entry.id, last.id), 'Last set removed.')}>
+        <Button variant="light" className="w-full" onClick={() => change((s) => removeSet(s, workout, entry.id, last.id), 'Last set removed.') && clearRest()}>
           Undo last set
         </Button>
       ) : null}

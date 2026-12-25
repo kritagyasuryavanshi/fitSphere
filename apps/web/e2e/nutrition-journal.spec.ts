@@ -36,7 +36,7 @@ async function setAccount(page: Page, id: string) {
 const comeBack = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
 
 test('logging needs a confirmation, can be undone, and is gone after a reload', async ({ page }) => {
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await expect(page.getByRole('button', { name: 'Repeat my usual' })).toHaveCount(0);
   await plateCurd(page);
   await journal(page).getByRole('button', { name: 'Log this meal' }).click();
@@ -59,7 +59,7 @@ test('logging needs a confirmation, can be undone, and is gone after a reload', 
 });
 
 test('saving is a separate choice, comes back after a reload, and erasing removes it', async ({ page }) => {
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await plateCurd(page);
   await logPlate(page);
   await startSaving(page);
@@ -77,12 +77,12 @@ test('saving is a separate choice, comes back after a reload, and erasing remove
 });
 
 test('two tabs share one history, and an old tab cannot bring back erased meals', async ({ page, context }) => {
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await plateCurd(page);
   await logPlate(page);
   await startSaving(page);
   const other = await context.newPage();
-  await other.goto('/nutrition');
+  await other.goto('/nutrition#plate');
   await expect(mealButtons(other)).toHaveCount(1);
   await plateCurd(other);
   await logPlate(other, 'lunch');
@@ -97,7 +97,7 @@ test('two tabs share one history, and an old tab cannot bring back erased meals'
 });
 
 test('a tab that missed the erase refuses to write', async ({ page }) => {
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await plateCurd(page);
   await logPlate(page);
   await startSaving(page);
@@ -128,13 +128,13 @@ const waterSaved = (page: Page) =>
   });
 
 test('two tabs that log water at the same moment both count', async ({ page, context }) => {
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await settings(page).click();
   await journal(page).getByRole('button', { name: 'Smart', exact: true }).click();
   await journal(page).getByRole('button', { name: 'Save in this browser' }).click();
   await expect(journal(page).getByText('Saving is on. Your journal is kept')).toBeVisible();
   const other = await context.newPage();
-  await other.goto('/nutrition');
+  await other.goto('/nutrition#plate');
   const water = (p: Page) => journal(p).getByRole('button', { name: 'Log 250 ml of water' });
   await expect(water(other)).toBeVisible();
   for (let pair = 1; pair <= 12; pair++) {
@@ -146,7 +146,7 @@ test('two tabs that log water at the same moment both count', async ({ page, con
 });
 
 test('a change that waited for its turn is refused when the history was erased meanwhile', async ({ page }) => {
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await plateCurd(page);
   await logPlate(page);
   await startSaving(page);
@@ -160,7 +160,7 @@ test('a change that waited for its turn is refused when the history was erased m
 });
 
 test('pressing twice while waiting logs one meal and undoes one change', async ({ page }) => {
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await plateCurd(page);
   await settings(page).click();
   await journal(page).getByRole('button', { name: 'Smart', exact: true }).click();
@@ -194,7 +194,7 @@ test('pressing twice while waiting logs one meal and undoes one change', async (
 
 test('a browser without locks does not save, but the journal works in the tab and can be erased', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined }));
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await plateCurd(page);
   await logPlate(page);
   await settings(page).click();
@@ -212,7 +212,7 @@ test('a browser that refuses to erase says so and keeps showing the history', as
       throw new DOMException('', 'SecurityError');
     };
   });
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await plateCurd(page);
   await logPlate(page);
   await startSaving(page);
@@ -226,15 +226,16 @@ test('a browser that refuses to erase says so and keeps showing the history', as
 test('the ways to start are off until the page is ready', async ({ browser, page }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const still = await context.newPage();
-  await still.goto('/nutrition');
-  await expect(still.getByRole('button', { name: 'Build my plate' })).toBeDisabled();
+  await still.goto('/nutrition#plate');
+  // Without JavaScript, some browsers leave More tools closed, so the button can be hidden.
+  await expect(still.getByRole('button', { name: 'Build my plate', includeHidden: true })).toBeDisabled();
   await context.close();
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await expect(page.getByRole('button', { name: 'Build my plate' })).toBeEnabled();
 });
 
 test('each account has its own journal, and signing out hides it', async ({ page }) => {
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await setAccount(page, 'aaaaaaaa-0000-4000-8000-000000000001');
   await page.reload();
   await plateCurd(page);
@@ -264,7 +265,7 @@ test('a browser that refuses storage keeps the journal working in the tab', asyn
       setItem.call(this, key, value);
     };
   });
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await plateCurd(page);
   await logPlate(page);
   await settings(page).click();
@@ -276,7 +277,7 @@ test('a browser that refuses storage keeps the journal working in the tab', asyn
 
 test('the day changes at midnight, and the confirmed date stays the same', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 23, 23, 58) });
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await plateCurd(page);
   await journal(page).getByRole('button', { name: 'Log this meal' }).click();
   const day = journal(page).getByLabel('Day', { exact: true });
@@ -291,7 +292,7 @@ test('the day changes at midnight, and the confirmed date stays the same', async
 });
 
 test('a repeat follows the choices and prices of now', async ({ page }) => {
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await plateCurd(page);
   await logPlate(page);
   await page.getByRole('region', { name: 'My plate' }).getByRole('button', { name: 'Remove Plain whole curd' }).click();
@@ -317,7 +318,7 @@ test('a repeat follows the choices and prices of now', async ({ page }) => {
 
 test('Smart and Advanced add numbers, keep missing days unknown, and fit a small phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 675 });
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   await plateCurd(page);
   await logPlate(page);
   await settings(page).click();
@@ -353,7 +354,7 @@ test('the shared text is exactly the preview, cancelling is safe, and nothing le
       },
     });
   });
-  await page.goto('/nutrition');
+  await page.goto('/nutrition#plate');
   const sent: string[] = [];
   page.on('request', (r) => sent.push(`${r.url()} ${r.postData() ?? ''}`));
   await plateCurd(page);

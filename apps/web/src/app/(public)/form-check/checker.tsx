@@ -4,9 +4,10 @@ import {selectBackend,forgetBackend,diagnostics,recover,recheckWindows,resample}
 import type {SamplingAudit} from '@/lib/form-check';
 import { background, appleMobile, missingVideo, playSamples, readClip, recordedSetup, seek, seekSamples, targetFps, poorCoverage } from '@/lib/recorded-check';
 import { Tag } from '@fitsphere/ui';
-import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Icon } from '@/components/layout/icons';
-import { analyse, CHECKER_VERSION, faultsOf, inFrame, liveCount, type Finding, type Frame, type Movement, type MovementInfo, type Point, type Report, type RepResult, setupCheck, trimIdle } from '@/lib/form-check';
+import { FIRST_HINT, positionHint, readiness } from '@/lib/live-ready';
+import { analyse, CHECKER_VERSION, faultsOf, inFrame, liveCount,type Finding, type Frame, type Movement, type MovementInfo, type Point, type Report, type RepResult, setupCheck, trimIdle } from '@/lib/form-check';
 import { type Attempt, attemptOf, canAdvise, compareAttempts, failureText, labelOf, limitsOf, priority, rawChecks, setupCues, timeline, viewOf } from '@/lib/form-check-feedback';
 
 // shortcut: the WASM runtime and the model load from public CDNs (pinned versions); self-host them if a CDN is blocked.
@@ -997,13 +998,15 @@ function FaultList({ faults, show }: { faults: Finding[]; show: (t: number) => v
   );
 }
 
-// Live counting: a set can run this long, after a countdown to walk back from the phone.
+// Live counting: a set can run this long, after a countdown that starts once the camera has a steady view. Positioning gets as long.
 const LIVE_SECONDS = 120;
 const COUNTDOWN = 5;
 
+type Facing = 'user' | 'environment';
 type Live =
   | { step: 'idle' }
   | { step: 'starting' }
+  | { step: 'positioning' }
   | { step: 'countdown'; left: number }
   | { step: 'counting' }
   | { step: 'done'; frames: Frame[]; aspect: number }
@@ -1018,26 +1021,84 @@ function say(text: string) {
   speechSynthesis.speak(u);
 }
 
+function cameraWhy(e: unknown): string {
+  const name = e instanceof DOMException ? e.name : '';
+  if (name === 'NotAllowedError') return 'Camera access is off. Allow the camera for this site in your browser settings, then tap Start again.';
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'No camera was found. Try the other camera, or use a video instead.';
+  return 'The camera could not start. Close other apps that use it, then try again.';
+}
+
 /**
  * Count reps with the camera while the set happens, then check the set rep by rep. Nothing is recorded: only the pose points of
  * this set stay in memory, so "Show me" draws the stick figure at that moment instead of playing a video.
+ *
+ * While it runs, the same video and canvas elements fill the screen: only their wrapper's classes change, so the camera never
+ * restarts. Both use object-contain with the same pixel size, which keeps the whole picture visible and the skeleton on the body.
  */
 function LiveCheck({ info, admin, onBusy }: { info: MovementInfo; admin: boolean; onBusy: (busy: boolean) => void }) {
   const [state, setState] = useState<Live>({ step: 'idle' });
   const [count, setCount] = useState(0);
-  const [seen, setSeen] = useState(true);
+  // hint: how to get into position. notice: something about the camera itself, such as the phone being turned.
+  const [hint, setHint] = useState('');
+  const [notice, setNotice] = useState('');
   const [voice, setVoice] = useState(true);
-  const [facing, setFacing] = useState<'user' | 'environment'>('user');
+  const [facing, setFacing] = useState<Facing>('user');
   const [ratio, setRatio] = useState(9 / 16);
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const stopper = useRef<(() => void) | null>(null);
-  const voiceOn = useRef(voice);
+  const overlay = useRef<HTMLDivElement>(null);
+  const startButton = useRef<HTMLButtonElement>(null);
+  const results = useRef<HTMLDivElement>(null);
+  const opened = useRef(false);
+  /** The running camera. cancel: off, with no result. stop: off, and check the set if one was being counted. */
+  const session = useRef<{ cancel: () => void; stop: () => void; flip: () => void } | null>(null);
+  // Leaving the page turns the camera off. Next.js keeps a page it navigates away from alive but hidden, so this also puts the state
+  // back to idle: coming back must not show a set that is no longer running.
+  useLayoutEffect(
+    () => () => {
+      opened.current = false;
+      session.current?.cancel();
+    },
+    [],
+  );
+
+  const running = state.step === 'starting' || state.step === 'positioning' || state.step === 'countdown' || state.step === 'counting';
+  const finished = state.step === 'done';
+  // While the camera fills the screen, nothing behind it can scroll, take focus or be read out. Escape works like the Stop button.
   useEffect(() => {
-    voiceOn.current = voice;
-  }, [voice]);
-  // Leaving the page mid-set turns the camera off.
-  useEffect(() => () => stopper.current?.(), []);
+    const root = overlay.current;
+    if (!root) return;
+    if (!running) {
+      if (!opened.current) return;
+      opened.current = false;
+      if (finished) {
+        results.current?.focus({ preventScroll: true });
+        results.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else startButton.current?.focus();
+      return;
+    }
+    opened.current = true;
+    const behind: HTMLElement[] = [];
+    for (let el: HTMLElement = root; el !== document.body && el.parentElement; el = el.parentElement)
+      for (const other of el.parentElement.children)
+        if (other !== el && other instanceof HTMLElement && !other.inert) {
+          other.inert = true;
+          behind.push(other);
+        }
+    const page = document.documentElement;
+    const scroll = page.style.overflow;
+    page.style.overflow = 'hidden';
+    root.focus({ preventScroll: true });
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') session.current?.stop();
+    };
+    window.addEventListener('keydown', key);
+    return () => {
+      window.removeEventListener('keydown', key);
+      page.style.overflow = scroll;
+      for (const el of behind) el.inert = false;
+    };
+  }, [running, finished]);
 
   const movement = info.id;
   const report = useMemo(() => {
@@ -1052,120 +1113,265 @@ function LiveCheck({ info, admin, onBusy }: { info: MovementInfo; admin: boolean
   const [previous, setPrevious] = useState<Partial<Record<Movement, Attempt>>>({});
 
   async function start() {
+    if (session.current) return;
     if (report && !('error' in report)) {
       const attempt = attemptOf(info, report);
       setPrevious((p) => ({ ...p, [movement]: attempt }));
     }
     // Speaking inside the tap lets an iPhone talk later in the set.
-    if (voice) say('Get ready');
+    if (voice) say('Get into position');
+    setNotice('');
     if (!navigator.mediaDevices?.getUserMedia) return setState({ step: 'failed', why: 'This browser cannot open the camera here. Use a video instead.' });
     setState({ step: 'starting' });
     setCount(0);
     onBusy(true);
+
+    const v = video.current!;
+    const hold = !!info.hold;
     let stream: MediaStream | undefined;
     let marker: Awaited<ReturnType<typeof loadMarker>> | undefined;
     let lock: WakeLockSentinel | undefined;
+    let camera = facing;
     let stopped = false;
-    const v = video.current!;
-    const frames: Frame[] = [];
+    let switching = false;
+    // Each camera gets its own loop: a frame still due from the last one is ignored.
+    let turn = 0;
+    let phase: 'positioning' | 'countdown' | 'counting' = 'positioning';
     let aspect = 9 / 16;
-    const release = () => {
-      stopped = true;
+    let frames: Frame[] = [];
+    let check = readiness(movement);
+    let giveUpAt = 0;
+    let recordFrom = 0;
+    let lastMs = -1;
+    let left = 0;
+    let shown = 0;
+    let lastCount = 0;
+    let lastLive = 0;
+    let hiddenSince: number | undefined;
+    let said = '';
+    let saidAt = 0;
+
+    const closeCamera = () => {
       stream?.getTracks().forEach((t) => t.stop());
+      stream = undefined;
       v.srcObject = null;
+    };
+    const release = () => {
+      if (stopped) return;
+      stopped = true;
+      closeCamera();
       lock?.release().catch(() => undefined);
       marker?.close();
-      stopper.current = null;
+      marker = undefined;
+      if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+      session.current = null;
       onBusy(false);
+    };
+    const cancel = () => {
+      if (stopped) return;
+      release();
+      draw(canvas.current, null);
+      setState({ step: 'idle' });
+    };
+    const fail = (why: string) => {
+      if (stopped) return;
+      release();
+      draw(canvas.current, null);
+      setState({ step: 'failed', why });
     };
     const finish = () => {
       if (stopped) return;
       release();
       setState({ step: 'done', frames, aspect });
     };
-    // Leaving the page stops the camera with no result to show.
-    stopper.current = release;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 720 }, height: { ideal: 1280 } }, audio: false });
-    } catch (e) {
-      release();
-      const name = e instanceof DOMException ? e.name : '';
-      return setState({
-        step: 'failed',
-        why:
-          name === 'NotAllowedError'
-            ? 'Camera access is off. Allow the camera for this site in your browser settings, then tap Start again.'
-            : name === 'NotFoundError' || name === 'OverconstrainedError'
-              ? 'No camera was found. Try the other camera, or use a video instead.'
-              : 'The camera could not start. Close other apps that use it, then try again.',
-      });
-    }
-    try {
-      v.srcObject = stream;
-      await v.play();
-      aspect = v.videoWidth / v.videoHeight || aspect;
-      setRatio(aspect);
-      if (canvas.current) Object.assign(canvas.current, { width: v.videoWidth, height: v.videoHeight });
-      marker = await loadMarker();
-      if (stopped) return marker.close();
-      lock = await navigator.wakeLock?.request('screen').catch(() => undefined);
-    } catch (e) {
-      console.error('live count failed', e);
-      release();
-      return setState({ step: 'failed', why: 'The checker could not start. Check your connection, then try again. An older phone may not support it.' });
-    }
-    const pm = marker;
-    const recordFrom = clockNow() + COUNTDOWN * 1000;
-    let lastMs = -1;
-    let left = COUNTDOWN + 1;
-    let shown = 0;
-    let lastCount = 0;
-    let lastLive = 0;
-    let inView = true;
-    const hold = !!info.hold;
-    const loop = () => {
-      if (stopped) return;
-      const now = clockNow();
-      const ms = Math.max(Math.round(now), lastMs + 1);
-      lastMs = ms;
-      const pose = pm.detectForVideo(v, ms).landmarks[0] ?? null;
-      draw(canvas.current, pose);
-      const visible = inFrame(movement, pose);
-      if (visible !== inView) setSeen((inView = visible));
-      if (now < recordFrom) {
-        const l = Math.ceil((recordFrom - now) / 1000);
-        if (l !== left) setState({ step: 'countdown', left: (left = l) });
-      } else {
-        if (left > 0) {
-          left = 0;
-          setState({ step: 'counting' });
-          if (voiceOn.current) say('Go');
-        }
-        const t = (now - recordFrom) / 1000;
-        frames.push({ t, pose });
-        // The rules reread the whole set, so a few times a second is plenty.
-        if (now - lastLive > 250) {
-          lastLive = now;
-          const n = liveCount(movement, frames, aspect);
-          // Only up: the side being read can settle mid-set, and a count that drops back reads as a mistake.
-          if (n > lastCount) {
-            lastCount = n;
-            setCount(n);
-            // A hold says every 10 seconds; reps say each number.
-            if (voiceOn.current && (!hold || n >= shown + 10)) say(hold ? `${(shown = n - (n % 10))} seconds` : String(n));
-          }
-        }
-        if (t >= LIVE_SECONDS) return finish();
-      }
-      if ('requestVideoFrameCallback' in v) v.requestVideoFrameCallback(loop);
-      else requestAnimationFrame(loop);
-    };
-    setStop(() => finish);
-    loop();
-  }
 
-  const [stop, setStop] = useState<(() => void) | null>(null);
-  const running = state.step === 'starting' || state.step === 'countdown' || state.step === 'counting';
+    /** The canvas takes the camera's own pixel size, so both elements letterbox alike. True when the picture changed shape. */
+    const measure = () => {
+      if (!v.videoWidth || !v.videoHeight) return false;
+      const c = canvas.current;
+      if (c && (c.width !== v.videoWidth || c.height !== v.videoHeight)) Object.assign(c, { width: v.videoWidth, height: v.videoHeight });
+      const next = v.videoWidth / v.videoHeight;
+      if (Math.abs(next / aspect - 1) < 0.02) return false;
+      aspect = next;
+      setRatio(next);
+      return true;
+    };
+    const open = async (want: Facing) => {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: want, width: { ideal: 720 }, height: { ideal: 1280 } }, audio: false });
+      // Stopped while the permission question was open: this camera arrived too late, so turn it off here.
+      if (stopped) return s.getTracks().forEach((t) => t.stop());
+      stream = s;
+      const track = s.getVideoTracks()[0];
+      // Fires when the camera is unplugged or taken by another app, not when we stop it.
+      track?.addEventListener('ended', () => {
+        if (stopped || stream !== s) return;
+        if (phase !== 'counting') return fail('The camera stopped. Close other apps that use it, then try again.');
+        setNotice('The camera stopped, so the set ended there.');
+        finish();
+      });
+      v.srcObject = s;
+      await v.play();
+      if (stopped) return;
+      const real = track?.getSettings().facingMode;
+      camera = real === 'user' || real === 'environment' ? real : want;
+      setFacing(camera);
+      measure();
+    };
+
+    const position = () => {
+      phase = 'positioning';
+      setState({ step: 'positioning' });
+    };
+    /** Say a new hint, but let the last one finish; repeat one that still stands. */
+    const speakHint = (text: string, now: number) => {
+      if (!voice || now - saidAt < (text === said ? 8000 : 2500)) return;
+      said = text;
+      saidAt = now;
+      say(text);
+    };
+
+    const step = (pm: NonNullable<typeof marker>) => {
+      const now = clockNow();
+      if (phase === 'counting' && v.videoWidth && Math.abs(v.videoWidth / v.videoHeight / aspect - 1) >= 0.02) {
+        // The angles of one set all need the same picture shape. Keep the reps done so far.
+        setNotice('The phone was turned, so the set ended there.');
+        return finish();
+      }
+      if (measure()) position();
+      lastMs = Math.max(Math.round(now), lastMs + 1);
+      const pose = pm.detectForVideo(v, lastMs).landmarks[0] ?? null;
+      draw(canvas.current, pose);
+
+      if (phase !== 'counting') {
+        const view = check(pose, now / 1000, aspect);
+        if (phase === 'positioning') {
+          setHint(view.hint);
+          if (view.ready) {
+            phase = 'countdown';
+            recordFrom = now + COUNTDOWN * 1000;
+            left = 0;
+            setHint('');
+            if (voice) say(`Ready. Starting in ${COUNTDOWN}.`);
+          } else if (now >= giveUpAt) {
+            return fail('We could not get a steady view of you, so the camera was turned off. Check the setup tips above, then start again.');
+          } else speakHint(view.hint, now);
+        } else if (view.lost) {
+          // Out of view, or turned the wrong way: do not start a set the camera cannot read.
+          position();
+          setHint(view.hint);
+        }
+        if (phase !== 'countdown') return;
+        if (now < recordFrom) {
+          const l = Math.ceil((recordFrom - now) / 1000);
+          if (l !== left) setState({ step: 'countdown', left: (left = l) });
+          return;
+        }
+        phase = 'counting';
+        setState({ step: 'counting' });
+        if (voice) say('Go');
+      }
+
+      if (inFrame(movement, pose)) {
+        if (hiddenSince !== undefined) setHint('');
+        hiddenSince = undefined;
+      } else {
+        // A joint can hide for a moment in a good rep; only a longer gap is worth a message.
+        hiddenSince ??= now;
+        if (now - hiddenSince > 600) setHint((h) => h || (positionHint(movement, pose, aspect) ?? ''));
+      }
+      const t = (now - recordFrom) / 1000;
+      frames.push({ t, pose });
+      // The rules reread the whole set, so a few times a second is plenty.
+      if (now - lastLive > 250) {
+        lastLive = now;
+        const n = liveCount(movement, frames, aspect);
+        // Only up: the side being read can settle mid-set, and a count that drops back reads as a mistake.
+        if (n > lastCount) {
+          lastCount = n;
+          setCount(n);
+          // A hold says every 10 seconds; reps say each number.
+          if (voice && (!hold || n >= shown + 10)) say(hold ? `${(shown = n - (n % 10))} seconds` : String(n));
+        }
+      }
+      if (t >= LIVE_SECONDS) finish();
+    };
+    const loop = (id: number) => {
+      if (stopped || id !== turn || !marker) return;
+      try {
+        step(marker);
+      } catch (e) {
+        console.error('live count failed', e);
+        return fail('The checker stopped on this device. Close other tabs and apps, then try again.');
+      }
+      if (stopped) return;
+      if ('requestVideoFrameCallback' in v) v.requestVideoFrameCallback(() => loop(id));
+      else requestAnimationFrame(() => loop(id));
+    };
+
+    /** A fresh set on the camera that is now open. */
+    const begin = () => {
+      const now = clockNow();
+      switching = false;
+      frames = [];
+      check = readiness(movement);
+      shown = lastCount = lastLive = 0;
+      hiddenSince = undefined;
+      said = '';
+      saidAt = now;
+      giveUpAt = now + LIVE_SECONDS * 1000;
+      setCount(0);
+      setHint(FIRST_HINT);
+      position();
+      loop(++turn);
+    };
+
+    /** Swap cameras and go back to positioning. Many phones open only one camera at a time, so the old one closes first. */
+    const flip = async () => {
+      if (stopped || switching || !turn) return;
+      switching = true;
+      turn++;
+      phase = 'positioning';
+      const old = camera;
+      setNotice('');
+      setState({ step: 'starting' });
+      closeCamera();
+      draw(canvas.current, null);
+      try {
+        await open(old === 'user' ? 'environment' : 'user');
+      } catch {
+        if (stopped) return;
+        closeCamera();
+        try {
+          await open(old);
+          setNotice('The other camera could not open, so this one stays on.');
+        } catch (e) {
+          return fail(cameraWhy(e));
+        }
+      }
+      if (!stopped) begin();
+    };
+
+    session.current = { cancel, stop: () => (phase === 'counting' ? finish() : cancel()), flip: () => void flip() };
+    try {
+      await open(camera);
+    } catch (e) {
+      return fail(cameraWhy(e));
+    }
+    if (stopped) return;
+    try {
+      const loaded = await loadMarker();
+      if (stopped) return loaded.close();
+      marker = loaded;
+      const awake = await navigator.wakeLock?.request('screen').catch(() => undefined);
+      if (stopped) return void awake?.release().catch(() => undefined);
+      lock = awake;
+    } catch (e) {
+      if (stopped) return;
+      console.error('live count failed', e);
+      return fail('The checker could not start. Check your connection, then try again. An older phone may not support it.');
+    }
+    begin();
+  }
 
   function show(t: number) {
     if (state.step !== 'done') return;
@@ -1176,30 +1382,45 @@ function LiveCheck({ info, admin, onBusy }: { info: MovementInfo; admin: boolean
 
   const unit = info.hold ? 'seconds' : count === 1 ? 'rep' : 'reps';
   const mirror = facing === 'user' ? '-scale-x-100' : '';
+  const counting = state.step === 'counting';
+  const status = {
+    starting: 'Getting the camera and the checker ready…',
+    positioning: hint,
+    countdown: 'Get into your starting position.',
+    counting: hint || 'Counting. Stop when your set is done.',
+    idle: '',
+    done: '',
+    failed: '',
+  }[state.step];
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-12">
-      <div className="flex flex-col gap-4 lg:sticky lg:top-24">
-        <div className="relative mx-auto w-full overflow-hidden bg-ink" style={{ aspectRatio: ratio, maxWidth: `calc(70svh * ${ratio})` }}>
-          <video ref={video} muted playsInline autoPlay className={`block size-full object-cover ${mirror}`} aria-label="Your camera" />
-          <canvas ref={canvas} aria-hidden="true" className={`pointer-events-none absolute inset-0 size-full ${mirror}`} />
+      {/* Running: this same box covers the screen, above the site header (z-40). The picture takes all of it; the controls float in its corners, clear of the head and feet. */}
+      <div
+        ref={overlay}
+        role={running ? 'dialog' : undefined}
+        aria-modal={running ? true : undefined}
+        aria-label={running ? `Live ${info.name.toLowerCase()} check` : undefined}
+        tabIndex={running ? -1 : undefined}
+        className={running ? 'fixed inset-0 z-50 bg-ink text-paper outline-none' : 'flex flex-col gap-4 lg:sticky lg:top-24'}
+      >
+        <div
+          className={running ? 'absolute inset-0 overflow-hidden' : 'relative mx-auto w-full overflow-hidden bg-ink'}
+          style={running ? undefined : { aspectRatio: ratio, maxWidth: `calc(70svh * ${ratio})` }}
+        >
+          <video ref={video} muted playsInline autoPlay className={`absolute inset-0 block size-full object-contain ${mirror}`} aria-label="Your camera" />
+          <canvas ref={canvas} aria-hidden="true" className={`pointer-events-none absolute inset-0 size-full object-contain ${mirror}`} />
           {state.step === 'countdown' ? (
-            <p aria-live="assertive" className="absolute inset-0 m-0 flex flex-col items-center justify-center gap-2 bg-ink/50 text-center text-paper">
-              <span className="font-display text-[120px] leading-none">{state.left}</span>
-              <span className="text-[18px] font-semibold">Step back into position</span>
+            <p aria-live="assertive" className="absolute inset-0 m-0 flex items-center justify-center bg-ink/40 text-center text-paper [text-shadow:0_2px_16px_rgb(0_0_0/0.7)]">
+              <span className="font-display text-[clamp(160px,45vmin,420px)] leading-none tabular-nums">{state.left}</span>
             </p>
           ) : null}
-          {state.step === 'counting' ? (
-            <p className="absolute left-4 top-3 m-0 flex flex-col text-volt [text-shadow:0_2px_12px_rgb(0_0_0/0.6)]">
-              <span aria-live="polite" className="font-display text-[112px] leading-[0.85] tabular-nums">
+          {counting ? (
+            <p className="pointer-events-none absolute left-[max(12px,env(safe-area-inset-left))] top-[max(12px,env(safe-area-inset-top))] m-0 flex flex-col rounded-card bg-ink/75 px-3 pb-1.5 pt-2.5 text-volt">
+              <span aria-live="polite" className="font-display text-[clamp(88px,24vmin,220px)] leading-[0.85] tabular-nums">
                 {count}
               </span>
-              <span className="text-[18px] font-semibold uppercase tracking-wide">{unit}</span>
-            </p>
-          ) : null}
-          {(state.step === 'countdown' || state.step === 'counting') && !seen ? (
-            <p role="status" className="absolute inset-x-3 bottom-3 m-0 rounded-pill bg-paper px-4 py-2 text-center text-[15px] font-semibold text-ink">
-              Step back: show your whole body
+              <span className="text-[16px] font-semibold uppercase tracking-wide">{unit}</span>
             </p>
           ) : null}
           {state.step === 'idle' || state.step === 'failed' ? (
@@ -1207,17 +1428,43 @@ function LiveCheck({ info, admin, onBusy }: { info: MovementInfo; admin: boolean
           ) : null}
         </div>
         {running ? (
-          <button
-            type="button"
-            onClick={() => stop?.()}
-            disabled={state.step === 'starting'}
-            className="inline-flex min-h-14 w-full items-center justify-center rounded-pill bg-ink px-6 text-[18px] font-semibold text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-70"
-          >
-            {state.step === 'starting' ? 'Opening the camera…' : 'Stop and check my set'}
-          </button>
+          <>
+            {/* Top right, opposite the count, and narrow enough to leave the middle clear. While a set counts well only screen readers get the text. */}
+            <div
+              role="status"
+              className={
+                counting && !hint && !notice
+                  ? 'sr-only'
+                  : 'pointer-events-none absolute right-[max(12px,env(safe-area-inset-right))] top-[max(12px,env(safe-area-inset-top))] flex w-max max-w-[min(42vw,340px)] flex-col gap-1 rounded-card bg-ink/80 px-3 py-2.5 landscape:max-w-[min(28vw,340px)]'
+              }
+            >
+              <p className="m-0 text-[clamp(18px,5vmin,28px)] font-semibold leading-[1.2]">{status}</p>
+              {notice ? <p className="m-0 text-[14px] leading-[1.3] text-paper">{notice}</p> : null}
+            </div>
+            {/* One button in each bottom corner, so the feet stay visible between them. The short label is part of the full name. */}
+            <button
+              type="button"
+              onClick={() => session.current?.stop()}
+              aria-label={counting ? 'Stop and check' : 'Stop camera'}
+              className="absolute bottom-[max(12px,env(safe-area-inset-bottom))] left-[max(12px,env(safe-area-inset-left))] inline-flex min-h-14 min-w-20 items-center justify-center rounded-pill bg-volt px-5 text-[18px] font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper focus-visible:ring-[6px] focus-visible:ring-ink"
+            >
+              Stop
+            </button>
+            {/* aria-disabled, not disabled, so the button keeps the focus while the cameras swap. */}
+            <button
+              type="button"
+              onClick={() => session.current?.flip()}
+              aria-label={counting ? 'Flip and restart' : 'Flip camera'}
+              aria-disabled={state.step === 'starting'}
+              className="absolute bottom-[max(12px,env(safe-area-inset-bottom))] right-[max(12px,env(safe-area-inset-right))] inline-flex min-h-14 min-w-20 items-center justify-center rounded-pill border border-paper/60 bg-ink/80 px-5 text-[18px] font-semibold text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper focus-visible:ring-[6px] focus-visible:ring-ink aria-disabled:text-paper/60"
+            >
+              Flip
+            </button>
+          </>
         ) : (
           <>
             <button
+              ref={startButton}
               type="button"
               onClick={start}
               className="inline-flex min-h-14 w-full items-center justify-center rounded-pill bg-volt px-6 text-[18px] font-semibold text-ink transition-transform hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:translate-y-px"
@@ -1241,12 +1488,13 @@ function LiveCheck({ info, admin, onBusy }: { info: MovementInfo; admin: boolean
         )}
       </div>
 
-      <div aria-live="polite" className="flex flex-col gap-6">
+      <div ref={results} tabIndex={-1} aria-live="polite" className="flex scroll-mt-24 flex-col gap-6 outline-none">
+        {notice && !running ? <p className="m-0 rounded-card bg-mist p-5 text-[16px]">{notice}</p> : null}
         {state.step === 'idle' || running ? (
           <div className="flex flex-col gap-2 rounded-card bg-mist p-6">
             <p className="m-0 text-[18px] font-semibold">{running ? 'Counting while you train' : 'Count as you go'}</p>
             <p className="m-0 text-[16px] text-ink-soft">
-              Prop your phone up {info.camera === 'front' ? 'facing you' : 'side on to you'}, tap Start, and step back during the {COUNTDOWN}-second countdown. The checker counts each {info.hold ? 'second you hold the position' : 'rep as you finish it'}
+              Prop your phone up {info.camera === 'front' ? 'facing you' : 'side on to you'}, tap Start, and step back. The camera fills the screen and tells you how to get into view. Once it sees you steadily, a {COUNTDOWN}-second countdown starts. The checker counts each {info.hold ? 'second you hold the position' : 'rep as you finish it'}
               {voice ? ' and says it out loud' : ''}. Tap Stop when you are done to see which {info.hold ? 'moments' : 'reps'} could be better. It stops by itself after {LIVE_SECONDS / 60} minutes.
             </p>
           </div>
