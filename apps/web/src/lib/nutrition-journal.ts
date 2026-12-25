@@ -1,5 +1,6 @@
 // Food journal (docs/plans/nutrition-four-phases.md, phase 4). Pure: journal-store.ts does the reading and writing, on the device only.
 // Holds foods, grams, water and a goal the person chose. Never body weight, budget or allergies.
+import { logFood } from './log-foods';
 import { fits, foods, formatRupees, plateMinutes, plateTotals, toPaise, validBudget, validGrams, type Filters, type Food, type Item } from './nutrition-plate';
 
 export const journalModes = { simple: 'Simple', smart: 'Smart', advanced: 'Advanced' };
@@ -100,7 +101,10 @@ export function ownFood(id: string): OwnFood | null {
 
 type Nutrient = 'protein' | 'carbs' | 'fat' | 'kcal';
 /** Values for 100 g. Undefined when we do not know this food now. */
-const valuesOf = (id: string): Partial<Record<Nutrient, number | null>> | undefined => foods.find((f) => f.id === id) ?? ownFood(id) ?? undefined;
+const valuesOf = (id: string): Partial<Record<Nutrient, number | null>> | undefined => foods.find((f) => f.id === id) ?? logFood(id) ?? ownFood(id) ?? undefined;
+
+// Remove floating-point noise at half-gram boundaries after summing, never per serving.
+const stableTotal = (value: number) => Number(value.toFixed(8));
 
 /** The sum of one value where it is known. `amount` is null when no food has it, and `unknown` counts the foods left out. */
 export function knownTotal(meals: readonly Pick<Meal, 'items'>[], key: 'protein' | 'kcal'): { amount: number | null; unknown: number } {
@@ -111,10 +115,10 @@ export function knownTotal(meals: readonly Pick<Meal, 'items'>[], key: 'protein'
     if (value === null || value === undefined) unknown++;
     else amount = (amount ?? 0) + (value * grams) / 100;
   }
-  return { amount, unknown };
+  return { amount: amount === null ? null : stableTotal(amount), unknown };
 }
 
-/** `missing` counts foods that are not in our list: the person's own foods, and foods we no longer have. */
+/** `missing` counts foods the planner cannot use: those only in the log list, the person's own foods, and foods we no longer have. */
 export function itemsOf(meal: Pick<Meal, 'items'>, catalogue: readonly Food[] = foods): { items: Item[]; missing: number } {
   const items = meal.items.flatMap(([id, grams]) => {
     const food = catalogue.find((f) => f.id === id);
@@ -126,7 +130,7 @@ export function itemsOf(meal: Pick<Meal, 'items'>, catalogue: readonly Food[] = 
 export function mealText(meal: Pick<Meal, 'items'>): string {
   const { items, missing } = itemsOf(meal);
   const own = meal.items.flatMap(([id, grams]) => {
-    const food = ownFood(id);
+    const food = logFood(id) ?? ownFood(id);
     return food ? [`${food.name} ${grams} g`] : [];
   });
   const gone = missing - own.length;
@@ -146,6 +150,7 @@ export function totalsOf(meals: readonly Pick<Meal, 'items'>[]): Totals {
       else total[key] += (value * grams) / 100;
     }
   }
+  for (const key of ['protein', 'carbs', 'fat', 'kcal'] as const) total[key] = stableTotal(total[key]);
   return total;
 }
 

@@ -1,8 +1,9 @@
 'use client';
 
 import { Button, Checkbox, Input } from '@fitsphere/ui';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { parseEntry } from '@/lib/food-entry';
+import { cofid, logFood, logFoods } from '@/lib/log-foods';
 import { parseDecimal } from '@/lib/nutrition';
 import {
   KEEP_DAYS,
@@ -36,9 +37,17 @@ const warning = 'm-0 text-[15px] font-medium text-danger';
 /** The choice for a food that is not in our list. No food has this id. */
 const OWN = 'own';
 /** Amounts stay as typed text, so a half-typed number is never replaced. `id` is empty until the person picks a food. */
-type Row = { key: number; from: string; id: string; grams: string; name: string; protein: string; kcal: string; note: string };
+type Row = { key: number; from: string; id: string; grams: string; name: string; protein: string; kcal: string; note: string; /** The person is entering their own pack for a food we know. */ pack: boolean };
 type Draft = { id: string; slot: Slot; day: string; rows: Row[]; left: string };
 type NewRow = Partial<Omit<Row, 'key'>>;
+
+/** For the person's own foods and recipes we do not know every ingredient, so they count as a match too. */
+function mayHave(row: Row, exclude: readonly string[]): boolean {
+  const food = foodIn(row);
+  if (food) return isExcluded(food, exclude);
+  const allergens = logFood(row.id)?.allergens;
+  return row.id !== '' && (!allergens || allergens.some((a) => exclude.includes(a)));
+}
 
 /** Null when blank, undefined when it is not a number in range. */
 function optional(typed: string, max: number): number | null | undefined {
@@ -49,7 +58,7 @@ function optional(typed: string, max: number): number | null | undefined {
 
 const foodIn = (row: Row) => foods.find((f) => f.id === row.id);
 const gramsIn = (row: Row) => parseDecimal(row.grams);
-const labelOf = (row: Row) => foodIn(row)?.name ?? (cleanName(row.name) || row.from);
+const labelOf = (row: Row) => (foodIn(row) ?? logFood(row.id))?.name ?? (cleanName(row.name) || row.from);
 
 function problemIn(row: Row): string {
   if (!row.id) return 'Choose a food, or keep your own words.';
@@ -69,7 +78,7 @@ const itemIn = (row: Row): Meal['items'][number] => [
 
 /** What the person typed, as rows to check. Foods read as "no rice" are left out and named. */
 function readMeal(typed: string): { rows: NewRow[]; left: string } {
-  const found = parseEntry(typed);
+  const found = parseEntry(typed, 'log');
   const rows = found
     .filter((e) => !e.out)
     .map((e): NewRow => {
@@ -87,7 +96,7 @@ const rowsOf = (meal: Meal): NewRow[] =>
     const grams = String(amount);
     const own = ownFood(id);
     if (own) return { from: own.name, id: OWN, grams, name: own.name, protein: own.protein === null ? '' : String(own.protein), kcal: own.kcal === null ? '' : String(own.kcal) };
-    const food = foods.find((f) => f.id === id);
+    const food = foods.find((f) => f.id === id) ?? logFood(id);
     return food ? { from: food.name, id, grams } : { from: 'a food not in our list now', grams };
   });
 
@@ -110,6 +119,7 @@ function MissingNote({ meals }: { meals: readonly Pick<Meal, 'items'>[] }) {
 
 function ReviewRow({ row, excluded, tried, onEdit, onRemove }: { row: Row; excluded: boolean; tried: boolean; onEdit: (patch: Partial<Row>) => void; onRemove: () => void }) {
   const food = foodIn(row);
+  const reference = logFood(row.id);
   const grams = gramsIn(row);
   const name = labelOf(row);
   const problem = problemIn(row);
@@ -123,12 +133,13 @@ function ReviewRow({ row, excluded, tried, onEdit, onRemove }: { row: Row; exclu
           onChange={(e) => {
             const next = foods.find((f) => f.id === e.target.value);
             // Grams that belonged to another food in our list go. A weight typed for unknown words stays.
-            onEdit({ id: e.target.value, note: '', name: row.name || row.from, grams: food && next ? String(next.grams) : row.grams });
+            const grams = food && next ? String(next.grams) : (food || reference) && logFood(e.target.value) ? '' : row.grams;
+            onEdit({ id: e.target.value, note: '', name: row.name || row.from, grams, pack: false });
           }}
         >
           <option value="">Choose a food</option>
-          <option value={OWN}>Not in the list: {cleanName(row.name) || row.from}</option>
-          <FoodOptions list={foods} />
+          <option value={OWN}>{row.pack ? 'My pack' : 'Not in the list'}: {cleanName(row.name) || row.from}</option>
+          <FoodOptions list={foods} more={logFoods} />
         </Select>
         <label className="flex w-24 flex-none flex-col gap-2 text-[15px] font-medium">
           Grams
@@ -145,25 +156,38 @@ function ReviewRow({ row, excluded, tried, onEdit, onRemove }: { row: Row; exclu
       </div>
       {row.note ? <p className={text}>{row.note}</p> : null}
       {food ? <p className={hint}>{validGrams(grams) ? `About ${measureText({ food, grams })}` : `One portion is ${measureText(portion(food))}, about ${food.grams} g.`}</p> : null}
+      {reference ? (
+        <p className={hint}>
+          UK reference estimate: {reference.protein} g protein and {reference.kcal} calories in 100 g. Yours can differ.{' '}
+          <a href={cofid.url} className="underline underline-offset-4">
+            CoFID 2021, food {reference.code}
+          </a>
+        </p>
+      ) : null}
       {row.id === OWN ? (
         <div className="flex flex-col gap-2 rounded-card bg-mist p-3">
-          <p className={text}>We have no food values for this. Choose the closest food above, or keep it under your own name.</p>
+          <p className={text}>{row.pack ? 'Enter the values for 100 g from your pack. A blank value is not counted.' : 'We have no food values for this. Choose the closest food above, or keep it under your own name.'}</p>
           <Input label="Name" autoComplete="off" spellCheck={false} maxLength={60} value={row.name} onChange={(e) => onEdit({ name: e.target.value })} />
-          <details>
+          <details open={row.pack || undefined}>
             <summary className={summary}>Add values from the pack (optional)</summary>
             <div className="mt-1 grid grid-cols-2 items-end gap-3">
-              <Input label="Protein in 100 g" inputMode="decimal" autoComplete="off" value={row.protein} onChange={(e) => onEdit({ protein: e.target.value })} />
+              <Input label="Protein in 100 g" autoFocus={row.pack} inputMode="decimal" autoComplete="off" value={row.protein} onChange={(e) => onEdit({ protein: e.target.value })} />
               <Input label="Calories in 100 g" inputMode="decimal" autoComplete="off" value={row.kcal} onChange={(e) => onEdit({ kcal: e.target.value })} />
             </div>
           </details>
         </div>
       ) : null}
-      {excluded && food ? <p className={warning}>{food.name} has, or may have, something you leave out.</p> : null}
+      {excluded && (food || reference) ? <p className={warning}>{name} has, or may have, something you leave out.</p> : null}
       {tried && problem ? <p className={warning}>{problem}</p> : null}
       <div className="flex flex-wrap gap-2">
         {food && !validGrams(grams) ? (
           <Button size="small" variant="light" aria-label={`Use one portion of ${name}`} onClick={() => onEdit({ grams: String(food.grams), note: '' })}>
             Use one portion
+          </Button>
+        ) : null}
+        {reference ? (
+          <Button size="small" variant="light" aria-label={`Use my pack values for ${name}`} onClick={() => onEdit({ id: OWN, name: reference.name, note: '', pack: true })}>
+            Use my pack values
           </Button>
         ) : null}
         <button type="button" className="min-h-11 cursor-pointer text-[14px] underline underline-offset-4" aria-label={`Remove ${name} from this meal`} onClick={onRemove}>
@@ -175,13 +199,31 @@ function ReviewRow({ row, excluded, tried, onEdit, onRemove }: { row: Row; exclu
 }
 
 /** Nothing is logged until the person presses Save meal. Budget, time and diet are for planning, so they are not used here. */
-function Review({ draft, today, exclude, onChange, onAdd, onBack, onSave }: { draft: Draft; today: string; exclude: readonly string[]; onChange: (draft: Draft) => void; onAdd: (row: NewRow) => void; onBack: () => void; onSave: (meal: Meal) => void }) {
+function Review({ draft, today, exclude, onChange, onAdd, onBack, onSave }: { draft: Draft; today: string; exclude: readonly string[]; onChange: (draft: Draft) => void; onAdd: (row: NewRow) => void; onBack: () => void; onSave: (meal: Meal) => Promise<void> }) {
+  const [pending, setPending] = useState(false);
+  async function submit() {
+    if (pending) return;
+    setTried(true);
+    if (!ready || !safe) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener('beforeunload', warn);
+    setPending(true);
+    try {
+      await onSave({ id: draft.id, day, slot: draft.slot, items });
+    } finally {
+      window.removeEventListener('beforeunload', warn);
+      setPending(false);
+    }
+  }
   const [tried, setTried] = useState(false);
   const [checked, setChecked] = useState('');
   const { rows } = draft;
   const ready = rows.length > 0 && rows.every((row) => !problemIn(row));
   // With foods to leave out, a match or a food we know nothing about needs a clear yes. A changed list needs a new one.
-  const risky = exclude.length ? rows.filter((row) => row.id === OWN || foods.some((f) => f.id === row.id && isExcluded(f, exclude))) : [];
+  const risky = exclude.length ? rows.filter((row) => mayHave(row, exclude)) : [];
   const risk = risky.length ? [...exclude, '/', ...risky.map((row) => `${row.id} ${row.name}`)].join('|') : '';
   const safe = !risk || checked === risk;
   const days = [today, addDays(today, -1)];
@@ -190,71 +232,68 @@ function Review({ draft, today, exclude, onChange, onAdd, onBack, onSave }: { dr
   const items = rows.filter((row) => !problemIn(row)).map(itemIn);
 
   return (
-    <section aria-labelledby="check-meal" className={`${panel} flex flex-col gap-4`}>
-      <div>
-        <h2 id="check-meal" ref={focusOnOpen} tabIndex={-1} className={title}>
-          Check your meal
-        </h2>
-        <p className={hint}>Amounts are estimates. Oil, ghee and salt are not counted.{draft.left ? ` Left out: ${draft.left}.` : ''}</p>
-      </div>
-      <ul className="m-0 flex list-none flex-col p-0 empty:hidden">
-        {rows.map((row) => (
-          <ReviewRow
-            key={row.key}
-            row={row}
-            tried={tried}
-            excluded={risky.includes(row)}
-            onEdit={(patch) => onChange({ ...draft, rows: rows.map((r) => (r.key === row.key ? { ...r, ...patch } : r)) })}
-            onRemove={() => onChange({ ...draft, rows: rows.filter((r) => r.key !== row.key) })}
-          />
-        ))}
-      </ul>
-      <FoodPicker label="Add another food" action="Add" grey list={foods} onPick={(f) => onAdd({ from: f.name, id: f.id, grams: String(f.grams) })} />
-      <div className="grid grid-cols-2 gap-3">
-        <Select label="Meal" value={draft.slot} onChange={(e) => onChange({ ...draft, slot: e.target.value as Slot })}>
-          {Object.entries(slots).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </Select>
-        <Select label="Day" value={day} onChange={(e) => onChange({ ...draft, day: e.target.value })}>
-          {days.map((d, i) => (
-            <option key={d} value={d}>
-              {i ? 'Yesterday' : 'Today'}, {dayLabel(d)}
-            </option>
-          ))}
-        </Select>
-      </div>
-      {items.length ? (
+    <section aria-labelledby="check-meal" className={panel}>
+      <fieldset disabled={pending} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
         <div>
-          <p className="m-0 text-[17px] font-semibold">{countText([{ items }])}</p>
-          <MissingNote meals={[{ items }]} />
+          <h2 id="check-meal" ref={focusOnOpen} tabIndex={-1} className={title}>
+            Check your meal
+          </h2>
+          <p className={hint}>Amounts are estimates. Oil, ghee or salt that you add is not counted.{draft.left ? ` Left out: ${draft.left}.` : ''}</p>
         </div>
-      ) : null}
-      {risk ? (
-        <div className="rounded-card bg-danger-soft p-4">
-          <p className={warning}>Allergy check: {risky.map(labelOf).join(', ')}. This may have a food you leave out. We only know the main allergens, so check the label.</p>
-          <Checkbox label="I checked. Log it anyway." checked={safe} onChange={(e) => setChecked(e.target.checked ? risk : '')} />
+        <ul className="m-0 flex list-none flex-col p-0 empty:hidden">
+          {rows.map((row) => (
+            <ReviewRow
+              key={row.key}
+              row={row}
+              tried={tried}
+              excluded={risky.includes(row)}
+              onEdit={(patch) => onChange({ ...draft, rows: rows.map((r) => (r.key === row.key ? { ...r, ...patch } : r)) })}
+              onRemove={() => onChange({ ...draft, rows: rows.filter((r) => r.key !== row.key) })}
+            />
+          ))}
+        </ul>
+        <FoodPicker label="Add another food" action="Add" grey list={foods} onPick={(f) => onAdd({ from: f.name, id: f.id, grams: String(f.grams) })} more={logFoods} onPickMore={(f) => onAdd({ from: f.name, id: f.id, note: 'How much? Enter the grams.' })} />
+        <div className="grid grid-cols-2 gap-3">
+          <Select label="Meal" value={draft.slot} onChange={(e) => onChange({ ...draft, slot: e.target.value as Slot })}>
+            {Object.entries(slots).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </Select>
+          <Select label="Day" value={day} onChange={(e) => onChange({ ...draft, day: e.target.value })}>
+            {days.map((d, i) => (
+              <option key={d} value={d}>
+                {i ? 'Yesterday' : 'Today'}, {dayLabel(d)}
+              </option>
+            ))}
+          </Select>
         </div>
-      ) : null}
-      <p role="alert" className={`${warning} empty:hidden`}>
-        {tried && !ready ? (rows.length ? 'Fix the marked foods first.' : 'Add a food first.') : tried && !safe ? 'Confirm the allergy check first.' : ''}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="volt"
-          onClick={() => {
-            setTried(true);
-            if (ready && safe) onSave({ id: draft.id, day, slot: draft.slot, items });
-          }}
-        >
-          Save meal
-        </Button>
-        <Button variant="light" onClick={onBack}>
-          Back
-        </Button>
-      </div>
+        {items.length ? (
+          <div>
+            <p className="m-0 text-[17px] font-semibold">{countText([{ items }])}</p>
+            <MissingNote meals={[{ items }]} />
+          </div>
+        ) : null}
+        {risk ? (
+          <div className="rounded-card bg-danger-soft p-4">
+            <p className={warning}>Allergy check: {risky.map(labelOf).join(', ')}. This may have a food you leave out. We only know the main allergens, so check the label.</p>
+            <Checkbox label="I checked. Log it anyway." checked={safe} onChange={(e) => setChecked(e.target.checked ? risk : '')} />
+          </div>
+        ) : null}
+        <p role="alert" className={`${warning} empty:hidden`}>
+          {tried && !ready ? (rows.length ? 'Fix the marked foods first.' : 'Add a food first.') : tried && !safe ? 'Confirm the allergy check first.' : ''}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="volt" onClick={submit}>
+            {pending ? 'Saving…' : 'Save meal'}
+          </Button>
+          <Button variant="light" onClick={onBack}>
+            Back
+          </Button>
+        </div>
+      </fieldset>
+      {pending ? <p role="status" className={hint}>Saving your meal. Keep this page open.</p> : null}
     </section>
   );
 }
@@ -336,10 +375,10 @@ export function MealLog({ store, today, exclude, quiet }: { store: JournalStore;
   // Counts changes that remove the pressed button, so focus moves on and is not lost.
   const [back, setBack] = useState(0);
   const [done, setDone] = useState(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (back) box.current?.focus();
   }, [back]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (done) heading.current?.focus();
   }, [done]);
 
@@ -348,7 +387,7 @@ export function MealLog({ store, today, exclude, quiet }: { store: JournalStore;
   const recent = recentMeals(meals);
   const earlier = [...new Set([...meals.map((m) => m.day), ...Object.keys(water)])].filter((day) => day !== today).sort().reverse();
 
-  const withKey = (row: NewRow): Row => ({ from: '', id: '', grams: '', name: '', protein: '', kcal: '', note: '', ...row, key: nextKey.current++ });
+  const withKey = (row: NewRow): Row => ({ from: '', id: '', grams: '', name: '', protein: '', kcal: '', note: '', pack: false, ...row, key: nextKey.current++ });
   // The id is made here, so pressing Save meal twice still logs one meal.
   const open = (rows: NewRow[], left = '') => setDraft({ id: newId(), slot: slotAt(new Date().getHours()), day: today, rows: rows.map(withKey), left });
 
@@ -376,6 +415,7 @@ export function MealLog({ store, today, exclude, quiet }: { store: JournalStore;
   );
 
   return (
+    <>
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr] lg:items-start">
       <div className="flex min-w-0 flex-col gap-3">
         {draft ? (
@@ -511,5 +551,17 @@ export function MealLog({ store, today, exclude, quiet }: { store: JournalStore;
         </div>
       ) : null}
     </div>
+    <p className={`${hint} mt-5`}>
+      Food values: USDA FoodData Central. Foods marked UK reference: Public Health England,{' '}
+      <a href={cofid.url} className="underline underline-offset-4">
+        Composition of Foods Integrated Dataset 2021
+      </a>
+      . Contains public sector information licensed under the{' '}
+      <a href={cofid.licence} className="underline underline-offset-4">
+        Open Government Licence v3.0
+      </a>
+      .
+    </p>
+    </>
   );
 }

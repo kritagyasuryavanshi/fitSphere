@@ -2,6 +2,7 @@
 
 import { Button } from '@fitsphere/ui';
 import { useCallback, useId, useState, type ComponentProps, type ReactNode } from 'react';
+import type { LogFood } from '@/lib/log-foods';
 import { partLabels, type Food, type Part } from '@/lib/nutrition-plate';
 
 export const panel = 'rounded-card border border-line bg-paper p-4 md:p-5';
@@ -28,8 +29,8 @@ export function Select({ label, children, ...props }: ComponentProps<'select'> &
   );
 }
 
-export function FoodOptions({ list }: { list: readonly Food[] }) {
-  return parts.map((part) => {
+export function FoodOptions({ list, more = [] }: { list: readonly Food[]; more?: readonly LogFood[] }) {
+  const groups = parts.map((part) => {
     const inPart = list.filter((f) => f.part === part);
     return inPart.length ? (
       <optgroup key={part} label={partLabels[part]}>
@@ -41,6 +42,20 @@ export function FoodOptions({ list }: { list: readonly Food[] }) {
       </optgroup>
     ) : null;
   });
+  return (
+    <>
+      {groups}
+      {more.length ? (
+        <optgroup label="Indian foods (UK reference)">
+          {more.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.name}
+            </option>
+          ))}
+        </optgroup>
+      ) : null}
+    </>
+  );
 }
 
 /** A closed section that can leave out its long lists until it first opens. After that they stay, so choices are kept. */
@@ -59,22 +74,24 @@ export function LazyDetails({ className, title, children }: { className?: string
 }
 
 /** Choose a food, then press the button. The choice is dropped if the food leaves the list. */
-export function FoodPicker({ label, action, list, onPick, grey }: { label: string; action: string; list: readonly Food[]; onPick: (food: Food) => void; grey?: boolean }) {
+export function FoodPicker({ label, action, list, onPick, more = [], onPickMore, grey }: { label: string; action: string; list: readonly Food[]; onPick: (food: Food) => void; more?: readonly LogFood[]; onPickMore?: (food: LogFood) => void; grey?: boolean }) {
   const [id, setId] = useState('');
   const food = list.find((f) => f.id === id);
+  const extra = more.find((f) => f.id === id);
   return (
     <div className="flex items-end gap-2">
-      <Select label={label} value={food ? id : ''} onChange={(e) => setId(e.target.value)}>
+      <Select label={label} value={food || extra ? id : ''} onChange={(e) => setId(e.target.value)}>
         <option value="">Choose a food</option>
-        <FoodOptions list={list} />
+        <FoodOptions list={list} more={more} />
       </Select>
       <Button
         size="small"
         variant={grey ? 'grey' : 'ink'}
         className="min-h-12"
-        aria-disabled={!food}
+        aria-disabled={!food && !extra}
         onClick={() => {
           if (food) onPick(food);
+          if (extra) onPickMore?.(extra);
           setId('');
         }}
       >

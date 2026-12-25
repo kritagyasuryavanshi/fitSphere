@@ -158,6 +158,23 @@ describe('foods that are not in our list', () => {
     expect(totalsOf(meals).protein).toBeCloseTo(12.69, 6);
     expect(totalsOf(meals).partial).toBe(true);
   });
+  it('rounds totals after summing fractional servings', () => {
+    const meals = Array.from({ length: 10 }, (_, i) => meal(String(i), today, [['cofid-2021:19-565', 100]]));
+    expect(knownTotal(meals, 'protein').amount).toBe(146);
+    expect(totalsOf(meals).protein).toBe(146);
+  });
+  it('counts foods from the log list, also after saving, and keeps them off a planned plate', () => {
+    const id = 'cofid-2021:12-495';
+    const [small, large] = [100, 150].map((grams) => totalsOf([meal('a', today, [[id, grams]])]));
+    expect([small.protein, small.kcal, small.partial]).toEqual([26, 328, false]);
+    expect([large.protein, large.kcal]).toEqual([39, 492]);
+    const example = meal('b', today, [['roti', 80], ['dal', 120], [id, 100]]);
+    expect(Math.round(totalsOf([example]).protein)).toBe(46);
+    expect(Math.round(totalsOf([example]).kcal)).toBe(705);
+    expect(mealText(example)).toContain('Plain paneer 100 g');
+    expect(parseJournal(serializeJournal({ epoch: 'e1', journal: journal({ meals: [example] }) }))?.journal.meals).toEqual([example]);
+    expect(checkRepeat(example, base).problems.join(' ')).toContain('cannot use');
+  });
   it('is not put on a planned plate, where its price and allergens are unknown', () => {
     expect(checkRepeat(meal('a', today, [[paneer, 50]]), base).problems.join(' ')).toContain('cannot use');
   });
