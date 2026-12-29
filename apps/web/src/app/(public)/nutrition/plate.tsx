@@ -84,15 +84,51 @@ function MoreTools({ children }: { children: ReactNode }) {
   const box = useRef<HTMLDetailsElement>(null);
   const plate = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const reveal = () => {
-      // Many browsers open it and scroll by themselves. Scrolling again later would move the page under a person's tap.
-      if (window.location.hash !== '#plate' || !box.current || box.current.open) return;
-      box.current.open = true;
-      plate.current?.scrollIntoView();
+    const details = box.current;
+    const target = plate.current;
+    if (!details || !target) return;
+    let frame = 0;
+    // WebKit can look for #plate again just after load. Two frames let one full layout pass before the id returns.
+    const restoreAfterLayout = () => {
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(restore);
+      });
     };
-    reveal();
-    window.addEventListener('hashchange', reveal);
-    return () => window.removeEventListener('hashchange', reveal);
+    // Puts the id back, cancels any restore still waiting, and says whether the id was missing.
+    function restore() {
+      window.removeEventListener('load', restoreAfterLayout);
+      cancelAnimationFrame(frame);
+      if (!target || target.id === 'plate') return false;
+      target.id = 'plate';
+      return true;
+    }
+    const reveal = (idWasMissing: boolean) => {
+      // Many browsers open it and scroll by themselves. Scrolling again later would move the page under a person's tap.
+      // If the id was missing, the browser had nothing to scroll to, so do it here even when the box is already open.
+      if (window.location.hash !== '#plate' || (details.open && !idWasMissing)) return;
+      details.open = true;
+      target.scrollIntoView();
+    };
+    // A person chose to move, to #plate or away from it, so the id returns now. A stalled load may never bring it back.
+    const onHashChange = () => reveal(restore());
+    // Right after DOMContentLoaded the browser goes to #plate and clears focus, which can close a phone keyboard.
+    // If a person is already using a control, hide the target until loading settles. Otherwise the browser acts as usual.
+    // There is no time limit: an early return of the id could take focus while the person is still typing.
+    const keepFocus = () => {
+      const active = document.activeElement;
+      if (window.location.hash !== '#plate' || !active || active === document.body) return;
+      target.removeAttribute('id');
+      window.addEventListener('load', restoreAfterLayout, { once: true });
+    };
+
+    reveal(false);
+    window.addEventListener('hashchange', onHashChange);
+    if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', keepFocus, { once: true });
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+      document.removeEventListener('DOMContentLoaded', keepFocus);
+      restore();
+    };
   }, []);
   return (
     <details ref={box}>

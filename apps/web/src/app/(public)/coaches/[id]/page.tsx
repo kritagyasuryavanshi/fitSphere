@@ -130,7 +130,7 @@ async function Coach({ params }: PageProps<'/coaches/[id]'>) {
                       View your coaching
                     </Link>
                   ) : !market.data ? (
-                    <span className="inline-flex min-h-12 items-center rounded-pill bg-ink-soft px-7 text-[16px] font-medium text-mist">Hiring opens soon</span>
+                    <span className="inline-flex min-h-12 items-center rounded-pill bg-ink-soft px-7 text-[16px] font-medium text-mist">Hiring is closed during the beta</span>
                   ) : room.data ? (
                     <Link href={viewer ? `/hire/${id}` : '/sign-in'} className={buttonClass({ variant: 'volt' })}>
                       Hire {name.data}

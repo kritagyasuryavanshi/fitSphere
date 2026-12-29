@@ -2,6 +2,7 @@ import { indiaToday } from '@fitsphere/core';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { movementFor } from '@/lib/form-check';
 import type { Numbers, PrescriptionType } from '@/lib/program-draft';
 import { isUuid } from '@/lib/programs';
 import { isIsoDate, lastTime, playable } from '@/lib/session-player';
@@ -26,7 +27,7 @@ async function Session({ params, searchParams }: PageProps<'/session/[id]'>) {
   const sched = scheduled[0];
   if (!sched) notFound();
 
-  const [session, items, log, programs, starter, best] = await Promise.all([
+  const [session, items, log, programs, starter, best, basics] = await Promise.all([
     supabase.from('program_sessions').select('week, day, title').eq('id', id).single(),
     supabase
       .from('session_items')
@@ -45,8 +46,9 @@ async function Session({ params, searchParams }: PageProps<'/session/[id]'>) {
     supabase.rpc('program_is_starter', { program: sched.program_id }),
     // Up to yesterday, so the sets logged now do not move the plan under the athlete.
     supabase.rpc('best_lifts', { athlete: viewer.userId, before: today }),
+    supabase.from('athlete_basics').select('injury_notes').eq('user_id', viewer.userId).maybeSingle(),
   ]);
-  for (const r of [session, items, log, programs, starter, best]) if (r.error) throw r.error;
+  for (const r of [session, items, log, programs, starter, best, basics]) if (r.error) throw r.error;
   if (!playable(items.data!)) notFound();
   const program = programs.data!.find((p) => p.program_id === sched.program_id);
 
@@ -62,6 +64,7 @@ async function Session({ params, searchParams }: PageProps<'/session/[id]'>) {
       cue: it.cue,
       title: c?.title ?? 'No longer in the library',
       href: c?.athletes_only ? `/videos/${it.item_id}` : live ? `/learn/${c.disciplines!.category_id}/${c.slug}` : null,
+      check: (c && movementFor(c.slug)) ?? null,
     };
   });
   const itemLogs = log.data?.item_logs ?? [];
@@ -113,6 +116,7 @@ async function Session({ params, searchParams }: PageProps<'/session/[id]'>) {
       title={name}
       line={line}
       coach={starter.data ? null : program?.coach_name || 'Your coach'}
+      careful={!!basics.data?.injury_notes}
       drills={drills}
       logged={logged}
       sets={sets}

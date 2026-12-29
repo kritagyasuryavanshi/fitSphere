@@ -108,7 +108,7 @@ export async function signInWithEmail(page: Page, email: string) {
  * A coach (named Vikram) with one program, published unless told otherwise, and its invite path.
  * Rows go in through the service role to keep specs short; joining goes through the real screens.
  */
-type SeedSession = { day: number; title: string; items: { slug: string; type: 'rounds' | 'time' | 'sets'; prescription: Record<string, number>; cue?: string }[] };
+export type SeedSession = { day: number; title: string; items: { slug: string; type: 'rounds' | 'time' | 'sets'; prescription: Record<string, number>; cue?: string }[] };
 
 export async function coachWithProgram(
   title: string,

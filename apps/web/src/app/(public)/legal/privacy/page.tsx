@@ -32,9 +32,10 @@ const sections: Sections = [
     'What stays only in your browser',
     [
       'Workouts you log in Train outside a program are saved in the browser you use, under your account: the exercises, sets, reps, loads, rounds, and when you started and finished. It keeps an open workout and your last 50 finished ones.',
-      'The food journal in Nutrition is saved only if you turn on saving. It then keeps your meals, amounts, water, protein goal and chosen view in that browser, with any food names and pack values you type. If you leave saving off, the journal is gone when you close or reload the page.',
-      'These records are not sent to FitSphere or your coach, and “Download my data” does not include them. They are not encrypted, so someone else who can use your browser may be able to see them.',
-      'To erase workouts, open Train, finish or discard any open workout, then choose “Erase this history” if it shows. To erase the food journal, open Nutrition, then “More tools”, then “Journal settings”, then “Erase my journal”. Do this in each browser you used.',
+      'While you do a planned session, your browser keeps your place, the numbers you typed, and any set that has not reached us yet, under your account. A waiting set is sent when you are online and signed in to the same account again. Your place and typed numbers stay until you start another session or clear this site’s data.',
+      'The food journal in Food is saved only if you turn on saving. It then keeps your meals, amounts, water, protein goal and chosen view in that browser, with any food names and pack values you type. If you leave saving off, the journal is gone when you close or reload the page.',
+      'Your workouts in Train and your food journal are not sent to FitSphere or your coach, and “Download my data” does not include them. They are not encrypted, so someone else who can use your browser may be able to see them.',
+      'To erase workouts, open Train, finish or discard any open workout, then choose “Erase this history” if it shows. To erase the food journal, open Food, then “More tools”, then “Journal settings”, then “Erase my journal”. Do this in each browser you used.',
       'Clearing this site’s data in your browser settings also removes them. Logging out or deleting your account does not, so erase them before you delete your account.',
     ],
   ],

@@ -37,6 +37,7 @@ test('a coach shares a YouTube video with their athletes without a review, and o
   const india = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
   await db.from('enrollments').insert({ program_id: program!.id, athlete_id: await userIdByEmail(athleteEmail), start_date: india });
   await athlete.goto('/today');
+  await athlete.getByText('See what is in it').click();
   await athlete.getByRole('link', { name: title }).click();
   await expect(athlete.getByText('From your coach, not reviewed by FitSphere')).toBeVisible();
   await expect(athlete.getByRole('button', { name: /Play the video/ })).toBeVisible();

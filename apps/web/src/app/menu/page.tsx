@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Menu · FitSphere' };
 const links = [
   { href: '/learn', label: 'Learn' },
   { href: '/exercises', label: 'Exercises' },
-  { href: '/nutrition', label: 'Nutrition' },
+  { href: '/nutrition', label: 'Food' },
   { href: '/form-check', label: 'Form check' },
   { href: '/programs', label: 'Programs' },
   { href: '/coaches', label: 'Coaches' },
@@ -23,7 +23,8 @@ const links = [
 
 export default function MenuPage() {
   return (
-    <div className="fixed inset-0 z-20 flex flex-col overflow-y-auto bg-paper">
+    <main className="fixed inset-0 z-20 flex flex-col overflow-y-auto bg-paper">
+      <h1 className="sr-only">Menu</h1>
       <div className="flex items-center justify-between border-b border-line py-2 pl-4 pr-2">
         <Link href="/" className="font-display text-[24px] uppercase">
           FitSphere
@@ -48,6 +49,6 @@ export default function MenuPage() {
           Log in
         </Link>
       </div>
-    </div>
+    </main>
   );
 }

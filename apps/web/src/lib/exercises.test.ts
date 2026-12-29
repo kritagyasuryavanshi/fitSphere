@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alsoWorks, exercises, filterChoices, filterExercises, findExercise, lessonFor, lessonSlugs, muscleGroups, toExercise, mainTargets, muscleLabel, muscleParts, searchWords, slugOf, suggestQuery } from './exercises';
+import { alsoWorks, exercises, filterChoices, filterExercises, findExercise, lessonFor, lessonSlugs, muscleGroups, toExercise, hindiFor, mainTargets, muscleLabel, muscleParts, searchWords, slugOf, suggestQuery } from './exercises';
 import { GROUP_PARTS, PARTS } from './exercise-parts';
 
 const raw = {
@@ -118,6 +118,29 @@ describe('search words', () => {
     expect(slugs('barbell squats')).toEqual(slugs('barbell squat'));
     // "lats" is a muscle, not a part of "flat" or "plate".
     expect(find('lats').every((e) => e.primaryNames.includes('lats') || /lats/i.test(e.name))).toBe(true);
+  });
+});
+
+describe('hindiFor', () => {
+  const all = exercises();
+
+  it('knows the everyday Hindi names, in both scripts', () => {
+    expect(hindiFor('dand')).toEqual({ q: 'push up', close: true });
+    expect(hindiFor('Dand workout')).toEqual({ q: 'push up', close: true });
+    expect(hindiFor('दंड')?.q).toBe('push up');
+    expect(hindiFor('uthak baithak')?.q).toBe('bodyweight squat');
+    expect(hindiFor('chhati')).toEqual({ q: 'chest', close: false });
+  });
+
+  it('says nothing for a word it does not know, or one that is only part of the search', () => {
+    for (const q of ['', 'squat', 'dandruff', 'dand bench', 'toString', 'constructor']) expect(hindiFor(q), q).toBeNull();
+  });
+
+  it('only points at searches that find that movement', () => {
+    expect(filterExercises(all, { q: 'push up' }).every((e) => /push.?up/i.test(e.name))).toBe(true);
+    expect(filterExercises(all, { q: 'push up' })[0]!.name).toBe('Pushups');
+    expect(filterExercises(all, { q: hindiFor('rassi')!.q }).map((e) => e.name)).toContain('Rope Jumping');
+    expect(filterExercises(all, { q: 'bodyweight squat' })[0]!.name).toBe('Bodyweight Squat');
   });
 });
 

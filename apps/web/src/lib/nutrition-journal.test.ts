@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { logFoods } from './log-foods';
 import {
   MAX_WATER_ML,
   accountFrom,
@@ -174,6 +175,30 @@ describe('foods that are not in our list', () => {
     expect(mealText(example)).toContain('Plain paneer 100 g');
     expect(parseJournal(serializeJournal({ epoch: 'e1', journal: journal({ meals: [example] }) }))?.journal.meals).toEqual([example]);
     expect(checkRepeat(example, base).problems.join(' ')).toContain('cannot use');
+  });
+  it('counts the Indian paneer estimates at 100, 150 and 200 g', () => {
+    // Worked out by hand from three pack labels, the USDA ingredient values and the assumed cooked weights.
+    const cases: [string, [protein: number, fat: number, carbs: number, kcal: number]][] = [
+      ['paneer', [18.2, 23.6667, 3.8667, 301.3333]],
+      ['paneer-bhurji', [10.6489, 18.7926, 5.5204, 231.4074]],
+      ['palak-paneer', [7.3822, 10.6927, 4.863, 140.9479]],
+      ['dry-paneer-tikka', [17.9943, 27.9206, 4.5702, 340.6984]],
+    ];
+    for (const [slug, [protein, fat, carbs, kcal]] of cases)
+      for (const grams of [100, 150, 200]) {
+        const t = totalsOf([meal('a', today, [[`fitsphere-2026-12:${slug}`, grams]])]);
+        for (const [got, want] of [[t.protein, protein], [t.fat, fat], [t.carbs, carbs], [t.kcal, kcal]]) expect(got, `${slug} ${grams}`).toBeCloseTo((want * grams) / 100, 3);
+        expect(t.partial).toBe(false);
+      }
+  });
+  it('still opens a saved meal with all 47 UK foods, with the same totals', () => {
+    const uk = logFoods.filter((f) => f.id.startsWith('cofid-2021:'));
+    expect(uk).toHaveLength(47);
+    const saved = meal('a', today, uk.map((f) => [f.id, 100]));
+    const [read] = parseJournal(serializeJournal({ epoch: 'e1', journal: journal({ meals: [saved] }) }))!.journal.meals;
+    // Summed from the CoFID table before the Indian estimates were added.
+    expect(totalsOf([read])).toMatchObject({ protein: 309.5, kcal: 8166, partial: false });
+    expect(mealText(read)).not.toContain('not in our list');
   });
   it('is not put on a planned plate, where its price and allergens are unknown', () => {
     expect(checkRepeat(meal('a', today, [[paneer, 50]]), base).problems.join(' ')).toContain('cannot use');

@@ -89,8 +89,10 @@ describe('the saved rest', () => {
     };
     vi.stubGlobal('sessionStorage', { getItem: blocked, setItem: blocked, removeItem: blocked });
     expect(() => saveRest(scope, rest(), NOW)).not.toThrow();
-    expect(readRest(scope, NOW)).toBeNull();
+    // It still runs, until a refresh.
+    expect(readRest(scope, NOW + 20_000)?.remainingMs).toBe(70_000);
     expect(clearRest).not.toThrow();
+    expect(readRest(scope, NOW)).toBeNull();
 
     // Some browsers throw on touching sessionStorage at all.
     vi.unstubAllGlobals();
@@ -98,8 +100,9 @@ describe('the saved rest', () => {
     Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, get: blocked });
     try {
       expect(() => saveRest(scope, rest(), NOW)).not.toThrow();
-      expect(readRest(scope, NOW)).toBeNull();
+      expect(readRest(scope, NOW)?.remainingMs).toBe(90_000);
       expect(clearRest).not.toThrow();
+      expect(readRest(scope, NOW)).toBeNull();
     } finally {
       if (own) Object.defineProperty(globalThis, 'sessionStorage', own);
       else Reflect.deleteProperty(globalThis, 'sessionStorage');

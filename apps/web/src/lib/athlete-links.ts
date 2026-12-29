@@ -13,7 +13,7 @@ export function athleteLinks(aiOn: boolean): NavItem[] {
     { href: '/today', label: 'Today', icon: 'calendar' },
     { href: '/learn', label: 'Explore', icon: 'play' },
     { href: '/train', label: 'Train', icon: 'dumbbell' },
-    { href: '/nutrition', label: 'Nutrition', icon: 'bowl' },
+    { href: '/nutrition', label: 'Food', icon: 'bowl' },
     { href: '/progress', label: 'Progress', icon: 'bars' },
     { href: '/exercises', label: 'Exercises', desktop: true },
     { href: '/form-check', label: 'Form check', desktop: true },

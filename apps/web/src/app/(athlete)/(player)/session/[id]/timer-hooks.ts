@@ -1,7 +1,9 @@
 'use client';
 
 import { tick, type TimerState } from '@fitsphere/core';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { accountChanged } from '@/app/(athlete)/(shell)/train/store';
+import { clearRest, readRest } from '@/lib/rest-timer';
 
 /** Keeps the screen on while active, where the browser supports it. The lock drops when the tab hides, so it is taken again on return. */
 export function useWakeLock(active: boolean) {
@@ -54,4 +56,44 @@ export function useTicking(timer: TimerState | null, setTimer: (f: (t: TimerStat
       last.current = now;
       return change(tick(t, passed));
     });
+}
+
+/** The rest saved for this scope, worked out from its start each time, so a locked phone or a reload loses nothing. */
+export function useRest(userId: string, scope: string) {
+  const [over, setOver] = useState('');
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      if (!readRest(scope)) return () => {};
+      const id = setInterval(() => {
+        // Logged out in another tab: the rest goes, and nothing says it ended.
+        if (accountChanged(userId)) clearRest();
+        else if (!readRest(scope)) {
+          setOver(scope);
+          navigator.vibrate?.([200, 100, 200]);
+        }
+        if (!readRest(scope)) clearInterval(id);
+        notify();
+      }, 200);
+      return () => {
+        clearInterval(id);
+        // Next.js keeps a page we leave and shows it again on return: "Rest over" would be old news by then.
+        setOver('');
+      };
+    },
+    [scope, userId],
+  );
+  const seconds = useSyncExternalStore(
+    subscribe,
+    () => Math.ceil((readRest(scope)?.remainingMs ?? 0) / 1000),
+    () => 0,
+  );
+  useWakeLock(seconds > 0);
+  return {
+    seconds,
+    over: over === scope,
+    end: () => {
+      clearRest();
+      setOver(scope);
+    },
+  };
 }

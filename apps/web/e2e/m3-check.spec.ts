@@ -33,23 +33,26 @@ test.describe('Milestone check M3', () => {
     await expect(log.locator('output')).toHaveText('2');
     await log.getByLabel('Technique 4 of 5').check({ force: true });
     await log.getByLabel('Effort 7 of 10').check({ force: true });
-    await log.getByRole('button', { name: 'Save and finish' }).click();
+    await log.getByRole('button', { name: 'Save and see summary' }).click();
+    await page.getByRole('button', { name: 'Finish session' }).click();
     await expect(page.getByRole('heading', { name: 'Session done.' })).toBeVisible();
     await expect(page.locator('dl[aria-label="Summary"]')).toContainText('Rounds2 / 2');
 
     // S&C: two sets of 10 at 16 kg.
     await page.goto('/today');
     await page.getByRole('link', { name: 'Start session: Strength' }).click();
-    const sets = page.getByRole('region', { name: 'Your sets' });
+    await page.getByRole('button', { name: 'Full log' }).click();
     for (const n of [1, 2]) {
-      const form = sets.getByRole('form', { name: `Set ${n}` });
-      await form.getByLabel('Reps').fill('10');
-      await form.getByLabel('Load (kg)').fill('16');
-      await form.getByLabel('Effort 7 of 10').check({ force: true });
-      await form.getByRole('button', { name: `Log set ${n}` }).click();
-      if (n === 1) await sets.getByRole('button', { name: 'Skip rest' }).click();
+      await page.getByLabel(`Set ${n} reps`).fill('10');
+      await page.getByLabel(`Set ${n} weight in kg`).fill('16');
+      await page.getByLabel(new RegExp(`^Set ${n} effort`)).selectOption('7');
+      await page.clock.runFor(1000);
+      await page.getByRole('main').getByRole('button', { name: `Log set ${n}` }).click();
     }
-    await sets.getByRole('button', { name: 'Finish session' }).click();
+    await page.clock.runFor(1000);
+    await page.getByRole('button', { name: 'See summary' }).click();
+    await page.clock.runFor(1000);
+    await page.getByRole('button', { name: 'Finish session' }).click();
     const summary = page.locator('dl[aria-label="Summary"]');
     await expect(summary).toContainText('Sets2');
     await expect(summary).toContainText('Volume320 kg');

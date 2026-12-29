@@ -45,15 +45,22 @@ export function FoodOptions({ list, more = [] }: { list: readonly Food[]; more?:
   return (
     <>
       {groups}
-      {more.length ? (
-        <optgroup label="Indian foods (UK reference)">
-          {more.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.name}
-            </option>
-          ))}
-        </optgroup>
-      ) : null}
+      {(
+        [
+          ['Indian paneer foods (estimates)', more.filter((f) => !f.code)],
+          ['Indian foods (UK reference)', more.filter((f) => f.code)],
+        ] as const
+      ).map(([label, list]) =>
+        list.length ? (
+          <optgroup key={label} label={label}>
+            {list.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+              </option>
+            ))}
+          </optgroup>
+        ) : null,
+      )}
     </>
   );
 }

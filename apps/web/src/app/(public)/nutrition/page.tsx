@@ -1,6 +1,7 @@
 import { buttonClass } from '@fitsphere/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { unstable_rethrow } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense, type CSSProperties } from 'react';
 import { db } from '@/lib/db';
@@ -13,13 +14,51 @@ export const metadata: Metadata = {
   description: 'Type what you ate and see its protein and calories. Plan a meal for your budget, with protein and water calculators and simple guides to eating for training. No meal plans.',
 };
 
+// The total wait for the guides, retries included. The page keeps loading until they settle, which can hold up the meal box.
+const GUIDES_DEADLINE_MS = 3000;
+
+// Returns null on failure. An error thrown here would reach the route error boundary and remove Plate, losing an unsaved meal.
+async function loadGuides() {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    // The abort stops the request. The race ends the wait even if the request or a retry ignores the abort.
+    const deadline = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error('Nutrition guides deadline passed'));
+        controller.abort();
+      }, GUIDES_DEADLINE_MS);
+    });
+    const { data, error } = await Promise.race([
+      db().from('content_items').select('slug, title, summary').eq('kind', 'guide').eq('status', 'published').order('title').abortSignal(controller.signal),
+      deadline,
+    ]);
+    if (!error) return data;
+    console.error('Nutrition guides query failed', error.code);
+  } catch (error) {
+    // Next's own control-flow errors must pass through.
+    unstable_rethrow(error);
+    console.error('Nutrition guides request failed');
+  } finally {
+    clearTimeout(timer);
+  }
+  return null;
+}
+
 async function Guides() {
   await connection();
-  const { data, error } = await db().from('content_items').select('slug, title, summary').eq('kind', 'guide').eq('status', 'published').order('title');
-  if (error) throw error;
+  const guides = await loadGuides();
+  if (!guides) {
+    // No reload advice: reloading could lose an unsaved meal.
+    return (
+      <p role="status" className="m-0 min-h-[160px] text-[16px] text-ink-soft">
+        The guides aren’t available right now. You can keep logging your meal.
+      </p>
+    );
+  }
   return (
     <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
-      {data.map((g) => (
+      {guides.map((g) => (
         <li key={g.slug}>
           <Link href={`/learn/sc/${g.slug}`} className="lift flex h-full flex-col gap-2 rounded-card border border-line bg-paper p-5 hover:border-ink">
             <span className="text-[20px] font-semibold">{g.title}</span>
@@ -40,9 +79,9 @@ export default function NutritionPage() {
     <main>
       {/* "Log meal" on Today links here. */}
       <section id="log" data-enter className="hero -mt-[65px] bg-ink pt-[65px] text-paper">
-        <div className="wrap flex flex-col gap-2 py-6 md:py-10">
+        <div className="wrap flex flex-col gap-1 py-4 md:gap-2 md:py-10">
           {/* No fade on the title and text: they are the largest first paint, so they show at once. It also names the meal box below. */}
-          <h1 id="log-title" className="m-0 font-display text-[44px] font-normal uppercase leading-[0.94] md:text-[72px]">
+          <h1 id="log-title" className="m-0 font-display text-[36px] font-normal uppercase leading-[0.94] md:text-[72px]">
             What did you eat?
           </h1>
           <p className="m-0 text-[16px] text-mist">Type it, check it, save it. Nothing is sent to us.</p>
@@ -50,7 +89,7 @@ export default function NutritionPage() {
       </section>
 
       <section aria-label="Meal log and tools" className="bg-mist">
-        <div className="wrap flex flex-col gap-5 py-5 md:py-10">
+        <div className="wrap flex flex-col gap-5 py-4 md:py-10">
           <Plate />
           <NutritionDisclaimer />
         </div>

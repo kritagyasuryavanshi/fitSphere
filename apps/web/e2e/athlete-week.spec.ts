@@ -75,8 +75,8 @@ test('someone with two roles finds the other side on their account page', async 
   const both = await createUser(['athlete', 'coach']);
   await signInWithEmail(page, both.email);
   await page.goto('/account');
-  const things = page.getByRole('navigation', { name: 'Your things' });
+  const things = page.getByRole('navigation', { name: 'Your other pages' });
   await expect(things.getByRole('link', { name: /Coach tools/ })).toHaveAttribute('href', '/coach');
   await expect(things.getByRole('link', { name: /Your training/ })).toHaveAttribute('href', '/today');
-  await expect(things.getByRole('link', { name: /Form check/ })).toHaveAttribute('href', '/form-check');
+  await expect(page.getByRole('navigation', { name: 'Training', exact: true }).getByRole('link', { name: /Form check/ })).toHaveAttribute('href', '/form-check');
 });

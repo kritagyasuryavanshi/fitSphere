@@ -62,6 +62,7 @@ test.describe('Today', () => {
     await expect(jab).toContainText(/Boxing · Boxing Fundamentals \d+, week 1 · Vikram/);
     await expect(jab).toContainText('3 × 2 min · rest 45 s');
     await expect(jab).toContainText('Snap it back to the chin.');
+    await jab.getByText('See what is in it').click();
     await expect(jab.getByRole('link', { name: 'The Jab' })).toHaveAttribute('href', '/learn/boxing/jab');
     const power = sessions.getByRole('article', { name: 'Rotational power' });
     await expect(power).toContainText(/Strength & Conditioning · Ring Engine \d+, week 1 · Ananya/);

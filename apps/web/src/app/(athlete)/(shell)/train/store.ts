@@ -36,18 +36,22 @@ export function useTrainStore(userId: string) {
   const raw = useSyncExternalStore(subscribe, () => read(userId), () => null);
   const store = useMemo(() => parseStore(raw), [raw]);
   const [notice, setNotice] = useState('');
+  /** The last change was not saved, so the notice must be seen. */
+  const [failed, setFailed] = useState(false);
 
+  const refuse = (why: string) => {
+    setNotice(why);
+    setFailed(true);
+    return false;
+  };
   const save = (write: () => void): boolean => {
-    if (accountChanged(userId)) {
-      setNotice('The account in this browser changed. Nothing was saved. Reload the page.');
-      return false;
-    }
+    if (accountChanged(userId)) return refuse('The account in this browser changed. Nothing was saved. Reload the page.');
     try {
       write();
     } catch {
-      setNotice('Your browser did not let us save this. Nothing was changed.');
-      return false;
+      return refuse('Your browser did not let us save this. Nothing was changed.');
     }
+    setFailed(false);
     refresh();
     return true;
   };
@@ -57,14 +61,14 @@ export function useTrainStore(userId: string) {
     /** Something is saved, but we cannot read it. */
     damaged: store === null,
     notice,
+    failed,
     /** True when it was saved. Works on the newest saved copy, which another tab may have changed. */
     change: (edit: (s: Store) => Store, message = ''): boolean => {
       const now = parseStore(read(userId));
       const next = now && edit(now);
       if (!next || next === now) {
-        setNotice('Nothing was changed. This workout may be open or finished in another tab.');
         refresh();
-        return false;
+        return refuse('Nothing was changed. This workout may be open or finished in another tab.');
       }
       return save(() => {
         localStorage.setItem(storeKey(userId), serializeStore(next));

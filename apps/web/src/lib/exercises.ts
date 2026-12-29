@@ -199,6 +199,30 @@ function musclesNamed(text: string): string[] {
   return COMMON.get(text) ?? (one ? [one] : []);
 }
 
+// Everyday Hindi names, in both scripts, for movements and muscles this list has. A name maps to a search, never to a claim
+// that two movements are the same: a dand moves in an arc and a baithak lifts the heels, so those are marked close.
+const HINDI = new Map(
+  (
+    [
+      ['push up', true, 'dand, dands, dand lagana, hindu push up, hindu push ups, hindu pushup, hindu pushups, दंड, दण्ड'],
+      ['bodyweight squat', true, 'baithak, baithaks, uthak baithak, uthak bethak, bethak, hindu squat, hindu squats, बैठक, उठक बैठक'],
+      ['rope jumping', false, 'rassi, rassi kudna, rassi koodna, skipping rope, रस्सी, रस्सी कूदना'],
+      ['chest', false, 'chhati, chati, chaati, seena, छाती, सीना'],
+      ['back', false, 'peeth, pith, पीठ'],
+      ['shoulders', false, 'kandha, kandhe, कंधा, कंधे'],
+      ['legs', false, 'pair, tang, taang, पैर, टांग'],
+      ['abs', false, 'pet, पेट'],
+      ['biceps', false, 'dola, dole, dolle, डोले'],
+      ['glutes', false, 'kulha, kulhe, कूल्हे'],
+    ] as const
+  ).flatMap(([q, close, names]) => names.split(', ').map((name) => [name, { q, close }] as const)),
+);
+
+/** What to search for when the whole search is a Hindi name we know. `close`: the nearest movement here, not the same one. */
+export function hindiFor(q: string): { q: string; close: boolean } | null {
+  return HINDI.get(searchWords(q).join(' ')) ?? null;
+}
+
 /** "dumbbells" also means "dumbbell". Muscle names stay whole ("lats" is not "lat", as in "flat"), and so do short words ("rows"). */
 const singular = (word: string) => (word.length > 4 && /[^s]s$/.test(word) && !musclesNamed(word).length ? word.slice(0, -1) : word);
 
@@ -256,8 +280,10 @@ export function filterExercises(list: Exercise[], f: ExerciseFilter): Exercise[]
     const ranks = new Map(found.map((e) => [e, rank(e)]));
     return [...found].sort((a, b) => ranks.get(a)! - ranks.get(b)!);
   }
-  // An exercise named for the search comes before one that only uses that equipment or muscle.
-  return words.length ? [...found].sort((a, b) => Number(!words.every((w) => inName(a, w))) - Number(!words.every((w) => inName(b, w)))) : found;
+  // The exercise with exactly this name first ("Pushups" for "push up"), then names that hold it, then its equipment or muscle.
+  const bare = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/s$/, '');
+  const place = (e: Exercise) => (bare(e.name) === bare(words.join('')) ? 0 : words.every((w) => inName(e, w)) ? 1 : 2);
+  return words.length ? [...found].sort((a, b) => place(a) - place(b)) : found;
 }
 
 /** The choices each filter offers, from the data itself. */

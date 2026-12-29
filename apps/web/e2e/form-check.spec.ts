@@ -63,8 +63,8 @@ test('admins get a filming guide for every movement waiting for calibration; ath
 test('live counting swaps the video picker for the camera counter', async ({ page }) => {
   // CI has no camera or pose model, so this checks the page around the counter; the counting rules are unit tested.
   await page.goto('/form-check?m=squat');
-  await page.getByText('Count live with the camera').click();
-  await expect(page.getByRole('radio', { name: 'Count live with the camera' })).toBeChecked();
+  await page.getByText('Use the camera').click();
+  await expect(page.getByRole('radio', { name: 'Use the camera' })).toBeChecked();
   await expect(page.getByRole('heading', { level: 2, name: 'Count live' })).toBeVisible();
   await expect(page.getByText('Choose a video')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Start counting' })).toBeVisible();
@@ -155,7 +155,7 @@ test('the live camera fills the screen with the same video, uncropped, and Stop 
   // The pose model never arrives, so the check stays at its first step.
   await page.route(POSE_FILES, () => {});
   await page.goto('/form-check?m=squat');
-  await page.getByText('Count live with the camera').click();
+  await page.getByText('Use the camera').click();
   await page.locator('video').evaluate((v) => v.setAttribute('data-same', 'yes'));
   const startButton = page.getByRole('button', { name: 'Start counting' });
   await startButton.click();
@@ -202,7 +202,7 @@ test('the live camera turns off when the checker cannot load', async ({ page }) 
   await fakeCamera(page);
   await page.route(POSE_FILES, (r) => r.abort());
   await page.goto('/form-check?m=squat');
-  await page.getByText('Count live with the camera').click();
+  await page.getByText('Use the camera').click();
   await page.getByRole('button', { name: 'Start counting' }).click();
   await expect(page.getByText(/The checker could not start/)).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -212,7 +212,7 @@ test('the live camera turns off when the checker cannot load', async ({ page }) 
 test('a camera allowed only after Stop is turned off at once', async ({ page }) => {
   await fakeCamera(page, true);
   await page.goto('/form-check?m=squat');
-  await page.getByText('Count live with the camera').click();
+  await page.getByText('Use the camera').click();
   await page.getByRole('button', { name: 'Start counting' }).click();
   await page.getByRole('button', { name: 'Stop camera' }).click();
   await page.evaluate(() => (window as unknown as { giveCamera: () => void }).giveCamera());

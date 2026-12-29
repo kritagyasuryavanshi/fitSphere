@@ -1,10 +1,10 @@
 // Typed, scanned and photo food entry (docs/plans/nutrition-four-phases.md, phase 3). Pure and on the device: nothing is stored or sent.
 // The rule everywhere: a word we do not know, or an amount that could mean two things, is a question for the person and never a guess.
-import { logFood, logFoods, type LogFood } from './log-foods';
+import { isPlainTikka, logFood, logFoods, plainTikka, type LogFood } from './log-foods';
 import { parseDecimal } from './nutrition';
 import { foods, measureText, portion, validGrams, type Food } from './nutrition-plate';
 
-type Unit = 'g' | 'kg' | 'ml' | 'bowl' | 'glass' | 'slice' | 'handful' | 'piece' | 'block' | 'other';
+type Unit = 'g' | 'kg' | 'ml' | 'bowl' | 'glass' | 'slice' | 'handful' | 'piece' | 'block' | 'plate' | 'other';
 type Word = { raw: string } & (
   | { kind: 'num'; value: number; article?: boolean }
   /** "sava do" is 2 + ¼. `alone` is its value with no number after it. */
@@ -33,7 +33,7 @@ export type Catalogue = 'plate' | 'log';
 /** Built when something is first read, so opening the page does not wait for it. A later word replaces an earlier one. */
 const dictionaries: Partial<Record<Catalogue, Map<string, Meaning>>> = {};
 const buildDictionary = (catalogue: Catalogue) => {
-  const extra = catalogue === 'log' ? logFoods.map((f): [string, Meaning] => [f.name + ', ' + f.words, { kind: 'food', id: f.id }]) : [];
+  const extra = catalogue === 'log' ? [[plainTikka, { kind: 'unknown' }] as [string, Meaning], ...logFoods.filter((f) => f.words).map((f): [string, Meaning] => [f.name + ', ' + f.words, { kind: 'food', id: f.id }])] : [];
   return new Map([...vocabulary, ...extra].flatMap(([words, meaning]) => words.split(',').map((w): [string, Meaning] => [clean(w.trim()), meaning])));
 };
 
@@ -99,7 +99,8 @@ put('slice, slices, स्लाइस', { kind: 'unit', unit: 'slice' });
 put('handful, handfuls, mutthi, muthi, मुट्ठी', { kind: 'unit', unit: 'handful' });
 put('piece, pieces, pc, pcs, tukda, tukde, टुकड़ा, टुकड़े', { kind: 'unit', unit: 'piece' });
 put('block, blocks', { kind: 'unit', unit: 'block' });
-put('cup, cups, कप, plate, plates, प्लेट, spoon, spoons, tbsp, tsp, chammach, चम्मच, packet, packets, पैकेट', { kind: 'unit', unit: 'other' });
+put('plate, plates, प्लेट', { kind: 'unit', unit: 'plate' });
+put('cup, cups, कप, spoon, spoons, tbsp, tsp, chammach, चम्मच, packet, packets, पैकेट', { kind: 'unit', unit: 'other' });
 
 put('and, aur, और, with, plus, saath, sath, साथ', { kind: 'and' });
 put('|', { kind: 'stop' });
@@ -171,15 +172,22 @@ function segmentsOf(words: Word[]): Word[][] {
 
 const isAmount = (w: Word) => w.kind === 'num' || w.kind === 'mark' || w.kind === 'unit';
 
-/** "Palak paneer" and "aloo paratha" are dishes of their own, so foods side by side become one unknown word when one is from the log list. */
+/** "Roti palak paneer" is a roti and a dish we know. Together they are not one new dish. */
+const besideDish = (id: string) => id === 'roti' || id === 'rice' || logFood(id)?.recipe !== undefined;
+
+/** "Paneer tikka" has no food values until the person says dry or gravy, but it is one dish. Only the meal log knows the name. */
+const isDish = (w: Word) => w.kind === 'food' || isPlainTikka(w.raw);
+
+/** "Matar paneer" and "aloo paratha" are dishes of their own, so foods side by side become one unknown word when one is from the log list. */
 function joinDishes(segment: Word[]): Word[] {
   const joined: Word[] = [];
   for (let i = 0; i < segment.length; ) {
     let end = i;
     while (end < segment.length && !isAmount(segment[end]) && segment[end].kind !== 'no') end++;
     const run = segment.slice(i, end);
-    const ids = run.flatMap((w) => (w.kind === 'food' ? [w.id] : []));
-    if (ids.length > 1 && ids.some(logFood)) joined.push({ kind: 'unknown', raw: run.filter((w) => w.kind !== 'fill').map((w) => w.raw).join(' ') });
+    const dishes = run.filter(isDish);
+    const apart = run.every((w) => w.kind === 'fill' || w.kind === 'size' || (w.kind === 'food' ? besideDish(w.id) : isDish(w)));
+    if (dishes.length > 1 && dishes.some((w) => w.kind !== 'food' || logFood(w.id)) && !apart) joined.push({ kind: 'unknown', raw: run.filter((w) => w.kind !== 'fill').map((w) => w.raw).join(' ') });
     else joined.push(...run);
     if (end < segment.length) joined.push(segment[end]);
     i = end + 1;
@@ -192,13 +200,16 @@ function groupsOf(segment: Word[]): Word[][] {
   const groups: Word[][] = [[]];
   let hasFood = false;
   for (const word of segment) {
-    if (hasFood && (isAmount(word) || word.kind === 'food')) {
+    if (hasFood && (isAmount(word) || isDish(word))) {
       groups.push([]);
       hasFood = false;
     }
     groups[groups.length - 1].push(word);
-    hasFood ||= word.kind === 'food';
+    hasFood ||= isDish(word);
   }
+  // "2 roti paneer bhurji 150g": the weight at the end is for the food just before it, when that one has no amount yet.
+  const [before, end] = groups.slice(-2);
+  if (end && !end.some((w) => isDish(w) || w.kind === 'unknown') && !before.some(isAmount)) groups.splice(-2, 2, [...before, ...end]);
   return groups;
 }
 
@@ -220,6 +231,8 @@ function ownUnit(food: Food): Unit | 'each' {
   return (['bowl', 'glass', 'slice', 'handful', 'block'] as const).find((u) => one.includes(u)) ?? 'each';
 }
 
+export const HOW_MUCH = 'How much? Enter the grams.';
+
 /** Undefined when this measure does not suit the food, such as "2 dal" or "1 cup rice". */
 function gramsOf(food: Food | LogFood, count: number, units: Unit[]): number | undefined {
   if (units.length > 1) return undefined;
@@ -235,12 +248,18 @@ function gramsOf(food: Food | LogFood, count: number, units: Unit[]): number | u
   return undefined;
 }
 
+export type Count = { n: number; of: 'piece' | 'bowl' | 'plate' };
+
 export type Entry = {
   /** The person's own words. */
   text: string;
   /** Empty when the person must choose. */
   id: string;
   grams?: number;
+  /** The grams were typed as a weight, not worked out from a count or a bowl. */
+  weighed?: boolean;
+  /** How many, when that is clear and the weight is not: only the size is left to ask. */
+  count?: Count;
   /** What to check. Empty when the food and amount are both clear. */
   notes: string[];
   /** Read as "no rice": never added. */
@@ -270,7 +289,7 @@ function entryFrom(group: Word[], { trusted, negated, several, bare }: { trusted
   const named = group.find((w) => w.kind === 'food');
   const food = named?.kind === 'food' ? foodOf(named.id) : undefined;
   // "No rice" and "no paneer" are clear. "Dal without butter" is not a food to leave out.
-  if (negated && !several && !(food && unknown.length)) return { text, id: food?.id ?? '', notes: [], out: true };
+  if (negated && !several && !(food && unknown.length)) return { text, id: food?.id ?? '', weighed: false, notes: [], out: true };
 
   const notes: string[] = [];
   if (negated) notes.push('We read a "no" or "without" here. Check which food it belongs to.');
@@ -279,31 +298,42 @@ function entryFrom(group: Word[], { trusted, negated, several, bare }: { trusted
 
   const count = countOf(group);
   let grams: number | undefined;
+  const units = [...new Set(group.flatMap((w) => (w.kind === 'unit' ? [w.unit] : [])))];
+  const weighed = units.length === 1 && (units[0] === 'g' || units[0] === 'kg');
   if (food) {
-    const units = [...new Set(group.flatMap((w) => (w.kind === 'unit' ? [w.unit] : [])))];
     const raw = food.state === 'cooked' && group.some((w) => w.kind === 'raw');
     const typed = count === undefined || Number.isNaN(count) ? undefined : gramsOf(food, count, units);
     if (raw) notes.push('Weights here are after cooking. Enter the cooked grams.');
-    else if (count === undefined) notes.push('grams' in food ? `How much? One portion is ${measureText(portion(food))}, about ${food.grams} g.` : 'How much? Enter the grams.');
+    else if (count === undefined) notes.push('grams' in food ? `How much? One portion is ${measureText(portion(food))}, about ${food.grams} g.` : HOW_MUCH);
     else if (typed === undefined || !trusted || group.some((w) => w.kind === 'size')) notes.push('The amount is not clear. Enter the grams.');
     else if (!validGrams(typed)) notes.push('Enter an amount from 1 to 1000 g.');
     else grams = toTenth(typed);
   }
-  if (unknown.length) return { text, id: '', notes, out: false, ...(negated ? {} : { own: ownFrom(group, trusted) }) };
+  const [unit = 'piece'] = units;
+  const counted = grams === undefined && trusted && !negated && units.length < 2 && count && !group.some((w) => w.kind === 'raw') && (unit === 'piece' || unit === 'bowl' || unit === 'plate') ? { count: { n: count, of: unit } } : {};
+  if (unknown.length) return { text, id: '', ...counted, weighed, notes, out: false, ...(negated ? {} : { own: ownFrom(group, trusted) }) };
   const portionOnly = food && 'grams' in food && bare && !negated && !group.some((w) => w.kind === 'raw' || w.kind === 'size');
-  return { text, id: food?.id ?? '', grams, notes, out: false, ...(portionOnly ? { portion: food.grams } : {}) };
+  return { text, id: food?.id ?? '', grams, weighed: weighed && grams !== undefined, ...counted, notes, out: false, ...(portionOnly ? { portion: food.grams } : {}) };
 }
+
+/** "2 roti palak paneer": a bare count can only be of the roti. A weight or a bowl could be for the whole meal, so it is asked for. */
+const isRotiCount = (group: Word[]) => group.some((w) => w.kind === 'food' && w.id === 'roti') && group.every((w) => w.kind !== 'unit' && w.kind !== 'unknown') && isAmount(group.find((w) => w.kind !== 'fill')!);
+
+const MEAL = /(^|\s)(khana|khaana|khane|thali|meal|food|lunch|dinner|tiffin|breakfast|nashta|खाना|थाली|नाश्ता)(\s|$)/i;
+/** "Normal ghar ka khana" names a meal and no food in it, so there is nothing to estimate yet. */
+export const onlyMeal = (text: string) => MEAL.test(text) && parseEntry(text, 'log').every((e) => !e.id && !e.out);
 
 /** Reads a meal in English, Hindi or Hinglish. Every result still needs the person to confirm it. */
 export function parseEntry(text: string, catalogue: Catalogue = 'plate'): Entry[] {
   return segmentsOf(read(text, catalogue)).map(joinDishes).flatMap((segment) => {
     const groups = groupsOf(segment);
-    const several = segment.filter((w) => w.kind === 'food').length > 1;
+    const several = segment.filter(isDish).length > 1;
     // "2 roti 1 bowl dal" is clear. "Roti 2 dal 1 bowl" and "1 bowl dal chawal" are not.
     const first = segment.find((w) => w.kind !== 'fill');
-    const trusted = !several || (first !== undefined && isAmount(first) && groups.every((g) => g.some((w) => w.kind === 'food') && g.some(isAmount)));
+    const trusted = !several || (first !== undefined && isAmount(first) && groups.every((g) => g.some(isDish) && g.some(isAmount)));
+    const negated = segment.some((w) => w.kind === 'no');
     // "Roti 2" is one food with its amount after it.
-    return (several ? groups : [segment]).map((g) => entryFrom(g, { trusted, negated: segment.some((w) => w.kind === 'no'), several, bare: !segment.some(isAmount) }));
+    return (several ? groups : [segment]).map((g) => entryFrom(g, { trusted: trusted || (catalogue === 'log' && !negated && isRotiCount(g)), negated, several, bare: !segment.some(isAmount) }));
   });
 }
 

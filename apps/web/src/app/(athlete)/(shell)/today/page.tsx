@@ -24,6 +24,7 @@ import { requireRole } from '@/lib/viewer';
 import { StoryCard } from '@/components/story-card';
 import { comeback } from '@/lib/comeback';
 import { weekStory } from '@/lib/story-card';
+import { SendWaitingSets } from '../../(player)/session/[id]/waiting-sets';
 import { WorkoutNow } from '../train/browser-workouts';
 import { InviteLinkForm } from './invite-link-form';
 import { NutritionToday } from './nutrition-today';
@@ -62,9 +63,12 @@ function Header({ today, line }: { today: string; line: string }) {
       <p className="m-0 animate-enter text-[15px] text-faint">
         {longDate.format(dateOf(today))} · {line}
       </p>
-      <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] [--d:60ms] md:text-[80px]">
-        Today
-      </h1>
+      <div className="flex flex-wrap items-end gap-x-6">
+        <h1 className="m-0 animate-enter font-display text-[40px] font-normal uppercase leading-[0.92] [--d:60ms] md:text-[80px]">Today</h1>
+        <Link href="/form-check" className="-my-1 flex min-h-11 items-center text-[15px] text-line-strong underline underline-offset-4 hover:text-paper">
+          Check my form
+        </Link>
+      </div>
     </div>
   );
 }
@@ -85,7 +89,7 @@ function SessionAction({
 }) {
   if (log?.completed_at) {
     return (
-      <div className="mt-auto flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <span className="inline-flex items-center gap-1.5 rounded-pill bg-volt px-3 py-1.5 text-[14px] font-semibold text-ink">
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.2">
             <path d="M2.5 7.5l3 3 6-7" />
@@ -106,7 +110,7 @@ function SessionAction({
     <Link
       href={`/session/${id}`}
       aria-label={`${log ? 'Continue session' : 'Start session'}: ${name}`}
-      className={`${buttonClass({ variant: 'volt' })} mt-auto self-start`}
+      className={`${buttonClass({ variant: 'volt' })} min-h-14 w-full text-[17px] md:w-auto md:self-start`}
     >
       {log ? 'Continue session' : 'Start session'}
     </Link>
@@ -243,14 +247,15 @@ async function Today() {
     );
     return (
       <>
+        <SendWaitingSets athlete={viewer.userId} />
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 rounded-panel bg-ink p-5 text-paper md:p-8">
           <Header today={today} line={`Welcome, ${viewer.name}`} />
           {/* Only plan sessions count, so a ring at zero would say nothing before the first plan. */}
           {goal.done ? (
             <WeekRing done={goal.done} goal={goal.goal} />
           ) : chosenDays ? (
-            <p className="m-0 max-w-[32ch] text-[15px] text-faint">
-              Your goal: {chosenDays} {chosenDays === 1 ? 'day' : 'days'} a week. It starts counting with your first plan session.
+            <p className="m-0 text-[15px] text-line-strong">
+              Your goal: {chosenDays} {chosenDays === 1 ? 'day' : 'days'} a week
             </p>
           ) : null}
         </div>
@@ -258,12 +263,21 @@ async function Today() {
         {plan ? (
           <section
             aria-labelledby="plan"
-            className="flex flex-col items-start gap-4 rounded-panel border-2 border-volt bg-ink p-6 text-paper md:p-8"
+            className="flex flex-col items-start gap-3 rounded-panel border-2 border-volt bg-ink p-5 text-paper md:gap-4 md:p-8"
           >
             <p className="m-0 text-[14px] uppercase tracking-wide text-volt">{suggested.fit === 'match' ? 'Free plan for you' : 'Closest free plan'}</p>
             <h2 id="plan" className="m-0 font-display text-[40px] font-normal uppercase leading-none">
               {plan.title}
             </h2>
+            {basics.data?.injury_notes ? (
+              <p className="m-0 max-w-[56ch] text-[15px]">Not adjusted for the injury or limit you told us about. Read the notes below first.</p>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-4">
+              <StartForm program={plan.program_id} slug={plan.slug} label="Start your first session" />
+              <Link href={`/start/${plan.slug}`} className="text-[15px] text-paper underline">
+                See all {plan.weeks} weeks
+              </Link>
+            </div>
             <p className="m-0 max-w-[56ch] text-[16px] text-mist">{plan.summary}</p>
             {suggested.notes.length ? (
               <ul className="m-0 flex max-w-[56ch] list-none flex-col gap-1.5 p-0 text-[15px] text-paper">
@@ -281,12 +295,6 @@ async function Today() {
                 .
               </p>
             ) : null}
-            <div className="flex flex-wrap items-center gap-4">
-              <StartForm program={plan.program_id} slug={plan.slug} label="Start your first session" />
-              <Link href={`/start/${plan.slug}`} className="text-[15px] text-paper underline">
-                See all {plan.weeks} weeks
-              </Link>
-            </div>
           </section>
         ) : (
           <section aria-labelledby="plan" className="flex flex-col items-start gap-4 rounded-panel bg-ink p-6 text-paper md:p-8">
@@ -467,50 +475,17 @@ async function Today() {
 
   return (
     <>
+      <SendWaitingSets athlete={viewer.userId} />
       <div className="flex flex-col gap-4 rounded-panel bg-ink p-5 text-paper md:gap-6 md:p-8">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <Header today={today} line={`${greeting()}, ${viewer.name}`} />
           <WeekRing done={goal.done} goal={goal.goal} />
         </div>
-        <p className="m-0 text-[16px] font-medium text-faint">
+        <p className={`m-0 text-[16px] font-medium text-faint ${todays.length ? 'max-md:sr-only' : ''}`}>
           {todays.length
             ? `${todays.length} ${todays.length === 1 ? 'session' : 'sessions'} today`
             : 'Rest day'}
         </p>
-
-        <ol aria-label="This week" className="m-0 grid list-none grid-cols-7 gap-1.5 p-0 md:gap-2">
-          {week.map((d) => {
-            const isToday = d.date === today;
-            const ids = [...new Set(d.sessions.map((s) => byEnrollment.get(s.programId)!.category_id))];
-            // Phones have about 35 px per day, so they get short labels; wider screens get the full names.
-            const full = ids.length ? ids.map((id) => categories.get(id) ?? id).join(' + ') : 'Rest';
-            // Deduplicated: two new sports can share a three-letter fallback.
-            const short = ids.length
-              ? [...new Set(ids.map((id) => shortNames[id] ?? (categories.get(id) ?? id).slice(0, 3)))]
-              : ['Rest'];
-            return (
-              <li
-                key={d.date}
-                aria-current={isToday ? 'date' : undefined}
-                className={`flex min-h-14 flex-col justify-between gap-1 rounded-xl p-1.5 text-[12px] md:min-h-20 md:p-3 md:text-[13px] ${isToday ? 'bg-volt text-ink' : d.sessions.length ? 'bg-ink-soft text-paper' : 'border border-ink-soft text-faint'}`}
-              >
-                <span className="font-semibold">
-                  {d.name}
-                  {isToday ? <span className="sr-only"> (Today)</span> : null}
-                </span>
-                <span className="leading-tight">
-                  {/* One sport per line, so two sports on one day still fit. */}
-                  <span className="flex flex-col md:hidden">
-                    {short.map((s) => (
-                      <span key={s}>{s}</span>
-                    ))}
-                  </span>
-                  <span className="hidden md:inline">{full}</span>
-                </span>
-              </li>
-            );
-          })}
-        </ol>
       </div>
 
       {back ? (
@@ -550,42 +525,12 @@ async function Today() {
             const name = s.title.trim() || `Week ${at.week}, day ${at.day}`;
             return (
               <li key={`${s.programId}-${s.id}`}>
-                <article aria-label={name} className="flex h-full flex-col gap-4 rounded-panel border border-line bg-paper p-6 transition-[border-color] duration-200 hover:border-line-strong">
+                <article aria-label={name} className="flex h-full flex-col gap-2 rounded-panel border border-line bg-paper p-5 md:gap-4 md:p-6 transition-[border-color] duration-200 hover:border-line-strong">
                   <p className="m-0 text-[14px] text-muted">
                     {categories.get(p.category_id)} · {p.title}, week {at.week} ·{' '}
                     {p.coach_name || 'FitSphere plan'}
                   </p>
                   <h2 className="m-0 font-display text-[36px] font-normal uppercase leading-none">{name}</h2>
-                  <p className="m-0 text-[14px] text-muted">
-                    {items.length
-                      ? `${items.length} ${items.length === 1 ? 'drill' : 'drills'}`
-                      : 'No drills listed'}
-                  </p>
-                  <ol className="m-0 flex list-none flex-col border-t border-line p-0">
-                    {items.map((it) => {
-                      const content = it.content_items;
-                      return (
-                        <li key={it.position} className="flex flex-col gap-0.5 border-b border-line py-2.5">
-                          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                            {content?.disciplines && (content.status === 'published' || content.athletes_only) ? (
-                              <Link
-                                href={content.athletes_only ? `/videos/${it.item_id}` : `/learn/${content.disciplines.category_id}/${content.slug}`}
-                                className="text-[16px] font-medium underline-offset-4 hover:underline"
-                              >
-                                {content.title}
-                              </Link>
-                            ) : (
-                              <span className="text-[16px] font-medium">No longer in the library</span>
-                            )}
-                            <span className="text-[14px] text-muted">
-                              {describePrescription(it.type as PrescriptionType, it.prescription as Numbers)}
-                            </span>
-                          </div>
-                          {it.cue ? <span className="text-[14px] text-ink-soft">{it.cue}</span> : null}
-                        </li>
-                      );
-                    })}
-                  </ol>
                   <SessionAction
                     id={s.id}
                     name={name}
@@ -593,6 +538,43 @@ async function Today() {
                     canPlay={playable(items)}
                     log={logRows.data.find((l) => l.session_id === s.id)}
                   />
+                  <p className="m-0 text-[14px] text-muted">
+                    {items.length
+                      ? `${items.length} ${items.length === 1 ? 'drill' : 'drills'}`
+                      : 'No drills listed'}
+                  </p>
+                  {items.length ? (
+                    <details>
+                      <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-medium">
+                        See what is in it
+                      </summary>
+                      <ol className="m-0 flex list-none flex-col border-t border-line p-0">
+                        {items.map((it) => {
+                          const content = it.content_items;
+                          return (
+                            <li key={it.position} className="flex flex-col gap-0.5 border-b border-line py-2.5">
+                              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                                {content?.disciplines && (content.status === 'published' || content.athletes_only) ? (
+                                  <Link
+                                    href={content.athletes_only ? `/videos/${it.item_id}` : `/learn/${content.disciplines.category_id}/${content.slug}`}
+                                    className="text-[16px] font-medium underline-offset-4 hover:underline"
+                                  >
+                                    {content.title}
+                                  </Link>
+                                ) : (
+                                  <span className="text-[16px] font-medium">No longer in the library</span>
+                                )}
+                                <span className="text-[14px] text-muted">
+                                  {describePrescription(it.type as PrescriptionType, it.prescription as Numbers)}
+                                </span>
+                              </div>
+                              {it.cue ? <span className="text-[14px] text-ink-soft">{it.cue}</span> : null}
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    </details>
+                  ) : null}
                 </article>
               </li>
             );
@@ -615,7 +597,7 @@ async function Today() {
           )}
           <p className="m-0 mt-2 text-[15px] text-ink-soft">Want to move anyway? It is optional.</p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/train" className={buttonClass({ variant: 'light' })}>
+            <Link href="/train" className={buttonClass({ variant: 'ink' })}>
               Start a workout
             </Link>
             <Link href="/exercises" className={buttonClass({ variant: 'light' })}>
@@ -624,6 +606,43 @@ async function Today() {
           </div>
         </section>
       )}
+
+      {/* Below the session, so Start is on a phone's first screen. */}
+      <div className="rounded-panel bg-ink p-3 text-paper md:p-6">
+        <ol aria-label="This week" className="m-0 grid list-none grid-cols-7 gap-1.5 p-0 md:gap-2">
+          {week.map((d) => {
+            const isToday = d.date === today;
+            const ids = [...new Set(d.sessions.map((s) => byEnrollment.get(s.programId)!.category_id))];
+            // Phones have about 35 px per day, so they get short labels; wider screens get the full names.
+            const full = ids.length ? ids.map((id) => categories.get(id) ?? id).join(' + ') : 'Rest';
+            // Deduplicated: two new sports can share a three-letter fallback.
+            const short = ids.length
+              ? [...new Set(ids.map((id) => shortNames[id] ?? (categories.get(id) ?? id).slice(0, 3)))]
+              : ['Rest'];
+            return (
+              <li
+                key={d.date}
+                aria-current={isToday ? 'date' : undefined}
+                className={`flex min-h-14 flex-col justify-between gap-1 rounded-xl p-1.5 text-[12px] md:min-h-20 md:p-3 md:text-[13px] ${isToday ? 'bg-volt text-ink' : d.sessions.length ? 'bg-ink-soft text-paper' : 'border border-ink-soft text-faint'}`}
+              >
+                <span className="font-semibold">
+                  {d.name}
+                  {isToday ? <span className="sr-only"> (Today)</span> : null}
+                </span>
+                <span className="leading-tight">
+                  {/* One sport per line, so two sports on one day still fit. */}
+                  <span className="flex flex-col md:hidden">
+                    {short.map((s) => (
+                      <span key={s}>{s}</span>
+                    ))}
+                  </span>
+                  <span className="hidden md:inline">{full}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
 
       <Previews id="missed" title="Not finished in the last 7 days" sessions={missedPreviews} />
       <Previews id="upcoming" title="Coming up" sessions={upcoming.map((s) => preview(s, false))} />
@@ -692,7 +711,7 @@ function WeekRing({ done, goal }: { done: number; goal: number }) {
   const filled = Math.min(done, goal) / goal;
   return (
     <p className="m-0 flex animate-enter items-center gap-3 text-[15px] font-medium [--d:120ms]">
-      <svg aria-hidden="true" width="56" height="56" viewBox="0 0 40 40" className="-rotate-90">
+      <svg aria-hidden="true" viewBox="0 0 40 40" className="size-10 -rotate-90 md:size-14">
         <circle cx="20" cy="20" r={r} fill="none" strokeWidth="5" className="stroke-ink-soft" />
         <circle
           cx="20"

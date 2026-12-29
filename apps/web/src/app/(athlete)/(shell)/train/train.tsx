@@ -2,17 +2,20 @@
 
 import { startTimer } from '@fitsphere/core';
 import { Button } from '@fitsphere/ui';
+import Link from 'next/link';
 import { useRef, useState, type FormEvent } from 'react';
 import { newId } from '@/app/(public)/nutrition/journal-store';
 import { describePrescription, prescriptionError, type Prescription } from '@/lib/program-draft';
 import { clearRest, REST_S, restAfter, saveRest } from '@/lib/rest-timer';
+import { checkSet, type SetText } from '@/lib/session-log';
 import { parseLoad } from '@/lib/session-player';
 import type { Place } from '@/lib/starter';
-import { addEntry, addSet, again, discard, finish, hasWork, isDone, newEntry, nextSet, removeSet, setRounds, start, swap, swapsFor, type Entry, type EntryPlan, type Swap, type Workout } from '@/lib/train';
+import { addEntry, addSet, again, discard, finish, hasWork, isDone, newEntry, nextSet, removeSet, setRounds, sourceOf, start, swap, swapsFor, type Entry, type EntryPlan, type Swap, type Workout } from '@/lib/train';
 import { useHydrated } from '@/lib/use-hydrated';
+import { SetEditor, setLine } from '../../(player)/session/[id]/one-set';
 import { Rest } from './rest';
 import { RoundTimer } from './round-timer';
-import { useTrainStore } from './store';
+import { accountChanged, useTrainStore } from './store';
 
 export type ReadySession = { id: string; title: string; plan: string; facts: string; long: boolean; entries: EntryPlan[] };
 type Choice = { minutes: number; place: Place; focus: string };
@@ -25,19 +28,53 @@ const panel = 'flex flex-col gap-4 rounded-panel border border-line bg-paper p-5
 const h2 = 'm-0 font-display text-[36px] font-normal uppercase leading-none';
 const link = 'min-h-11 text-[15px] font-medium underline underline-offset-4';
 const day = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
-const setText = (s: { reps: number; loadKg: number | null }) => `${s.reps} reps${s.loadKg === null ? '' : ` × ${s.loadKg} kg`}`;
+
+const MODES = [
+  ['plan', 'Plan'],
+  ['own', 'My own'],
+  ['timer', 'Timer'],
+] as const;
+
+/** The title and the two ways out. It steps aside once a workout is open, so the set comes first. */
+export function TrainTop() {
+  return (
+    <div className="flex flex-col gap-1 rounded-panel bg-ink p-5 pb-2 text-paper md:p-8">
+      <h1 className="m-0 font-display text-[40px] font-normal uppercase leading-[0.95] md:text-[80px]">Workout now</h1>
+      <div className="flex flex-wrap gap-x-6">
+        <Link href="/today" className="flex min-h-11 items-center text-[15px] text-line-strong underline underline-offset-4 hover:text-paper">
+          Today’s plan
+        </Link>
+        <Link href="/form-check" className="flex min-h-11 items-center text-[15px] text-line-strong underline underline-offset-4 hover:text-paper">
+          Check my form
+        </Link>
+      </div>
+    </div>
+  );
+}
 
 export function Train({ userId, choice, sessions, swaps, limits }: { userId: string; choice: Choice; sessions: ReadySession[]; swaps: Record<string, Swap[]>; limits: boolean }) {
   const hydrated = useHydrated();
-  const { store, damaged, notice, change, erase } = useTrainStore(userId);
+  const { store, damaged, notice, failed, change, erase } = useTrainStore(userId);
+  const [mode, setMode] = useState<(typeof MODES)[number][0]>('plan');
+  const open = hydrated && !damaged && store.draft;
   const begin = (w: NewWorkout) =>
     change((s) => start(s, { ...w, id: newId(), startedAt: Date.now(), entries: w.entries.map((e) => newEntry(newId(), e)) }));
 
   return (
     <>
-      <p role="status" className={notice ? 'm-0 rounded-panel bg-mist p-4 text-[15px]' : 'sr-only'}>
-        {notice}
-      </p>
+      {open ? null : <TrainTop />}
+      {/* What was not saved stays in view under the header, wherever the tap was. */}
+      <div className={!notice ? 'sr-only' : failed ? 'sticky top-[73px] z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-panel border-2 border-danger bg-paper p-4' : 'rounded-panel bg-mist p-4'}>
+        <p role="status" className={`m-0 text-[15px] ${failed ? 'min-w-0 flex-1 basis-52 font-medium' : ''}`}>
+          {notice}
+        </p>
+        {/* An app opened from the home screen has no reload button of its own. */}
+        {failed ? (
+          <Button variant="light" size="small" onClick={() => location.reload()}>
+            Reload
+          </Button>
+        ) : null}
+      </div>
       {/* Until the browser has looked for an open workout, starting another is not offered. */}
       {!hydrated ? null : damaged ? (
         <section className={panel}>
@@ -48,19 +85,31 @@ export function Train({ userId, choice, sessions, swaps, limits }: { userId: str
         <Open key={store.draft.id} userId={userId} workout={store.draft} swaps={swaps} change={change} />
       ) : (
         <>
-          <Ready choice={choice} sessions={sessions} limits={limits} begin={begin} />
-          <Rounds begin={begin} />
-          <section aria-labelledby="own" className={panel}>
+          <div role="group" aria-label="What do you want to do?" className="grid grid-cols-3 gap-2">
+            {MODES.map(([id, label]) => (
+              <Button key={id} variant={mode === id ? 'ink' : 'light'} aria-pressed={mode === id} className="px-1!" onClick={() => setMode(id)}>
+                {label}
+              </Button>
+            ))}
+          </div>
+          {/* Hidden, not removed, so what was typed in one is still there after a look at another. */}
+          <div hidden={mode !== 'plan'}>
+            <Ready choice={choice} sessions={sessions} limits={limits} begin={begin} />
+          </div>
+          <div hidden={mode !== 'timer'}>
+            <Rounds begin={begin} />
+          </div>
+          <section aria-labelledby="own" hidden={mode !== 'own'} className={mode === 'own' ? panel : undefined}>
             <h2 id="own" className={h2}>
               Your own workout
             </h2>
-            <p className="m-0 max-w-[56ch] text-[16px] text-ink-soft">Add your exercises and log them. We do not review what you add.</p>
+            <p className="m-0 max-w-[56ch] text-[16px] text-ink-soft">Add exercises as you go. Saved only in this browser, so it does not count in your plan or records.</p>
             <ExerciseForm label="Start with this exercise" onAdd={(e) => begin({ title: 'My workout', source: 'own', place: null, entries: [e] })} />
           </section>
           {store.history.length ? (
             <section aria-labelledby="past" className={panel}>
               <h2 id="past" className={h2}>
-                Done here before
+                Earlier workouts
               </h2>
               <ul className="m-0 flex list-none flex-col border-t border-line p-0">
                 {store.history.slice(0, 10).map((w) => (
@@ -68,7 +117,7 @@ export function Train({ userId, choice, sessions, swaps, limits }: { userId: str
                     <span className="min-w-0 break-words text-[16px] font-medium">
                       {w.title}
                       <span className="block text-[14px] font-normal text-muted">
-                        {day.format(w.finishedAt ?? w.startedAt)} · {w.entries.filter(isDone).length} of {w.entries.length} complete
+                        {sourceOf(w)} · {day.format(w.finishedAt ?? w.startedAt)} · {w.entries.filter(isDone).length} of {w.entries.length} complete
                       </span>
                     </span>
                     <Button variant="light" size="small" className="flex-none" onClick={() => change((s) => start(s, again(w, Date.now(), newId)))}>
@@ -260,7 +309,7 @@ function ExerciseForm({ label, onAdd }: { label: string; onAdd: (e: EntryPlan) =
     const title = String(data.get('title')).trim();
     if (!title) return setError('Name the exercise.');
     const load = parseLoad(String(data.get('load') ?? ''));
-    if (load === undefined) return setError('Enter the load in kg, up to 500, or leave it blank for bodyweight.');
+    if (load === undefined) return setError('Enter the load in kg, up to 500, or leave it blank and choose at the first set.');
     const { entry, error } = readPlan(kind === 'rounds' ? roundsPlan(data) : { type: 'sets', sets: Number(data.get('sets')), reps: Number(data.get('reps')), load_kg: load });
     setError(error ?? '');
     if (entry && onAdd({ ...entry, title, cue: '', itemId: null, href: null })) form.reset();
@@ -295,7 +344,7 @@ function ExerciseForm({ label, onAdd }: { label: string; onAdd: (e: EntryPlan) =
           </label>
           <label className={labelled}>
             Load (kg)
-            <input name="load" inputMode="decimal" placeholder="None" className={field} />
+            <input name="load" inputMode="decimal" placeholder="Later" className={field} />
           </label>
         </div>
       )}
@@ -316,12 +365,87 @@ function Open({ userId, workout, swaps, change }: { userId: string; workout: Wor
   const complete = entries.every(isDone);
   const next = entry && entries.slice(entries.indexOf(entry) + 1).find((e) => !isDone(e));
   const options = entry ? swapsFor(workout, entry, swaps) : [];
+  const [offer, setOffer] = useState<{ entry: string; to: Swap } | null>(null);
+  const offered = offer && offer.entry === entry?.id ? options.find((o) => o.itemId === offer.to.itemId) : undefined;
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Focus brings the exercise back into view: the list to pick from is below it.
+  const pick = (to: string) => {
+    setPicked(to);
+    heading.current?.focus();
+  };
 
   return (
     <>
+      <h1 className="m-0 text-[15px] font-normal text-muted">
+        {workout.title}
+        {entry ? ` · exercise ${entries.indexOf(entry) + 1} of ${entries.length}` : ''}
+      </h1>
+      {entry ? (
+        <section aria-label={entry.title} className="flex flex-col gap-4">
+          <div>
+            <h2 ref={heading} tabIndex={-1} className="m-0 break-words font-display text-[40px] outline-none font-normal uppercase leading-[0.95] md:text-[56px]">{entry.title}</h2>
+            <p className="m-0 mt-1 text-[15px] text-ink-soft">
+              {describePrescription(entry.kind, entry.plan)}
+              {entry.swappedFrom ? ` · instead of ${entry.swappedFrom}` : ''}
+            </p>
+          </div>
+          {entry.kind === 'sets' ? (
+            <Sets key={`${entry.id}:${entry.itemId}`} userId={userId} workout={id} entry={entry} change={change} />
+          ) : (
+            <RoundTimer key={entry.id} entry={entry} onRounds={(n) => change((s) => setRounds(s, id, entry.id, n))} />
+          )}
+          {next ? (
+            <Button variant={entry && isDone(entry) ? 'ink' : 'light'} className="w-full" onClick={() => pick(next.id)}>
+              Next: {next.title}
+            </Button>
+          ) : null}
+          {entry.cue ? <p className="m-0 text-[16px]">{entry.cue}</p> : null}
+          {entry.href ? (
+            <a href={entry.href} target="_blank" rel="noopener" className={`${link} inline-flex items-center`}>
+              How to do it<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          ) : null}
+          {options.length ? (
+            <details>
+              <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-medium">Swap this exercise</summary>
+              <p className="m-0 pb-2 text-[14px] text-ink-soft">Reviewed alternatives, same sets and reps. Choose a new load, and start light.</p>
+              <div className="flex flex-wrap gap-2">
+                {options.map((o) => (
+                  <Button key={o.itemId} variant={o === offered ? 'ink' : 'light'} size="small" aria-pressed={o === offered} onClick={() => setOffer({ entry: entry.id, to: o })}>
+                    {o.title}
+                  </Button>
+                ))}
+              </div>
+              {offered ? (
+                <div role="group" aria-label="Before you swap" className="mt-3 flex flex-col items-start gap-3 rounded-card bg-mist p-4">
+                  <p role="status" className="m-0 text-[16px]">
+                    {offered.title} instead of {entry.title}: {describePrescription(entry.kind, { ...entry.plan, load_kg: null })}.
+                    {entry.plan.load_kg ? ` The ${entry.plan.load_kg} kg was planned for ${entry.title}, so it is not carried over.` : ''}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      onClick={() => {
+                        change((s) => swap(s, id, entry.id, offered), `Swapped to ${offered.title}.`);
+                        setOffer(null);
+                        heading.current?.focus();
+                      }}
+                    >
+                      Use {offered.title}
+                    </Button>
+                    <Button variant="light" onClick={() => setOffer(null)}>
+                      Keep {entry.title}
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+            </details>
+          ) : null}
+        </section>
+      ) : null}
+
       <section aria-label="Open workout" className={panel}>
         <div>
-          <h2 className={h2}>{workout.title}</h2>
+          <h2 className={h2}>All exercises</h2>
           <p className="m-0 mt-1.5 text-[14px] text-muted">
             Started {day.format(workout.startedAt)} · {entries.filter(isDone).length} of {entries.length} complete · saved as you go
           </p>
@@ -332,7 +456,7 @@ function Open({ userId, workout, swaps, change }: { userId: string; workout: Wor
               <button
                 type="button"
                 aria-current={e === entry ? 'step' : undefined}
-                onClick={() => setPicked(e.id)}
+                onClick={() => pick(e.id)}
                 className={`flex min-h-12 w-full items-center justify-between gap-3 px-2 py-2 text-left text-[16px] ${e === entry ? 'bg-mist font-semibold' : ''}`}
               >
                 <span className="min-w-0 break-words">{e.title}</span>
@@ -344,47 +468,6 @@ function Open({ userId, workout, swaps, change }: { userId: string; workout: Wor
           ))}
         </ol>
       </section>
-
-      {entry ? (
-        <section aria-label={entry.title} className={panel}>
-          <div>
-            <h3 className="m-0 break-words text-[24px] font-semibold">{entry.title}</h3>
-            <p className="m-0 text-[15px] text-ink-soft">
-              {describePrescription(entry.kind, entry.plan)}
-              {entry.swappedFrom ? ` · instead of ${entry.swappedFrom}` : ''}
-            </p>
-            {entry.cue ? <p className="m-0 mt-2 text-[16px]">{entry.cue}</p> : null}
-            {entry.href ? (
-              <a href={entry.href} target="_blank" rel="noopener" className={`${link} inline-flex items-center`}>
-                How to do it<span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            ) : null}
-          </div>
-          {options.length ? (
-            <details>
-              <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-medium">Swap this exercise</summary>
-              <p className="m-0 pb-2 text-[14px] text-ink-soft">Reviewed alternatives, same sets and reps. Choose a new load, and start light.</p>
-              <div className="flex flex-wrap gap-2">
-                {options.map((o) => (
-                  <Button key={o.itemId} variant="light" size="small" onClick={() => change((s) => swap(s, id, entry.id, o), `Swapped to ${o.title}.`)}>
-                    {o.title}
-                  </Button>
-                ))}
-              </div>
-            </details>
-          ) : null}
-          {entry.kind === 'sets' ? (
-            <Sets key={`${entry.id}:${entry.itemId}`} userId={userId} workout={id} entry={entry} change={change} />
-          ) : (
-            <RoundTimer key={entry.id} entry={entry} onRounds={(n) => change((s) => setRounds(s, id, entry.id, n))} />
-          )}
-          {next ? (
-            <Button variant="light" className="self-start" onClick={() => setPicked(next.id)}>
-              Next: {next.title}
-            </Button>
-          ) : null}
-        </section>
-      ) : null}
 
       {workout.source === 'own' ? (
         <details className="rounded-panel border border-line p-5">
@@ -408,67 +491,70 @@ const DOUBLE_TAP_MS = 500;
 
 /** One big button logs the set, then the same set again. Undo takes back the last one, and its rest. */
 function Sets({ userId, workout, entry, change }: { userId: string; workout: string; entry: Entry; change: Change }) {
+  const last = entry.sets.at(-1);
   const planned = nextSet(entry);
-  const [reps, setReps] = useState(planned.reps);
-  const [load, setLoad] = useState(planned.loadKg === null ? '' : String(planned.loadKg));
+  // With no weight known, the first set asks: an empty box never means bodyweight.
+  const [text, setText] = useState<SetText>({ reps: String(planned.reps), load: planned.loadKg === null ? (last ? null : '') : String(planned.loadKg) });
   const [error, setError] = useState('');
   const tapped = useRef(-DOUBLE_TAP_MS);
-  const loadKg = parseLoad(load);
-  const last = entry.sets.at(-1);
+  const undone = useRef(-DOUBLE_TAP_MS);
+  const checked = checkSet(text, false);
   const full = entry.sets.length >= 20;
   const restScope = (set: string) => restAfter({ athlete: userId, workout, entry: entry.id, set });
 
   const log = (at: number) => {
-    // A bounced thumb is one set.
-    if (at - tapped.current < DOUBLE_TAP_MS) return;
-    if (loadKg === undefined) return setError('Enter the load in kg, up to 500, or leave it blank for bodyweight.');
+    // A bounced thumb is one set. After an account change nothing is saved either way, and the save below says so.
+    if (at - tapped.current < DOUBLE_TAP_MS && !accountChanged(userId)) return;
+    if ('error' in checked) return setError(checked.error);
     setError('');
     tapped.current = at;
     const set = newId();
     const done = entry.sets.length + 1;
-    if (!change((s) => addSet(s, workout, entry.id, { id: set, reps, loadKg }), `Set ${done} saved.`)) return;
+    if (!change((s) => addSet(s, workout, entry.id, { id: set, ...checked.set }), `Set ${done} saved.`)) return;
+    undone.current = -DOUBLE_TAP_MS;
     // A rest comes between planned sets, as in a plan's session: none after the last one.
     if (done < Number(entry.plan.sets)) saveRest(restScope(set), startTimer({ rounds: 1, workS: REST_S, restS: 0 }));
     else clearRest();
   };
 
+  const undo = (at: number, set: string) => {
+    // A bounce takes back one set. Only a saved undo starts the guard, so a failed one can be tried again at once.
+    if (at - undone.current < DOUBLE_TAP_MS && !accountChanged(userId)) return;
+    if (!change((s) => removeSet(s, workout, entry.id, set), 'Last set removed.')) return;
+    undone.current = at;
+    clearRest();
+  };
+
   return (
     <div className="flex flex-col gap-4">
+      <SetEditor
+        text={text}
+        needsLoad={false}
+        problem={error}
+        onType={(t) => {
+          setText({ ...text, ...t });
+          setError('');
+          // New numbers are a new set, however quick the tap.
+          tapped.current = -DOUBLE_TAP_MS;
+        }}
+      />
+      {error ? <Problem text={error} /> : null}
+      <Button variant="volt" disabled={full} className="min-h-16 w-full text-[18px]" onKeyDown={(e) => e.repeat && e.preventDefault()} onClick={(e) => log(e.timeStamp)}>
+        {'set' in checked && last && last.reps === checked.set.reps && last.loadKg === checked.set.loadKg ? 'Repeat' : 'Log'} set {entry.sets.length + 1}
+        {'set' in checked ? `: ${setLine(checked.set)}` : ''}
+      </Button>
       {entry.sets.length ? (
         <ol aria-label="Sets logged" className="m-0 flex list-none flex-wrap gap-2 p-0 text-[14px]">
           {entry.sets.map((s) => (
             <li key={s.id} className="rounded-pill bg-mist px-3 py-1.5">
-              {setText(s)}
+              {setLine(s)}
             </li>
           ))}
         </ol>
       ) : null}
-      <div className="flex flex-wrap items-end gap-4">
-        <div role="group" aria-label="Reps" className="flex items-center gap-2">
-          <button type="button" aria-label="One rep less" disabled={reps <= 0} onClick={() => setReps(reps - 1)} className="size-12 rounded-full border border-line-strong text-[20px] disabled:opacity-40">
-            −
-          </button>
-          <output aria-live="polite" className="min-w-12 text-center font-display text-[40px] leading-none">
-            {reps}
-          </output>
-          <button type="button" aria-label="One rep more" disabled={reps >= 200} onClick={() => setReps(reps + 1)} className="size-12 rounded-full border border-line-strong text-[20px] disabled:opacity-40">
-            +
-          </button>
-          <span className="text-[14px] text-muted">reps</span>
-        </div>
-        <label className={`${labelled} w-32`}>
-          Load (kg)
-          <input inputMode="decimal" placeholder="Bodyweight" value={load} onChange={(e) => setLoad(e.target.value)} className={field} />
-        </label>
-      </div>
-      {error ? <Problem text={error} /> : null}
-      <Button variant="volt" disabled={full} className="min-h-16 w-full text-[18px]" onClick={(e) => log(e.timeStamp)}>
-        {last && last.reps === reps && last.loadKg === loadKg ? 'Repeat' : 'Log'} set {entry.sets.length + 1}
-        {loadKg === undefined ? '' : `: ${setText({ reps, loadKg })}`}
-      </Button>
       {last ? <Rest key={last.id} userId={userId} scope={restScope(last.id)} setNo={entry.sets.length + 1} /> : null}
       {last ? (
-        <Button variant="light" className="w-full" onClick={() => change((s) => removeSet(s, workout, entry.id, last.id), 'Last set removed.') && clearRest()}>
+        <Button variant="light" className="w-full" onKeyDown={(e) => e.repeat && e.preventDefault()} onClick={(e) => undo(e.timeStamp, last.id)}>
           Undo last set
         </Button>
       ) : null}

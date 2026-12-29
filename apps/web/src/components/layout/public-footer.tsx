@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 // The public site footer (C-Landing). Only pages that exist.
 const columns: [string, [string, string][]][] = [
-  ['Learn', [['/learn/boxing', 'Boxing'], ['/learn/sc', 'Strength & Conditioning'], ['/learn/gym', 'Gym & Fitness'], ['/exercises', 'Exercises'], ['/exercises/body', '3D body'], ['/form-check', 'Form check'], ['/nutrition', 'Nutrition'], ['/programs', 'Programs']]],
+  ['Learn', [['/learn/boxing', 'Boxing'], ['/learn/sc', 'Strength & Conditioning'], ['/learn/gym', 'Gym & Fitness'], ['/exercises', 'Exercises'], ['/exercises/body', '3D body'], ['/form-check', 'Form check'], ['/nutrition', 'Food'], ['/programs', 'Programs']]],
   ['FitSphere', [['/about', 'About'], ['/coaches', 'Coaches'], ['/for-coaches', 'For coaches'], ['/help', 'Help']]],
   ['Legal', [['/legal/privacy', 'Privacy policy'], ['/legal/terms', 'Terms of use']]],
 ];
@@ -19,7 +19,7 @@ export function PublicFooter() {
             </Link>
           </div>
           {columns.map(([title, links]) => (
-            <nav key={title} aria-label={title} className="flex flex-col text-[15px]">
+            <nav key={title} aria-label={title} className="flex min-w-0 flex-col text-[15px] [overflow-wrap:anywhere]">
               <span className="pb-1 text-[13px] font-semibold uppercase tracking-[0.14em] text-faint">{title}</span>
               {links.map(([href, label]) => (
                 <Link key={href} href={href} className="flex min-h-11 items-center self-start text-mist hover:text-paper">

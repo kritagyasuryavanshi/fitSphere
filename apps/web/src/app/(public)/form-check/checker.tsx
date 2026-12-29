@@ -112,8 +112,9 @@ const split = (f: Finding) => {
 
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="m-0 flex items-center gap-3 text-[20px] font-semibold">
+    <div className="flex flex-col gap-2 md:gap-4">
+      {/* On the smallest phones the choices speak for themselves, so the way to start fits on the first screen. */}
+      <h2 className="m-0 flex items-center gap-3 text-[20px] font-semibold max-[359px]:sr-only">
         <span aria-hidden="true" className="inline-flex size-8 flex-none items-center justify-center rounded-pill bg-ink text-[15px] text-paper">
           {n}
         </span>
@@ -459,15 +460,15 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
   const before = previous[movement];
 
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col gap-5 md:gap-12">
       <Step n={1} title="Pick the movement">
-        {/* Phone: an even two-column grid, so no option sits alone on a row. */}
-        <fieldset className="m-0 grid grid-cols-2 gap-2 border-0 p-0 sm:flex sm:flex-wrap" disabled={busy}>
+        {/* Phone: three on a row, so the way to start is on the first screen too. */}
+        <fieldset className="m-0 grid grid-cols-3 gap-2 border-0 p-0 sm:flex sm:flex-wrap" disabled={busy}>
           <legend className="sr-only">Movement</legend>
           {list.map((m) => (
             <label
               key={m.id}
-              className={`inline-flex min-h-12 cursor-pointer items-center justify-center rounded-pill px-6 text-[16px] font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-disabled:cursor-not-allowed ${m.id === movement ? 'bg-ink text-paper' : 'border border-line-strong hover:border-ink'}`}
+              className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-pill px-2 text-center text-[15px] font-medium leading-tight transition-colors sm:px-6 sm:text-[16px] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-disabled:cursor-not-allowed ${m.id === movement ? 'bg-ink text-paper' : 'border border-line-strong hover:border-ink'}`}
             >
               <input
                 type="radio"
@@ -493,44 +494,32 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
       </Step>
 
       <Step n={2} title={mode === 'live' ? 'Count live' : 'Add your video'}>
-        <fieldset className="m-0 flex flex-wrap gap-2 border-0 p-0" disabled={busy}>
+        <fieldset className="m-0 grid grid-cols-2 gap-2 border-0 p-0 sm:flex sm:flex-wrap" disabled={busy}>
           <legend className="sr-only">How to check</legend>
           {(
             [
               ['video', 'Use a video'],
-              ['live', 'Count live with the camera'],
+              ['live', 'Use the camera'],
             ] as const
           ).map(([id, label]) => (
             <label
               key={id}
-              className={`inline-flex min-h-11 cursor-pointer items-center rounded-pill px-5 text-[15px] font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-disabled:cursor-not-allowed ${id === mode ? 'bg-ink text-paper' : 'border border-line-strong hover:border-ink'}`}
+              className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-pill px-3 text-center text-[15px] font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-disabled:cursor-not-allowed ${id === mode ? 'bg-ink text-paper' : 'border border-line-strong hover:border-ink'}`}
             >
               <input type="radio" name="mode" value={id} checked={id === mode} onChange={() => setMode(id)} className="sr-only" />
               {label}
             </label>
           ))}
         </fieldset>
-        <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="How to film">
-          {[info.camera === 'front' ? 'Facing the camera' : 'Side on to the camera', '2 to 3 metres away', 'Whole body in frame', info.hold ? 'Hold 10 to 30 seconds' : mode === 'live' ? 'Prop the phone up' : '2 to 5 reps'].map((tip) => (
-            <li key={tip}>
-              <Tag>{tip}</Tag>
-            </li>
-          ))}
-        </ul>
-        <ul className="m-0 flex max-w-[70ch] flex-col gap-1 pl-5 text-[16px] leading-[1.5] text-ink-soft" aria-label={`Setup for ${name.toLowerCase()}`}>
-          {setupCues[movement].map((cue) => (
-            <li key={cue}>{cue}</li>
-          ))}
-        </ul>
         {mode === 'live' ? null : (
         <label
           htmlFor="form-video"
           className={`group flex cursor-pointer items-center gap-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-disabled:cursor-not-allowed ${
-            src ? 'self-start rounded-pill border border-line-strong py-2 pl-2 pr-6 hover:border-ink' : 'min-h-[168px] flex-col justify-center border-2 border-dashed border-line-strong bg-mist p-8 text-center hover:border-ink'
+            src ? 'self-start rounded-pill border border-line-strong py-2 pl-2 pr-6 hover:border-ink' : 'justify-center rounded-card border-2 border-dashed border-line-strong bg-mist p-3 hover:border-ink md:min-h-[168px] md:flex-col md:p-8 md:text-center'
           }`}
         >
           <input ref={input} id="form-video" type="file" accept="video/*" disabled={!hydrated || busy} onChange={(e) => choose(e.target.files?.[0])} className="sr-only" />
-          <span aria-hidden="true" className={`inline-flex flex-none items-center justify-center rounded-pill bg-ink text-paper ${src ? 'size-10' : 'size-14'}`}>
+          <span aria-hidden="true" className={`inline-flex flex-none items-center justify-center rounded-pill bg-ink text-paper ${src ? 'size-10' : 'size-11 md:size-14'}`}>
             <Icon name="play" size={src ? 20 : 26} />
           </span>
           {src ? (
@@ -546,9 +535,21 @@ export function Checker({ initial, list, admin = false, trial = false, adaptive 
           )}
         </label>
         )}
+        <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="How to film">
+          {[info.camera === 'front' ? 'Facing the camera' : 'Side on to the camera', '2 to 3 metres away', 'Whole body in frame', info.hold ? 'Hold 10 to 30 seconds' : mode === 'live' ? 'Prop the phone up' : '2 to 5 reps'].map((tip) => (
+            <li key={tip}>
+              <Tag>{tip}</Tag>
+            </li>
+          ))}
+        </ul>
+        <ul className="m-0 flex max-w-[70ch] flex-col gap-1 pl-5 text-[16px] leading-[1.5] text-ink-soft" aria-label={`Setup for ${name.toLowerCase()}`}>
+          {setupCues[movement].map((cue) => (
+            <li key={cue}>{cue}</li>
+          ))}
+        </ul>
       </Step>
 
-      {mode === 'live' ? <LiveCheck info={info} admin={admin} onBusy={setLiveBusy} /> : null}
+      {mode === 'live' ? <LiveCheck info={info} admin={admin} onBusy={setLiveBusy} onVideo={() => setMode('video')} /> : null}
 
       {src && mode === 'video' ? (
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-12">
@@ -1035,7 +1036,7 @@ function cameraWhy(e: unknown): string {
  * While it runs, the same video and canvas elements fill the screen: only their wrapper's classes change, so the camera never
  * restarts. Both use object-contain with the same pixel size, which keeps the whole picture visible and the skeleton on the body.
  */
-function LiveCheck({ info, admin, onBusy }: { info: MovementInfo; admin: boolean; onBusy: (busy: boolean) => void }) {
+function LiveCheck({ info, admin, onBusy, onVideo }: { info: MovementInfo; admin: boolean; onBusy: (busy: boolean) => void; onVideo: () => void }) {
   const [state, setState] = useState<Live>({ step: 'idle' });
   const [count, setCount] = useState(0);
   // hint: how to get into position. notice: something about the camera itself, such as the phone being turned.
@@ -1499,7 +1500,14 @@ function LiveCheck({ info, admin, onBusy }: { info: MovementInfo; admin: boolean
             </p>
           </div>
         ) : null}
-        {state.step === 'failed' ? <p className="m-0 bg-danger-soft p-6 text-[16px] text-danger">{state.why}</p> : null}
+        {state.step === 'failed' ? (
+          <div className="flex flex-col items-start gap-4 bg-danger-soft p-6">
+            <p className="m-0 text-[16px] text-danger">{state.why}</p>
+            <button type="button" onClick={onVideo} className="inline-flex min-h-12 items-center rounded-pill bg-ink px-7 text-[16px] font-medium text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+              Use a video instead
+            </button>
+          </div>
+        ) : null}
         {report ? (
           'error' in report ? (
             <p className="m-0 rounded-card bg-mist p-6 text-[16px]">{report.error}</p>

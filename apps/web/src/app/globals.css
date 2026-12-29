@@ -3,3 +3,11 @@
 
 /* Tailwind does not scan workspace packages by itself. */
 @source "../../../../packages/ui/src";
+
+/* With very large text a long title breaks instead of running off a phone. */
+@layer base {
+  h1,
+  h2 {
+    overflow-wrap: anywhere;
+  }
+}

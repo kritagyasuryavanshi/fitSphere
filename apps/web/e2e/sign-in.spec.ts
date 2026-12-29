@@ -3,7 +3,8 @@ import { createDbClient } from '@fitsphere/db';
 import { accountState, signInLink } from './helpers';
 
 test('a malformed email shows the inline error from the mockup', async ({ page }) => {
-  await page.goto('/sign-in');
+  await page.goto('/sign-in', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByLabel('Email')).toBeVisible();
   await page.getByLabel('Email').fill('kabir@example');
   await page.getByRole('button', { name: 'Email me a link' }).click();
   await expect(page.getByText('Enter a full email address, like kabir@example.com')).toBeVisible();
@@ -13,7 +14,8 @@ test('a malformed email shows the inline error from the mockup', async ({ page }
 
 test('the email link from the local inbox signs the user in', async ({ page }, testInfo) => {
   const email = `e2e-${testInfo.project.name}-${Date.now()}@test.fitsphere`;
-  await page.goto('/sign-in');
+  await page.goto('/sign-in', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByLabel('Email')).toBeVisible();
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Email me a link' }).click();
 
@@ -22,7 +24,7 @@ test('the email link from the local inbox signs the user in', async ({ page }, t
   // Typing an address proves nothing: no confirmed account and no profile until the link is clicked.
   expect(await accountState(email)).toEqual({ exists: true, confirmed: false, profiles: 0 });
 
-  await page.goto(await signInLink(email));
+  await page.goto(await signInLink(email), { waitUntil: 'domcontentloaded' });
   // A new user starts sign-up at step 1, signed in.
   await expect(page).toHaveURL('/welcome/1');
   await expect(page.getByRole('heading', { name: 'About you' })).toBeVisible();
@@ -65,7 +67,8 @@ test('a failed Google sign-in says so', async ({ page }) => {
 });
 
 test('an unknown error code in the URL is ignored', async ({ page }) => {
-  await page.goto('/sign-in?error=constructor');
+  await page.goto('/sign-in?error=constructor', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByLabel('Email')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Log in or join' })).toBeVisible();
 });
 

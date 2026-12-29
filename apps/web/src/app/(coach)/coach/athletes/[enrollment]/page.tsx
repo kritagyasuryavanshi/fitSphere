@@ -27,14 +27,14 @@ type ItemLog = {
   effort: number | null;
   note: string;
   content_items: { title: string } | null;
-  set_logs: { set_no: number; reps: number; load_kg: number | null; rpe: number }[];
+  set_logs: { set_no: number; reps: number; load_kg: number | null; rpe: number | null }[];
 };
 
 function result(i: ItemLog) {
   if (i.type === 'sets') {
     return [...i.set_logs]
       .sort((a, b) => a.set_no - b.set_no)
-      .map((s) => `${s.load_kg === null ? `${s.reps} reps` : `${s.reps} × ${kg.format(Number(s.load_kg))} kg`} · RPE ${s.rpe}`)
+      .map((s) => `${s.load_kg === null ? `${s.reps} reps` : `${s.reps} × ${kg.format(Number(s.load_kg))} kg`}${s.rpe === null ? '' : ` · RPE ${s.rpe}`}`)
       .join(', ');
   }
   const rounds = i.type === 'rounds' ? `${i.rounds_done} of ${i.rounds_planned} rounds · ` : '';

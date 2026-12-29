@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { FilterForm } from '@/app/(public)/learn/[category]/filter-form';
 import { humanise } from '@/lib/content';
-import { type Exercise, type ExerciseFilter, exercises, filterChoices, filterExercises, lessonFor, mainTargets, muscleLabel, suggestQuery } from '@/lib/exercises';
+import { type Exercise, type ExerciseFilter, exercises, filterChoices, filterExercises, hindiFor, lessonFor, mainTargets, muscleLabel, suggestQuery } from '@/lib/exercises';
 
 export const metadata: Metadata = { title: 'Exercise list with steps and muscles worked · FitSphere', description: 'Steps, photos and worked muscles for hundreds of exercises.' };
 
@@ -55,7 +55,8 @@ async function Results({ searchParams }: PageProps<'/exercises'>) {
   }
   // A misspelt search that finds nothing at all is fixed; the box shows the spelling that was used.
   const typed = f.q;
-  const fixed = typed && !filterExercises(all, { q: typed }).length ? suggestQuery(all, typed) : null;
+  const hindi = typed ? hindiFor(typed) : null;
+  const fixed = hindi?.q ?? (typed && !filterExercises(all, { q: typed }).length ? suggestQuery(all, typed) : null);
   if (fixed) f.q = fixed;
   const shown = filterExercises(all, f);
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
@@ -69,7 +70,7 @@ async function Results({ searchParams }: PageProps<'/exercises'>) {
         <div className="grid grid-cols-2 gap-4 md:flex md:flex-wrap md:items-end">
           <label className="col-span-2 flex flex-col gap-1.5 text-[14px] font-medium md:min-w-[220px] md:flex-1">
             Search
-            <input type="text" name="q" defaultValue={f.q} placeholder="Squat, curl, plank…" className="min-h-11 rounded-xl border border-line-strong px-3 text-[16px] font-normal" />
+            <input type="text" name="q" defaultValue={f.q} placeholder="Squat, curl, dand…" className="min-h-11 rounded-xl border border-line-strong px-3 text-[16px] font-normal" />
           </label>
           {keys.map((k) => (
             <label key={k} className="flex flex-col gap-1.5 text-[14px] font-medium">
@@ -87,10 +88,13 @@ async function Results({ searchParams }: PageProps<'/exercises'>) {
         </div>
       </FilterForm>
 
+      {/* Below the search, so a phone shows the box first. A search or filter goes straight to its results. */}
+      {Object.values(f).some(Boolean) ? null : <BodyBanner />}
+
       <p className="m-0 text-[16px] font-medium text-muted">
         {shown.length} {shown.length === 1 ? 'exercise' : 'exercises'}
         {pages > 1 ? ` · page ${page} of ${pages}` : ''}
-        {fixed ? ` · nothing matched “${typed}”, so this shows “${fixed}”` : ''}
+        {hindi ? ` · “${typed}” shows “${fixed}”${hindi.close ? ', the closest movement here' : ''}` : fixed ? ` · nothing matched “${typed}”, so this shows “${fixed}”` : ''}
       </p>
 
       {slice.length ? (
@@ -102,9 +106,12 @@ async function Results({ searchParams }: PageProps<'/exercises'>) {
           ))}
         </ul>
       ) : (
-        <div className="flex flex-col items-start gap-3 bg-mist p-8 rounded-card">
+        <div className="flex flex-col items-start gap-1 rounded-card bg-mist p-6 md:p-8">
           <p className="m-0 text-[18px] font-medium">No exercises match.</p>
-          <Link href="/exercises" className="text-[16px] font-medium underline underline-offset-4">
+          <Link href="/exercises/body" className="inline-flex min-h-11 items-center text-[16px] font-medium underline underline-offset-4">
+            Find it by muscle on the 3D body
+          </Link>
+          <Link href="/exercises" className="inline-flex min-h-11 items-center text-[16px] font-medium underline underline-offset-4">
             Clear the search and filters
           </Link>
         </div>
@@ -120,6 +127,24 @@ async function Results({ searchParams }: PageProps<'/exercises'>) {
   );
 }
 
+function BodyBanner() {
+  return (
+    // A picture, not the 3 MB model: that loads on its own page.
+    <Link href="/exercises/body" className="group relative flex min-h-[220px] items-center overflow-hidden rounded-panel bg-ink text-paper hover:text-paper md:min-h-[300px]">
+      <span className="relative z-10 flex w-[58%] flex-col items-start gap-4 p-5 pr-0 md:w-1/2 md:p-10">
+        <span className="font-display text-[34px] uppercase leading-[0.94] md:text-[56px]">Tap a muscle, get its exercises</span>
+        <span className={`whitespace-nowrap max-md:px-5 ${buttonClass({ variant: 'volt' })}`}>Open the 3D body</span>
+      </span>
+      <span className="absolute inset-y-0 right-0 w-[44%] overflow-hidden md:w-1/2">
+        {/* A phone has room for one figure, a wide screen for front and back. */}
+        <span className="absolute -left-10 top-4 aspect-square h-[170%] md:inset-x-0 md:top-3 md:aspect-auto md:h-full">
+        <Image src="/images/body-3d.webp" alt="" fill priority sizes="(min-width: 768px) 50vw, 100vw" className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none" />
+        </span>
+      </span>
+    </Link>
+  );
+}
+
 export default function ExercisesPage(props: PageProps<'/exercises'>) {
   return (
     <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 pb-20 pt-8 md:px-10 xl:px-20">
@@ -130,19 +155,6 @@ export default function ExercisesPage(props: PageProps<'/exercises'>) {
           Steps, photos and worked muscles, nearly all from a public exercise database. A FitSphere coach has not checked these; the coach-checked lessons are in Learn.
         </p>
       </div>
-      {/* A picture, not the 3 MB model: that loads on its own page. */}
-      <Link href="/exercises/body" className="group relative flex min-h-[220px] items-center overflow-hidden rounded-panel bg-ink text-paper hover:text-paper md:min-h-[300px]">
-        <span className="relative z-10 flex w-[58%] flex-col items-start gap-4 p-5 pr-0 md:w-1/2 md:p-10">
-          <span className="font-display text-[34px] uppercase leading-[0.94] md:text-[56px]">Tap a muscle, get its exercises</span>
-          <span className={`whitespace-nowrap max-md:px-5 ${buttonClass({ variant: 'volt' })}`}>Open the 3D body</span>
-        </span>
-        <span className="absolute inset-y-0 right-0 w-[44%] overflow-hidden md:w-1/2">
-          {/* A phone has room for one figure, a wide screen for front and back. */}
-          <span className="absolute -left-10 top-4 aspect-square h-[170%] md:inset-x-0 md:top-3 md:aspect-auto md:h-full">
-          <Image src="/images/body-3d.webp" alt="" fill priority sizes="(min-width: 768px) 50vw, 100vw" className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none" />
-          </span>
-        </span>
-      </Link>
       <Suspense fallback={<div className="min-h-screen" />}>
         <Results {...props} />
       </Suspense>

@@ -15,7 +15,7 @@ const empties = (hiring: boolean): [string, string, string, string][] => [
   ['No athletes yet', `Athletes you invite${hiring ? ', and clients who hire you,' : ''} show up here with their training each week.`, 'Build a program to invite', '/coach/programs/new'],
   hiring
     ? ['No requests yet', 'Requests appear once your profile has a live package. You choose who to accept.', 'Add a package', '/coach/profile']
-    : ['Hiring is closed for now', 'During the beta nobody can hire you here. Your own athletes join with your invite link.', 'Get your profile ready', '/coach/profile'],
+    : ['Hiring is closed during the beta', 'Nobody can hire you here yet. Your own athletes join with your invite link.', 'Get your profile ready', '/coach/profile'],
   ['No lessons yet', 'Your lessons and their review status appear here.', 'Write a lesson', '/coach/lessons/new'],
 ];
 
@@ -34,7 +34,7 @@ async function CoachHome() {
   if (programs.data!.length) return <Dashboard supabase={supabase} name={viewer.name} programIds={programs.data!.map((p) => p.id)} />;
   const steps: [string, string, string, boolean][] = [
     ['Fill in your profile', 'Photo, headline, how you coach', '/coach/profile', !!profile.data?.headline?.trim()],
-    ['Set your packages and prices', market.data ? 'Athletes can hire you once one package is live' : 'Optional for now. Hiring is closed during the beta', '/coach/profile', packages.data!.length > 0],
+    ['Set your packages and prices', market.data ? 'Athletes can hire you once one package is live' : 'Optional for now. Hiring is closed during the beta.', '/coach/profile', packages.data!.length > 0],
     ['Build your first program', 'Weeks, sessions, drills from the library', '/coach/programs/new', false],
     ['Invite your first athlete', 'Share one link on WhatsApp', '/coach/programs', false],
   ];

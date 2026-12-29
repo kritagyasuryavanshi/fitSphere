@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseEntry, parseMenu, photoDishes, photoSuggestions, readBarcode } from './food-entry';
-import { logFood, logFoods } from './log-foods';
+import { HOW_MUCH, onlyMeal, parseEntry, parseMenu, photoDishes, photoSuggestions, readBarcode } from './food-entry';
+import { UK_PANEER, isPlainTikka, logFood, logFoods, newLogFoods, packParts, sizes, sizesFor } from './log-foods';
 import { foods } from './nutrition-plate';
 
 const food = (id: string) => foods.find((f) => f.id === id)!;
@@ -115,7 +115,8 @@ describe('parseEntry', () => {
 
 describe('parseEntry for the meal log', () => {
   const log = (text: string) => parseEntry(text, 'log');
-  const PANEER = 'cofid-2021:12-495';
+  const PANEER = 'fitsphere-2026-12:paneer';
+  const [BHURJI, PALAK, TIKKA] = ['paneer-bhurji', 'palak-paneer', 'dry-paneer-tikka'].map((slug) => `fitsphere-2026-12:${slug}`);
   it('reads the example on the page', () => {
     expect(log('2 roti, dal, 100g paneer')).toMatchObject([
       { id: 'roti', grams: 80, notes: [] },
@@ -153,11 +154,12 @@ describe('parseEntry for the meal log', () => {
       ['chicken biryani', '19-454'],
       ['lamb biryani', '19-591'],
       ['khichdi with ghee', '15-528'],
-      ['paneer', '12-495'],
     ];
     for (const [text, code] of cases) expect(log(`120 g ${text}`), text).toMatchObject([{ id: `cofid-2021:${code}`, grams: 120, notes: [] }]);
-    expect(logFoods).toHaveLength(47);
-    for (const food of logFoods) {
+    expect(logFoods.filter((f) => f.code)).toHaveLength(47);
+    expect(logFoods.filter((f) => !f.code).map((f) => f.id)).toEqual([PANEER, BHURJI, PALAK, TIKKA]);
+    // The UK paneer row is for old meals and the list. Typed paneer is the Indian estimate.
+    for (const food of logFoods.filter((f) => f.id !== UK_PANEER)) {
       for (const alias of [food.name, ...food.words.split(', ')]) {
         expect(log('100 g ' + alias), alias).toMatchObject([{ id: food.id, grams: 100, notes: [] }]);
       }
@@ -167,7 +169,7 @@ describe('parseEntry for the meal log', () => {
     expect(parseEntry('100 g chana dal')[0].id).toBe('');
   });
   it('keeps a mixed or different dish as one unknown food', () => {
-    const dishes = ['palak paneer', 'palak-paneer', 'पालक पनीर', 'matar paneer', 'low-fat paneer', 'paneer (low fat)', 'paneer butter masala', 'kadai paneer', 'palak malai paneer', 'paneer bhurji', 'paneer paratha', 'homemade aloo paratha', 'aloo paratha', 'aloo gobi paratha', 'butter naan', 'aloo puri', 'pani puri', 'egg biryani', 'samosa', 'lassi', 'khichdi', 'dal makhani', 'tofu paneer'];
+    const dishes = ['saag paneer', 'साग पनीर', 'matar paneer', 'low-fat paneer', 'paneer (low fat)', 'low fat palak paneer', 'paneer bhurji low fat', 'paneer butter masala', 'kadai paneer', 'palak malai paneer', 'bhurji', 'egg bhurji', 'paneer bhurji gravy', 'paneer bhurji sandwich', 'tofu palak paneer', 'paneer tikka', 'paneer tikka masala', 'dry paneer tikka masala', 'dry paneer tikka gravy', 'पनीर टिक्का मसाला', 'chicken tikka', 'paneer tikka roll', 'palak paneer paratha', 'paneer paratha', 'homemade aloo paratha', 'aloo paratha', 'aloo gobi paratha', 'butter naan', 'aloo puri', 'pani puri', 'egg biryani', 'samosa', 'lassi', 'khichdi', 'dal makhani', 'tofu paneer'];
     for (const dish of dishes) {
       const entries = log(`100 g ${dish}`);
       expect(entries, dish).toHaveLength(1);
@@ -175,8 +177,67 @@ describe('parseEntry for the meal log', () => {
       expect(log(dish).map((e) => e.id), dish).toEqual(['']);
     }
   });
+  it('reads the three paneer dishes in English, Hinglish and Hindi', () => {
+    const cases: [string, string[]][] = [
+      [BHURJI, ['paneer bhurji', 'paneer bhurjee', 'panir burji', 'paneer ki bhurji', 'homemade paneer bhurji', 'पनीर भुर्जी', 'पनीर की भुर्जी']],
+      [PALAK, ['palak paneer', 'palak-paneer', 'Paalak Panir', 'homemade palak paneer', 'पालक पनीर']],
+      [TIKKA, ['dry paneer tikka', 'paneer tikka dry', 'paneer tikka (dry)', 'sukha paneer tikka', 'sookha paneer tikka', 'सूखा पनीर टिक्का']],
+    ];
+    for (const [id, dishes] of cases)
+      for (const dish of dishes)
+        for (const [text, grams] of [[`100 g ${dish}`, 100], [`150g ${dish}`, 150], [`${dish} 200 g`, 200], [`१५० ग्राम ${dish}`, 150]] as const) expect(log(text), text).toMatchObject([{ id, grams, notes: [] }]);
+  });
+  it('keeps roti and rice beside a paneer dish as foods of their own', () => {
+    for (const text of ['2 roti palak paneer', 'palak paneer roti']) expect(log(text).map((e) => e.id).sort(), text).toEqual([PALAK, 'roti'].sort());
+    expect(log('rice paneer bhurji').map((e) => e.id)).toEqual(['rice', BHURJI]);
+    expect(log('150g paneer bhurji, 2 roti').map((e) => [e.id, e.grams])).toEqual([[BHURJI, 150], ['roti', 80]]);
+    expect(log('2 roti 200 g palak paneer').map((e) => [e.id, e.grams])).toEqual([['roti', 80], [PALAK, 200]]);
+  });
+  it('keeps a count of roti when only the dish beside it has no amount', () => {
+    const cases: [string, [string, number | undefined][]][] = [
+      ['2 roti palak paneer', [['roti', 80], [PALAK, undefined]]],
+      ['2 roti paneer bhurji', [['roti', 80], [BHURJI, undefined]]],
+      ['do roti palak paneer', [['roti', 80], [PALAK, undefined]]],
+      ['दो रोटी पनीर भुर्जी', [['roti', 80], [BHURJI, undefined]]],
+      ['1.5 roti palak paneer', [['roti', 60], [PALAK, undefined]]],
+      ['2 roti dal chawal', [['roti', 80], ['dal', undefined], ['rice', undefined]]],
+      ['2 roti 150g palak paneer rice', [['roti', 80], [PALAK, undefined], ['rice', undefined]]],
+    ];
+    for (const [text, want] of cases) expect(log(text).map((e) => [e.id, e.grams]), text).toEqual(want);
+    // The dish is asked for, and gets no portion of its own.
+    expect(log('2 large roti palak paneer').map((e) => [e.id, e.grams])).toEqual([['roti', undefined], [PALAK, undefined]]);
+    expect(log('2 roti palak paneer')[1]).toEqual({ text: 'palak paneer', id: PALAK, grams: undefined, weighed: false, notes: [HOW_MUCH], out: false });
+  });
+  it('asks when an amount could belong to more than one food', () => {
+    for (const text of ['100g roti palak paneer', '150g palak paneer rice', '1 bowl dal chawal', 'roti 2 palak paneer', '2 roti palak paneer nahi', '2 egg roti', '1-2 roti palak paneer']) {
+      const entries = log(text);
+      expect(entries.length, text).toBeGreaterThan(1);
+      expect(entries.every((e) => e.grams === undefined && e.notes.length > 0), text).toBe(true);
+    }
+  });
+  it('keeps roti and rice beside a tikka, and still asks about the tikka', () => {
+    expect(log('2 roti paneer tikka').map((e) => [e.id, e.grams, e.own])).toEqual([['roti', 80, undefined], ['', undefined, { name: 'paneer tikka' }]]);
+    expect(log('2 roti 150g paneer tikka').map((e) => [e.id, e.grams, e.own])).toEqual([['roti', 80, undefined], ['', undefined, { name: 'paneer tikka', grams: 150 }]]);
+    for (const text of ['paneer tikka paratha', 'tofu paneer tikka', '2 roti paneer tikka masala']) expect(log(text).map((e) => e.id), text).toEqual(['']);
+  });
+  it('says which grams the person gave as a weight', () => {
+    expect(log('62,5 g paneer, 0.2 kg rice, 2 roti, 1 bowl dal').map((e) => e.weighed)).toEqual([true, true, false, false]);
+  });
+  it('offers one paneer for new meals, and keeps the UK row for old ones', () => {
+    expect(newLogFoods.filter((f) => /^(plain )?paneer$/i.test(f.name)).map((f) => f.id)).toEqual([PANEER]);
+    expect(newLogFoods).toHaveLength(logFoods.length - 1);
+    expect(logFood(UK_PANEER)).toMatchObject({ protein: 26, kcal: 328 });
+  });
+  it('works out the parts of a pack, and three example sizes', () => {
+    expect(packParts.map((p) => [p.pack, p.part, p.grams])).toEqual([[200, '¼', 50], [200, '½', 100], [200, 'Whole', 200], [500, '¼', 125], [500, '½', 250], [500, 'Whole', 500]]);
+    expect(sizes.map((s) => s.grams)).toEqual([100, 150, 200]);
+  });
+  it('knows when a tikka could be dry or in gravy', () => {
+    for (const text of ['paneer tikka', '150 g Paneer Tikka', 'panir tikka', 'पनीर टिक्का']) expect(isPlainTikka(log(text)[0].own?.name), text).toBe(true);
+    for (const text of ['paneer tikka masala', 'dry paneer tikka', 'chicken tikka', 'paneer', 'low fat paneer tikka']) expect(isPlainTikka(log(text)[0].own?.name), text).toBe(false);
+  });
   it('never guesses the weight of a portion', () => {
-    for (const text of ['paneer', '2 naan', '1 bowl aloo gobi', '1 glass sweet lassi', '200 ml sweet lassi', '2 veg samosa', '100 g raw paratha', '2 kg paneer']) {
+    for (const text of ['paneer', '2 paneer bhurji', '1 katori palak paneer', 'dry paneer tikka', '2 naan', '1 bowl aloo gobi', '1 glass sweet lassi', '200 ml sweet lassi', '2 veg samosa', '100 g raw paratha', '2 kg paneer']) {
       const [entry] = log(text);
       expect(logFood(entry.id), text).toBeDefined();
       expect([entry.grams, entry.portion], text).toEqual([undefined, undefined]);
@@ -184,10 +245,11 @@ describe('parseEntry for the meal log', () => {
     }
   });
   it('leaves out paneer after a no', () => {
-    for (const text of ['no paneer', 'bina paneer', 'no palak paneer']) expect(log(text).map((e) => e.out), text).toEqual([true]);
+    for (const text of ['no paneer', 'bina paneer', 'no palak paneer', 'no paneer tikka']) expect(log(text).map((e) => e.out), text).toEqual([true]);
   });
   it('does not change what the planner reads', () => {
-    for (const text of ['100 g paneer', '100 g naan', '100 g veg samosa']) expect(parseEntry(text)[0].id, text).toBe('');
+    expect(parseEntry('2 roti dal').map((e) => [e.id, e.grams])).toEqual([['roti', undefined], ['dal', undefined]]);
+    for (const text of ['100 g paneer', '100 g palak paneer', '100 g paneer bhurji', '100 g dry paneer tikka', '100 g naan', '100 g veg samosa']) expect(parseEntry(text)[0].id, text).toBe('');
     expect(parseEntry('aloo gobi').map((e) => e.id)).toEqual(['potato', 'gobi']);
   });
 });
@@ -262,5 +324,58 @@ describe('photoSuggestions', () => {
   });
   it('points only to foods we have', () => {
     for (const ids of Object.values(photoDishes)) for (const id of ids) expect(food(id), id).toBeDefined();
+  });
+});
+
+describe('a dish beside roti, with a size or a weight after it', () => {
+  const read = (text: string) => parseEntry(text, 'log').map((e) => ({ id: e.id.split(':').at(-1), grams: e.grams }));
+
+  it('gives the weight at the end to the dish it follows', () => {
+    expect(read('2 roti paneer bhurji 150g')).toEqual([{ id: 'roti', grams: 80 }, { id: 'paneer-bhurji', grams: 150 }]);
+    expect(read('2 roti palak paneer 200 g')).toEqual([{ id: 'roti', grams: 80 }, { id: 'palak-paneer', grams: 200 }]);
+  });
+
+  it('still asks when the weight could belong to more than one food', () => {
+    expect(read('palak paneer roti 150g').some((e) => e.grams === 150)).toBe(false);
+    expect(read('roti 2 dal 1 bowl').every((e) => e.grams === undefined)).toBe(true);
+  });
+
+  it('keeps both foods apart after a size, and asks how much the large ones weigh', () => {
+    expect(read('2 large roti palak paneer')).toEqual([{ id: 'roti', grams: undefined }, { id: 'palak-paneer', grams: undefined }]);
+  });
+});
+
+describe('pieces, bowls and plates in the meal log', () => {
+  const count = (text: string) => parseEntry(text, 'log')[0]!.count;
+
+  it('keeps the number, so only the size is asked', () => {
+    expect(count('2 paratha')).toEqual({ n: 2, of: 'piece' });
+    expect(count('do katori palak paneer')).toEqual({ n: 2, of: 'bowl' });
+    expect(count('1 plate chicken biryani')).toEqual({ n: 1, of: 'plate' });
+    expect(count('2 large roti')).toEqual({ n: 2, of: 'piece' });
+    expect(count('1 katori kadhi')).toEqual({ n: 1, of: 'bowl' });
+  });
+
+  it('keeps no number it is not sure of, and none when the weight is known', () => {
+    for (const text of ['paratha', '2 roti', '100 g naan', '1-2 paratha', '1 cup lassi', 'no paratha', '1 plate dal chawal', '0 paratha']) expect(count(text), text).toBeUndefined();
+  });
+
+  it('offers a size for each piece, and grams for all of them', () => {
+    const paratha = logFoods.find((f) => f.name === 'Plain homemade paratha')!.id;
+    expect(sizesFor(paratha, { n: 2, of: 'piece' })).toEqual({ of: 'paratha', options: [{ name: 'Small', each: 60, grams: 120 }, { name: 'Regular', each: 80, grams: 160 }, { name: 'Large', each: 120, grams: 240 }] });
+    expect(sizesFor('roti', { n: 1.5, of: 'piece' })?.options.map((o) => o.grams)).toEqual([45, 60, 90]);
+    expect(sizesFor('own', { n: 1, of: 'bowl' })?.options.map((o) => o.grams)).toEqual([100, 150, 200]);
+  });
+
+  it('has no piece for a gravy, and nothing over what a meal can hold', () => {
+    const palak = logFoods.find((f) => f.name === 'Palak paneer')!.id;
+    expect(sizesFor(palak, { n: 2, of: 'piece' })).toBeNull();
+    expect(sizesFor('own', { n: 9, of: 'plate' })).toBeNull();
+    expect(sizesFor('own', { n: 4, of: 'plate' })?.options.map((o) => o.name)).toEqual(['Small']);
+  });
+
+  it('knows when only a whole meal was named', () => {
+    for (const text of ['Normal ghar ka khana', 'lunch', 'veg thali', 'घर का खाना', 'mess food']) expect(onlyMeal(text), text).toBe(true);
+    for (const text of ['2 roti', 'thali with dal and roti', 'paneer', 'samosa', '']) expect(onlyMeal(text), text).toBe(false);
   });
 });

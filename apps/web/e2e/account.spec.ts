@@ -31,7 +31,7 @@ test('delete needs the confirm screen, then removes the account', async ({ page 
   const dialog = page.getByRole('alertdialog', { name: 'Delete your account?' });
   await expect(dialog).toContainText('It does not erase what is saved only in your browser.');
   await expect(dialog.getByRole('link', { name: 'Train' })).toHaveAttribute('href', '/train');
-  await expect(dialog.getByRole('link', { name: 'Nutrition' })).toHaveAttribute('href', '/nutrition');
+  await expect(dialog.getByRole('link', { name: 'Food' })).toHaveAttribute('href', '/nutrition');
 
   // Keeping the account changes nothing.
   await page.getByRole('link', { name: 'Keep my account' }).click();
@@ -88,7 +88,7 @@ test('someone who stopped at step 1 can still download and delete, and log out',
 test('a coach-only person can open the account page', async ({ page }) => {
   await signInAs(page, ['coach']);
   await page.goto('/account');
-  await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Log out' }).click();
   await expect(page).toHaveURL('/');
   await page.goto('/account');

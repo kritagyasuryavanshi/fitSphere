@@ -95,7 +95,7 @@ function ForCoaches() {
           <h2 id="forcoaches" className="m-0 font-display text-[36px] font-normal uppercase leading-none">
             Are you a coach?
           </h2>
-          <p className="m-0 text-[16px] leading-[1.5] text-mist">Build a program, send your athletes one link, and see who trained. New clients cannot hire you here yet: hiring opens later.</p>
+          <p className="m-0 text-[16px] leading-[1.5] text-mist">Build a program, send your athletes one link, and see who trained. New clients cannot hire you here yet: hiring is closed during the beta.</p>
         </div>
         <Link href="/for-coaches" className={buttonClass({ variant: 'volt' })}>
           Coach with FitSphere
@@ -110,15 +110,15 @@ export default function Home({ searchParams }: PageProps<'/'>) {
     <main>
       <JsonLd data={siteData} />
       <section data-enter className="hero -mt-[65px] bg-ink pt-[65px] text-paper">
-        <div className="wrap flex flex-col justify-center py-14 md:min-h-[min(760px,calc(100svh-65px))]">
+        <div className="wrap flex flex-col justify-center py-8 md:py-14 md:min-h-[min(760px,calc(100svh-65px))]">
           <div className="hero-text grid grid-cols-1 items-center gap-x-6 gap-y-10 md:grid-cols-12">
-            <div className="flex flex-col gap-6 md:col-span-7">
+            <div className="flex flex-col gap-4 md:col-span-7 md:gap-6">
               {/* Inside the hero, which runs up under the fixed header. */}
               <Suspense fallback={null}>
                 <DeletedNotice searchParams={searchParams} />
               </Suspense>
               <p className={`${eyebrow} animate-enter text-mist`}>₹0 to start · boxing, S&amp;C, gym</p>
-              <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.94] [--d:80ms] md:text-[clamp(64px,6.4vw,104px)]">
+              <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.94] max-[359px]:text-[42px] [--d:80ms] md:text-[clamp(64px,6.4vw,104px)]">
                 Learn boxing and gym training, <span className="text-volt">step by step.</span>
               </h1>
               <p className={`${lead} animate-enter text-mist [--d:160ms]`}>New to training? Follow a free beginner plan, learn each move, and check your form with your phone.</p>

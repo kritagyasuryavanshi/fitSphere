@@ -99,6 +99,8 @@ export const swap = (s: Store, workout: string, entry: string, to: Swap): Store 
   );
 
 export const isDone = (e: Entry) => (e.kind === 'sets' ? e.sets.length >= Number(e.plan.sets) : e.roundsDone >= roundsOf(e));
+/** Where a workout in the history came from, in words. */
+export const sourceOf = (w: Pick<Workout, 'source'>) => (w.source === 'own' ? 'Your own' : 'Reviewed session');
 export const hasWork = (w: Workout) => w.entries.some((e) => e.sets.length || e.roundsDone);
 
 /** Moves the open workout to the history, once. A workout with nothing logged stays open. */

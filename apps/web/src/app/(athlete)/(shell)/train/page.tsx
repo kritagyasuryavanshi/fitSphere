@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Suspense } from 'react';
 import { db } from '@/lib/db';
 import type { Numbers, PrescriptionType } from '@/lib/program-draft';
@@ -7,7 +6,7 @@ import { isPlace, planFacts, sessionFit, trainingDefaults } from '@/lib/starter'
 import { supabaseServer } from '@/lib/supabase/server';
 import type { EntryPlan, Swap } from '@/lib/train';
 import { requireRole } from '@/lib/viewer';
-import { Train, type ReadySession } from './train';
+import { Train, TrainTop, type ReadySession } from './train';
 
 export const metadata: Metadata = { title: 'Workout now · FitSphere' };
 
@@ -97,19 +96,8 @@ async function WorkoutNow({ searchParams }: PageProps<'/train'>) {
 /** Train outside a plan: one reviewed session that fits the time and equipment, boxing rounds, or the athlete's own workout. */
 export default function TrainPage(props: PageProps<'/train'>) {
   return (
-    <main className="wrap flex flex-col gap-6 pb-24 pt-6 md:pt-8">
-      <div className="flex flex-col gap-2 rounded-panel bg-ink p-5 text-paper md:p-8">
-        <h1 className="m-0 font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">Workout now</h1>
-        <div className="flex flex-wrap gap-x-6">
-          <Link href="/today" className="flex min-h-11 items-center text-[15px] text-faint underline underline-offset-4 hover:text-paper">
-            Your plan on Today
-          </Link>
-          <Link href="/form-check" className="flex min-h-11 items-center text-[15px] text-faint underline underline-offset-4 hover:text-paper">
-            Check your form
-          </Link>
-        </div>
-      </div>
-      <Suspense fallback={null}>
+    <main className="wrap flex flex-col gap-4 pb-24 pt-4 md:gap-6 md:pt-8">
+      <Suspense fallback={<TrainTop />}>
         <WorkoutNow {...props} />
       </Suspense>
     </main>

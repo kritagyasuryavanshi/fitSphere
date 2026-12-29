@@ -5,7 +5,7 @@ describe('athlete links (M6-10)', () => {
   it('hide Ask AI while it is switched off, even with an AI provider set', () => {
     expect(ASK_AI_VISIBLE).toBe(false);
     for (const aiOn of [true, false]) {
-      expect(athleteLinks(aiOn).map((l) => l.label)).toEqual(['Today', 'Explore', 'Train', 'Nutrition', 'Progress', 'Exercises', 'Form check', 'Coaching']);
+      expect(athleteLinks(aiOn).map((l) => l.label)).toEqual(['Today', 'Explore', 'Train', 'Food', 'Progress', 'Exercises', 'Form check', 'Coaching']);
     }
   });
 

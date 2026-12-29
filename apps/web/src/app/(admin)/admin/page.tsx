@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Stat } from '@/components/stat';
+import { ShowMore } from '@/components/show-more';
 import { splitCoaches } from '@/lib/coach-board';
+import { hiringStatus } from '@/lib/hiring';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/viewer';
 
@@ -39,13 +41,6 @@ async function Overview() {
 
   return (
     <>
-      <dl aria-label="Totals" className="m-0 grid grid-cols-2 gap-2 rounded-panel bg-ink p-3 text-paper md:grid-cols-4 md:p-5">
-        <Stat label="People signed up" value={String(t.people)} hint={`${t.people_week} in the last 7 days`} />
-        <Stat label="Trained in 7 days" value={String(t.trained_week)} hint={`${count(t.sessions_week, 'session', 'sessions')} finished`} />
-        <Stat label="Coaches" value={String(t.coaches)} hint={`${count(t.coached, 'athlete', 'athletes')} in their programs`} />
-        <Stat label="Invites not used" value={String(t.invites_waiting)} hint="Invited, not signed up yet" />
-      </dl>
-
       <section aria-labelledby="waiting" className="flex flex-col gap-3">
         <h2 id="waiting" className="m-0 text-[20px] font-semibold">
           Waiting for you
@@ -73,10 +68,17 @@ async function Overview() {
         )}
         {waiting.length && clear.length ? <p className="m-0 text-[14px] text-muted">Nothing waiting in: {clear.join(', ')}.</p> : null}
         <p className="m-0 max-w-[80ch] text-[15px] text-ink-soft">
-          <span className="font-semibold text-ink">{market.data ? 'Hiring is open.' : 'Hiring is off (beta).'}</span>{' '}
+          <span className="font-semibold text-ink">{hiringStatus(market.data)}</span>{' '}
           {market.data ? 'Athletes can send coaches requests and pay.' : 'Nobody can send a new request, pay or start a chat. Coaches bring their own athletes with invite links.'}
         </p>
       </section>
+
+      <dl aria-label="Totals" className="m-0 grid grid-cols-2 gap-2 rounded-panel bg-ink p-3 text-paper md:grid-cols-4 md:p-5">
+        <Stat label="People signed up" value={String(t.people)} hint={`${t.people_week} in the last 7 days`} />
+        <Stat label="Trained in 7 days" value={String(t.trained_week)} hint={`${count(t.sessions_week, 'session', 'sessions')} finished`} />
+        <Stat label="Coaches" value={String(t.coaches)} hint={`${count(t.coached, 'athlete', 'athletes')} in their programs`} />
+        <Stat label="Invites not used" value={String(t.invites_waiting)} hint="Invited, not signed up yet" />
+      </dl>
 
       <section aria-labelledby="coaches" className="flex flex-col gap-3">
         <h2 id="coaches" className="m-0 text-[20px] font-semibold">
@@ -92,8 +94,11 @@ async function Overview() {
               <span>Trained in 7 days</span>
               <span>Last session</span>
             </div>
-            <ul aria-label="Coaches" className="m-0 flex list-none flex-col gap-3 p-0 md:gap-0">
-              {coaching.map((c) => (
+            <ShowMore
+              label="Coaches"
+              noun="coaches"
+              className="m-0 flex list-none flex-col gap-3 p-0 md:gap-0"
+              items={coaching.map((c) => (
                 <li key={c.id} className={`grid grid-cols-2 gap-x-4 gap-y-2 rounded-card border border-line p-4 text-[15px] md:items-center md:rounded-none md:border-0 md:border-b md:px-2 md:py-3.5 ${columns}`}>
                   <span className="col-span-2 flex flex-wrap items-center gap-2 text-[16px] font-medium md:col-span-1">
                     {c.name ? (
@@ -120,7 +125,7 @@ async function Overview() {
                   </span>
                 </li>
               ))}
-            </ul>
+            />
           </>
         ) : (
           <p className="m-0 rounded-panel bg-mist p-6 text-[16px] text-ink-soft">
@@ -137,8 +142,11 @@ async function Overview() {
         {idle.length ? (
           <details className="rounded-card border border-line px-4 py-1">
             <summary className="min-h-11 cursor-pointer py-2.5 text-[16px] font-medium">No athletes now, or suspended ({idle.length})</summary>
-            <ul aria-label="No athletes now, or suspended" className="m-0 flex list-none flex-col p-0 pb-2">
-              {idle.map((c) => (
+            <ShowMore
+              label="No athletes now, or suspended"
+              noun="coaches"
+              className="m-0 flex list-none flex-col p-0 pb-2"
+              items={idle.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-line py-2.5 text-[15px]">
                   <span className="flex flex-wrap items-baseline gap-2 font-medium">
                     {c.name ? (
@@ -157,7 +165,7 @@ async function Overview() {
                   </span>
                 </li>
               ))}
-            </ul>
+            />
           </details>
         ) : null}
         <Link href="/admin/videos" className="flex min-h-14 items-center justify-between gap-4 self-start rounded-card border border-line-strong p-4 text-[16px] font-medium hover:border-ink hover:text-ink">

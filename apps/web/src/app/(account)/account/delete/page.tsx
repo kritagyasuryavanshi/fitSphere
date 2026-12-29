@@ -37,10 +37,11 @@ async function Confirm({ searchParams }: { searchParams: PageProps<'/account/del
           <li>
             Meals and water, if you turned on saving in{' '}
             <Link href="/nutrition" className="underline underline-offset-4">
-              Nutrition
+              Food
             </Link>
             : open “More tools”, then “Journal settings” in the food journal, then choose “Erase my journal”.
           </li>
+          {trains ? <li>Your place in the last planned session, and any set that was not sent: clear this site’s data to erase them.</li> : null}
         </ul>
         <p className="m-0">Clearing this site’s data in your browser settings also removes them.</p>
       </div>

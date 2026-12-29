@@ -33,37 +33,35 @@ test('a coach plans a percent of the best lift, and the athlete gets it in kg', 
   await athlete.goto('/today');
   await athlete.getByRole('link', { name: 'Start session: Squat day' }).click();
 
-  const sets = athlete.getByRole('region', { name: 'Your sets' });
-  await expect(sets).toContainText('2 × 3 · plan 85%');
+  await athlete.getByRole('button', { name: 'Full log' }).click();
+  const sets = athlete.getByRole('region', { name: 'Back squat' });
+  await expect(sets).toContainText('Plan: 2 × 3 at 85% of best lift.');
   // No best lift yet: the load stays empty, and an empty load is not saved as bodyweight.
-  const first = sets.getByRole('form', { name: 'Set 1' });
-  await expect(first.getByLabel('Load (kg)')).toHaveValue('');
-  await first.getByLabel('Effort 8 of 10').check({ force: true });
-  await first.getByRole('button', { name: 'Log set 1' }).click();
-  await expect(first.getByRole('alert')).toHaveText('Enter the load you used, in kg.');
+  await expect(sets.getByLabel('Set 1 weight in kg')).toHaveValue('');
+  await sets.getByRole('button', { name: 'Log set 1' }).click();
+  await expect(sets.getByRole('alert')).toHaveText('Enter the load you used, in kg.');
   await shot(athlete, `player-empty-${testInfo.project.name}`);
   await sets.getByLabel('Best lift for one rep (kg)').fill('140');
   await sets.getByRole('button', { name: 'Save best lift' }).click();
-  await expect(sets).toContainText('85% = 117.5 kg');
-  await expect(first.getByLabel('Load (kg)')).toHaveValue('117.5');
-  await first.getByLabel('Effort 8 of 10').check({ force: true });
-  await first.getByRole('button', { name: 'Log set 1' }).click();
-  await expect(sets.getByRole('row', { name: /^1 .*3 × 117.5 kg/ })).toBeVisible();
+  await expect(sets).toContainText('85% of best lift, 117.5 kg');
+  await expect(sets.getByLabel('Set 1 weight in kg')).toHaveValue('117.5');
+  await sets.getByLabel(/^Set 1 effort/).selectOption('8');
+  await sets.getByRole('button', { name: 'Log set 1' }).click();
+  await expect(sets.getByRole('button', { name: /^Set 1 logged, 3 reps, 117.5 kg/ })).toBeVisible();
 
   // A heavier lift today raises the best lift, but today's plan stays.
-  const second = sets.getByRole('form', { name: 'Set 2' });
-  await second.getByLabel('Load (kg)').fill('145');
-  await second.getByLabel('Reps').fill('1');
-  await second.getByRole('button', { name: 'Log set 2' }).click();
-  await expect(sets.getByText('All 2 sets logged.')).toBeVisible();
-  await expect(sets).toContainText('85% = 117.5 kg');
+  await sets.getByLabel('Set 2 weight in kg').fill('145');
+  await sets.getByLabel('Set 2 reps').fill('1');
+  await sets.getByRole('button', { name: 'Log set 2' }).click();
+  await expect(sets.getByRole('button', { name: /^Set 2 logged, 1 reps?, 145 kg/ })).toBeVisible();
+  await expect(sets).toContainText('85% of best lift, 117.5 kg');
   await shot(athlete, `player-${testInfo.project.name}`);
   // The saved sets survive a new best lift.
   await sets.getByRole('button', { name: 'Change best lift' }).click();
   await sets.getByLabel('Best lift for one rep (kg)').fill('150');
   await sets.getByRole('button', { name: 'Save best lift' }).click();
-  await expect(sets).toContainText('85% = 127.5 kg');
-  await expect(sets.getByText('All 2 sets logged.')).toBeVisible();
+  await expect(sets).toContainText('85% of best lift, 127.5 kg');
+  await expect(sets.getByRole('button', { name: /^Set 2 logged, 1 reps?, 145 kg/ })).toBeVisible();
 
   await athlete.goto('/progress/gym');
   await expect(athlete.getByRole('region', { name: 'Best lifts, one rep' })).toContainText(/Back squat\s*150 kg/);

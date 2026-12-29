@@ -90,9 +90,14 @@ async function Summary() {
               ))}
             </ul>
           ) : null}
-          <Link href={plan ? `/start/${plan.slug}` : '/learn'} className={buttonClass({ variant: 'volt' })}>
-            {plan ? 'See the plan and start' : 'Pick single lessons instead'}
+          <Link href={plan ? `/start/${plan.slug}` : '/train'} className={buttonClass({ variant: 'volt' })}>
+            {plan ? 'See the plan and start' : 'Find one session for your time'}
           </Link>
+          {plan ? null : (
+            <Link href="/learn" className="inline-flex min-h-11 items-center text-[15px] font-medium underline underline-offset-4">
+              Pick single lessons instead
+            </Link>
+          )}
         </section>
       ) : null}
       <h2 className="m-0 mt-4 text-[20px] font-medium">How do you want to start?</h2>

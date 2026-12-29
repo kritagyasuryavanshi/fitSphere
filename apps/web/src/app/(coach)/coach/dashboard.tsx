@@ -85,7 +85,7 @@ export async function Dashboard({ supabase, name, programIds }: { supabase: Db; 
         const plan = { id: e.id, startDate: e.start_date, weeks: v.weeks!, sessions: sessions.data!.filter((s) => s.version_id === v.id) };
         for (const s of sessionsOn([plan], d)) scheduled.push({ date: d, done: doneKey.has(`${s.id}|${d}`) });
       }
-      const finished = mine.filter((l) => l.completed_at).map((l) => ({ date: l.on_date, efforts: l.item_logs.flatMap((i) => [...(i.effort ? [i.effort] : []), ...i.set_logs.map((x) => x.rpe)]) }));
+      const finished = mine.filter((l) => l.completed_at).map((l) => ({ date: l.on_date, efforts: l.item_logs.flatMap((i) => [...(i.effort ? [i.effort] : []), ...i.set_logs.flatMap((x) => x.rpe ?? [])]) }));
       const lastLog = mine.find((l) => l.completed_at)?.on_date;
       const current = versionOn(own, today);
       const { stage, label } = planStage(e.start_date, current?.weeks, today);

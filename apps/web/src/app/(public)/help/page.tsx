@@ -12,7 +12,7 @@ const topics: [string, string, [string, string][]][] = [
       ['How do I join my coach’s program?', 'Open the invite link your coach sent. Sign in or create an account, and the program appears in Today.'],
       ['Can I use FitSphere without a coach?', 'Yes. Every lesson in the library is free to watch, and you can add drills to Today from any lesson.'],
       ['Why do you need my date of birth?', 'FitSphere is for adults 18 and over. We check age once at sign-up.'],
-      ['Can I hire a coach here?', 'Not yet. During the beta you can browse coaches and shortlist them. Hiring and messages open later.'],
+      ['Can I hire a coach here?', 'Not yet. During the beta you can browse coaches and shortlist them. Hiring is closed during the beta.'],
     ],
   ],
   [
@@ -46,9 +46,9 @@ export default function HelpPage() {
     <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-20 pt-10 md:px-10 xl:px-20">
       <h1 className="m-0 font-display text-[56px] font-normal uppercase leading-[0.95] md:text-[72px]">Help</h1>
       <div className="grid gap-10 md:grid-cols-[240px_1fr]">
-        <nav aria-label="Help topics" className="flex flex-col gap-2 md:sticky md:top-24 md:self-start">
+        <nav aria-label="Help topics" className="flex flex-col md:sticky md:top-24 md:self-start">
           {topics.map(([id, title]) => (
-            <a key={id} href={`#${id}`} className="text-[16px] font-medium underline-offset-4 hover:underline">
+            <a key={id} href={`#${id}`} className="flex min-h-11 items-center text-[16px] font-medium underline-offset-4 hover:underline">
               {title}
             </a>
           ))}
@@ -60,9 +60,9 @@ export default function HelpPage() {
                 {title}
               </h2>
               {qs.map(([q, a]) => (
-                <details key={q} className="border-t border-line py-3">
-                  <summary className="cursor-pointer text-[17px] font-medium">{q}</summary>
-                  <p className="m-0 pt-2 text-[16px] leading-[1.6] text-ink-soft">{a}</p>
+                <details key={q} className="border-t border-line">
+                  <summary className="cursor-pointer py-3 text-[17px] font-medium">{q}</summary>
+                  <p className="m-0 pb-3 text-[16px] leading-[1.6] text-ink-soft">{a}</p>
                 </details>
               ))}
             </section>

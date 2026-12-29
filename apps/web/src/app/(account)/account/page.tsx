@@ -12,16 +12,39 @@ import { ASK_AI_VISIBLE, roleLinks } from '@/lib/athlete-links';
 
 export const metadata: Metadata = { title: 'Account · FitSphere' };
 
-// Everything an athlete has in one place: link, title, one line on what is there.
-const SHORTCUTS: [string, string, string][] = [
+type Item = [href: string, title: string, hint: string];
+// Everything an athlete has in one place, by what it is about.
+const TRAINING: Item[] = [
   ['/account/programs', 'My programs', 'Programs you joined, and where you are in them'],
+  ['/form-check', 'Form check', 'Film a squat, push-up or punch and see what to fix'],
+  ['/account/saved', 'Saved and completed lessons', 'Lessons you kept for later or finished'],
+];
+const COACHING: Item[] = [
   ['/coaching', 'Your coaching', 'Your coach, paid coaching and other coaches'],
   ['/account/feedback', 'Coach feedback', 'Notes from your coach on your sessions'],
-  ['/form-check', 'Form check', 'Film a squat, push-up or punch and see what to fix'],
   ['/messages', 'Messages', 'Talk to the coaches you hire'],
-  ['/account/saved', 'Saved and completed lessons', 'Lessons you kept for later or finished'],
-  ['/account/notifications', 'Notifications', 'What FitSphere told you lately'],
 ];
+
+const card = 'flex flex-col rounded-panel border border-line px-5 py-5 md:px-6';
+const groupTitle = 'm-0 font-display text-[28px] font-normal uppercase leading-none';
+
+function Links({ label, items }: { label: string; items: Item[] }) {
+  return (
+    <nav aria-label={label} className="flex flex-col">
+      {items.map(([href, title, hint]) => (
+        <Link key={href} href={href} className="group flex min-h-16 items-center justify-between gap-4 border-t border-line py-2.5 hover:text-ink">
+          <span className="flex flex-col">
+            <span className="text-[17px] font-semibold">{title}</span>
+            <span className="text-[14px] text-muted">{hint}</span>
+          </span>
+          <span aria-hidden="true" className="text-[20px] transition-transform group-hover:translate-x-1">
+            →
+          </span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
 
 function Switch({ purpose, label, hint, on }: { purpose: string; label: string; hint: string; on: boolean }) {
   // A plain form, so the change is saved on the server at once; the newest consent row is the answer.
@@ -74,6 +97,8 @@ async function Account() {
     training.push(['Equipment', basics.equipment.map((e) => labelOf(equipmentOptions, e)).join(', ') || 'None']);
   }
 
+  const others = roleLinks(viewer.roles);
+
   return (
     <>
       <section aria-labelledby="prof" className="rounded-panel flex flex-wrap items-center gap-5 bg-ink p-6 text-paper md:p-8">
@@ -89,44 +114,84 @@ async function Account() {
         </div>
       </section>
 
-      <nav aria-label="Your things" className="grid gap-3 sm:grid-cols-2">
-        {[...roleLinks(viewer.roles), ...SHORTCUTS].map(([href, title, hint]) => (
-          <Link key={href} href={href} className="group flex min-h-[88px] items-center justify-between gap-4 border border-line p-5 lift hover:border-ink hover:text-ink rounded-card">
-            <span className="flex flex-col gap-1">
-              <span className="text-[17px] font-semibold">{title}</span>
-              <span className="text-[14px] text-muted">{hint}</span>
-            </span>
-            <span aria-hidden="true" className="text-[20px] transition-transform group-hover:translate-x-1">
-              →
-            </span>
-          </Link>
-        ))}
-      </nav>
+      {others.length ? (
+        <section aria-labelledby="sides" className={card}>
+          <h2 id="sides" className="m-0 pb-3 text-[17px] font-semibold">
+            Your other pages
+          </h2>
+          <Links label="Your other pages" items={others} />
+        </section>
+      ) : null}
 
-      <section aria-labelledby="name" className="flex flex-col gap-4 rounded-panel border border-line p-6">
-        <h2 id="name" className="m-0 text-[20px] font-semibold">
-          Profile
+      <section aria-labelledby="g-training" className={card}>
+        <h2 id="g-training" className={`${groupTitle} pb-4`}>
+          Training
         </h2>
-        <NameForm name={viewer.name} />
+        <Links label="Training" items={TRAINING} />
+        <div className="flex flex-col gap-3 border-t border-line pt-4">
+          <div className="flex items-center justify-between gap-4">
+            <h3 id="train" className="m-0 text-[17px] font-semibold">
+              Your answers
+            </h3>
+            <Link href="/welcome/1" className="inline-flex min-h-11 items-center text-[15px] font-medium underline">
+              Edit
+            </Link>
+          </div>
+          <dl className="m-0 border-t border-line">
+            {training.map(([term, value]) => (
+              <div key={term} className="flex justify-between gap-4 border-b border-line py-3 text-[15px]">
+                <dt className="text-muted">{term}</dt>
+                <dd className="m-0 text-right font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </section>
 
-      <section aria-labelledby="train" className="flex flex-col gap-3 rounded-panel border border-line p-6">
-        <div className="flex items-center justify-between gap-4">
-          <h2 id="train" className="m-0 text-[20px] font-semibold">
-            Training
-          </h2>
-          <Link href="/welcome/1" className="text-[15px] font-medium underline">
-            Edit
-          </Link>
+      <section aria-labelledby="g-coaching" className={card}>
+        <h2 id="g-coaching" className={`${groupTitle} pb-4`}>
+          Coaching
+        </h2>
+        <Links label="Coaching" items={COACHING} />
+      </section>
+
+      <section aria-labelledby="g-account" className={card}>
+        <h2 id="g-account" className={`${groupTitle} pb-4`}>
+          Account and privacy
+        </h2>
+        <Links
+          label="Account and privacy"
+          items={[
+            ['/account/notifications', 'Notifications', 'What FitSphere told you lately'],
+            ['/legal/privacy', 'Privacy policy', 'What we keep, and what stays in your browser'],
+          ]}
+        />
+        <div className="flex flex-col gap-4 border-t border-line py-4">
+          <h3 id="name" className="m-0 text-[17px] font-semibold">
+            Profile
+          </h3>
+          <NameForm name={viewer.name} />
         </div>
-        <dl className="m-0 border-t border-line">
-          {training.map(([term, value]) => (
-            <div key={term} className="flex justify-between gap-4 border-b border-line py-3 text-[15px]">
-              <dt className="text-muted">{term}</dt>
-              <dd className="m-0 text-right font-medium">{value}</dd>
+        <div className="flex flex-col gap-4 border-t border-line pt-4">
+          <h3 id="data" className="m-0 text-[17px] font-semibold">
+            Your data
+          </h3>
+          <div className="flex flex-wrap gap-3">
+            {/* A plain link: the browser downloads the file the route returns. */}
+            <a href="/account/download" className={buttonClass({ variant: 'light' })}>
+              Download my data
+            </a>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-danger-soft bg-danger-soft p-4">
+            <div>
+              <p className="m-0 text-[16px] font-medium">Delete account</p>
+              <p className="m-0 text-[14px] text-ink-soft">Removes your profile, logs and saved lessons. This cannot be undone.</p>
             </div>
-          ))}
-        </dl>
+            <Link href="/account/delete" className={buttonClass({ variant: 'danger' })}>
+              Delete account
+            </Link>
+          </div>
+        </div>
       </section>
 
       {ASK_AI_VISIBLE ? (
@@ -139,30 +204,6 @@ async function Account() {
           ))}
         </section>
       ) : null}
-
-      <section aria-labelledby="data" className="flex flex-col gap-4 rounded-panel border border-line p-6">
-        <h2 id="data" className="m-0 text-[20px] font-semibold">
-          Your data
-        </h2>
-        <div className="flex flex-wrap gap-3">
-          {/* A plain link: the browser downloads the file the route returns. */}
-          <a href="/account/download" className={buttonClass({ variant: 'light' })}>
-            Download my data
-          </a>
-          <Link href="/legal/privacy" className="self-center text-[15px] underline">
-            Read the privacy policy
-          </Link>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-danger-soft bg-danger-soft p-4">
-          <div>
-            <p className="m-0 text-[16px] font-medium">Delete account</p>
-            <p className="m-0 text-[14px] text-ink-soft">Removes your profile, logs and saved lessons. This cannot be undone.</p>
-          </div>
-          <Link href="/account/delete" className={buttonClass({ variant: 'danger' })}>
-            Delete account
-          </Link>
-        </div>
-      </section>
 
       <LogOut />
     </>

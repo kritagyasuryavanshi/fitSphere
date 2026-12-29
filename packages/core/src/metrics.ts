@@ -39,9 +39,9 @@ export function isNewRecord(type: RecordType, before: Best | null, now: Best | n
   return !!before && !!now && beats(type, now, before);
 }
 
-/** A hard set: at least one rep at effort (RPE) 7 or more, about three reps or fewer short of failure. */
+/** A hard set: at least one rep at effort (RPE) 7 or more, about three reps or fewer short of failure. A set without an effort is never counted as one. */
 export const HARD_SET_RPE = 7;
-export const isHardSet = (s: { reps: number; rpe: number }) => s.reps >= 1 && s.rpe >= HARD_SET_RPE;
+export const isHardSet = (s: { reps: number; rpe: number | null }) => s.reps >= 1 && (s.rpe ?? 0) >= HARD_SET_RPE;
 
 /** Completed over scheduled, as a whole percent rounded down, so 100 means every session; null with none scheduled. */
 export function adherence(completed: number, scheduled: number): number | null {

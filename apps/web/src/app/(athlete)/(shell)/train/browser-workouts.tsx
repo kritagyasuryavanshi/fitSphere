@@ -2,7 +2,7 @@
 
 import { buttonClass } from '@fitsphere/ui';
 import Link from 'next/link';
-import { finishedBetween, isDone } from '@/lib/train';
+import { finishedBetween, isDone, sourceOf } from '@/lib/train';
 import { useTrainStore } from './store';
 
 const day = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
@@ -47,7 +47,7 @@ export function BrowserWorkouts({ userId }: { userId: string }) {
           <li key={w.id} className="flex flex-wrap items-baseline justify-between gap-x-6 border-b border-line py-2.5 text-[15px]">
             <span className="min-w-0 break-words font-medium">{w.title}</span>
             <span className="text-muted">
-              {day.format(w.finishedAt ?? w.startedAt)} · {w.entries.filter(isDone).length} of {w.entries.length} complete
+              {sourceOf(w)} · {day.format(w.finishedAt ?? w.startedAt)} · {w.entries.filter(isDone).length} of {w.entries.length} complete
             </span>
           </li>
         ))}
