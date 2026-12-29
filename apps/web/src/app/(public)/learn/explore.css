@@ -1,0 +1,822 @@
+/* Text is in rem so it follows the reader's text size. Tap targets stay at 44px or more. */
+
+.fsx-explore {
+  /* Extra room only when very large text makes the site header's button hang over the title. */
+  padding-top: calc(0.5rem + clamp(0px, 15rem - 100vw, 1.75rem));
+  padding-bottom: 1.5rem;
+}
+.fsx-explore button,
+.fsx-dialog button {
+  cursor: pointer;
+}
+.fsx-explore button:disabled,
+.fsx-dialog button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+.fsx-explore :focus-visible,
+.fsx-dialog :focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+.fsx-title:focus,
+.fsx-barTitle:focus,
+.fsx-heading:focus {
+  outline: none;
+}
+
+/* Shared pieces */
+.fsx-name {
+  display: block;
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.fsx-small {
+  display: block;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.fsx-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.fsx-primary,
+.fsx-secondary {
+  min-height: 48px;
+  padding: 0.5rem 1.25rem;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  color: var(--color-ink);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.fsx-primary {
+  background: var(--color-volt);
+}
+.fsx-primary:hover {
+  background: #c5e900;
+}
+.fsx-secondary {
+  border-color: var(--color-ink);
+}
+.fsx-primary:active,
+.fsx-secondary:active {
+  transform: scale(0.98);
+}
+.fsx-disc {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--color-volt);
+  color: #11120f;
+}
+.fsx-disc svg {
+  width: 32px;
+}
+.fsx-discSmall {
+  bottom: 7px;
+  left: 7px;
+  width: 36px;
+  height: 36px;
+}
+.fsx-discSmall svg {
+  width: 19px;
+}
+.fsx-tag {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.75);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* Top and search */
+.fsx-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 1rem;
+}
+.fsx-title {
+  margin: 0;
+  font-size: 2.25rem;
+  font-weight: 400;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+.fsx-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin: 0.25rem 0 0.75rem;
+  padding: 0 4px 0 14px;
+  border-radius: 12px;
+  background: var(--color-mist);
+}
+.fsx-search:focus-within {
+  outline: 2px solid var(--color-ink);
+}
+.fsx-search svg {
+  flex: none;
+  width: 20px;
+}
+.fsx-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 1rem;
+}
+.fsx-search input::placeholder {
+  color: var(--color-ink-soft);
+  opacity: 1;
+}
+.fsx-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.fsx-search button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.fsx-resume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  width: 100%;
+  min-height: 52px;
+  margin-bottom: 0.75rem;
+  padding: 0.5rem 1rem;
+  border-radius: 12px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-size: 0.9375rem;
+  text-align: left;
+}
+.fsx-resumeGo {
+  color: var(--color-volt);
+  font-weight: 700;
+}
+
+/* Hero and muscle strip */
+.fsx-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.fsx-hero {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #111;
+}
+.fsx-hero img,
+.fsx-thumb img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  transition: transform 0.35s;
+}
+.fsx-hero:hover img,
+.fsx-card:hover img {
+  transform: scale(1.025);
+}
+.fsx-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding-top: 0.75rem;
+}
+.fsx-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 142px;
+  padding: 0 1rem;
+  border-radius: 18px;
+  background: #eceee3;
+  color: var(--color-ink);
+  text-align: left;
+}
+.fsx-stripOpen {
+  min-height: 64px;
+}
+.fsx-stripArt {
+  flex: none;
+  height: 142px;
+}
+/* Keeps its longest word whole, so the row wraps at large text sizes instead of overflowing. */
+.fsx-stripText {
+  flex: 1;
+  min-width: auto;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+.fsx-strip .fsx-small {
+  color: var(--color-ink-soft);
+}
+.fsx-go {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0.5rem 0 0.5rem auto;
+  border-radius: 50%;
+  background: var(--color-ink);
+  color: var(--color-volt);
+  transition: transform 0.2s;
+}
+.fsx-go svg {
+  width: 22px;
+}
+.fsx-strip:hover .fsx-go {
+  transform: translateX(3px);
+}
+.fsx-stripOpen:hover .fsx-go {
+  transform: none;
+}
+
+/* Muscle map */
+.fsx-map {
+  padding-top: 1rem;
+}
+.fsx-bodies {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+}
+.fsx-bodyColumn {
+  width: min(46%, 168px);
+  text-align: center;
+}
+.fsx-body {
+  position: relative;
+  aspect-ratio: 628 / 1225;
+}
+.fsx-body svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.fsx-body button {
+  position: absolute;
+  border-radius: 12px;
+}
+.fsx-body button:hover {
+  background: rgb(17 18 15 / 0.08);
+}
+/* For muscles the art cannot colour on their own. */
+.fsx-body .fsx-mark,
+.fsx-body .fsx-mark:hover {
+  border: 2px dashed #e5142a;
+  background: rgb(229 20 42 / 0.18);
+}
+.fsx-all {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 0.75rem;
+  padding: 0 1rem;
+  border-radius: 12px;
+  background: var(--color-mist);
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: left;
+}
+.fsx-all svg {
+  flex: none;
+  width: 22px;
+}
+.fsx-region {
+  padding-top: 0.75rem;
+}
+.fsx-pick {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding-top: 1rem;
+}
+.fsx-pick .fsx-primary {
+  display: inline-flex;
+  align-items: center;
+}
+.fsx-pick a:hover {
+  color: var(--color-ink);
+}
+.fsx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 0.375rem;
+}
+.fsx-chips button,
+.fsx-chips a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1.5px solid var(--color-line-strong);
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+.fsx-chips button[aria-pressed='true'] {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+/* Demo list */
+.fsx-demos {
+  padding-top: 1.5rem;
+}
+.fsx-demosTop {
+  padding-bottom: 0.5rem;
+}
+.fsx-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fsx-card {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  padding: 7px 0;
+  text-align: left;
+}
+.fsx-thumb {
+  position: relative;
+  display: block;
+  flex: none;
+  width: min(9.125rem, 42%);
+  overflow: hidden;
+  border-radius: 12px;
+  background: #111;
+}
+.fsx-cardText {
+  min-width: 0;
+}
+.fsx-cardName {
+  display: block;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.fsx-card:hover .fsx-cardName {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.fsx-none {
+  margin: 0.5rem 0;
+  padding: 1.5rem 1rem;
+  border-radius: 14px;
+  background: var(--color-mist);
+}
+
+@media (min-width: 48rem) {
+  .fsx-explore {
+    padding-top: 1.5rem;
+    padding-bottom: 2.5rem;
+  }
+  .fsx-title {
+    font-size: 3.5rem;
+  }
+  .fsx-lead {
+    grid-template-columns: 7fr 5fr;
+    align-items: start;
+    gap: 1.5rem;
+  }
+  .fsx-lead .fsx-strip {
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center;
+    aspect-ratio: 5 / 4;
+    padding: 1.5rem;
+  }
+  .fsx-lead .fsx-stripArt {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    height: 65%;
+  }
+  .fsx-list {
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: 1.25rem;
+  }
+  .fsx-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.625rem;
+  }
+  .fsx-thumb {
+    width: 100%;
+  }
+}
+
+/* Player: the video, its controls and the main button stay put, and only the text scrolls. */
+.fsx-dialog {
+  container-type: inline-size;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+.fsx-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.fsx-dialog::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+.fsx-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 52px;
+  padding: calc(4px + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) 4px calc(0.5rem + env(safe-area-inset-left));
+}
+.fsx-close {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding-right: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.fsx-close svg {
+  width: 24px;
+}
+.fsx-barTitle {
+  min-width: 0;
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.1;
+  text-align: right;
+  text-transform: uppercase;
+}
+.fsx-stage {
+  display: grid;
+  flex: 1;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+.fsx-frame {
+  position: relative;
+  background: #111;
+}
+.fsx-frame video {
+  display: block;
+  width: 100%;
+  max-height: 42dvh;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+}
+.fsx-tap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+.fsx-error {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 1rem;
+  padding: 0.5rem 1rem;
+  background: rgb(0 0 0 / 0.85);
+  color: #fff;
+  font-size: 0.875rem;
+}
+.fsx-error button {
+  min-height: 44px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.fsx-error button:focus-visible {
+  outline-color: #fff;
+}
+/* The failure notice can grow over the tag at large text sizes, and there is no video to label. */
+.fsx-frame:has(.fsx-error) .fsx-tag {
+  display: none;
+}
+.fsx-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 1rem 4px 0.5rem;
+  border-bottom: 1px solid var(--color-line);
+}
+.fsx-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.fsx-icon svg {
+  width: 26px;
+}
+.fsx-controls input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  accent-color: var(--color-ink);
+  cursor: pointer;
+}
+.fsx-speed {
+  flex: none;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border-radius: 10px;
+  background: var(--color-mist);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.fsx-speed[aria-pressed='true'] {
+  background: var(--color-volt);
+}
+.fsx-text {
+  min-height: 0;
+  padding: 0.5rem 1rem 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.fsx-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-line);
+}
+.fsx-foot button {
+  flex: 1 1 8rem;
+}
+.fsx-note {
+  margin: 0 0 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.fsx-cues {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fsx-cue {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 0;
+  font-size: 1rem;
+  font-weight: 550;
+  text-align: left;
+}
+.fsx-cue b {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  border-radius: 9px;
+  background: var(--color-mist);
+  font-size: 1.25rem;
+  font-weight: 400;
+}
+.fsx-cue[aria-current='step'] {
+  font-weight: 700;
+}
+.fsx-cue[aria-current='step'] b {
+  background: var(--color-volt);
+}
+.fsx-cue:focus-visible {
+  outline-offset: -2px;
+}
+.fsx-muscles {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-line);
+}
+.fsx-heading {
+  margin: 0;
+  font-size: 1.625rem;
+  font-weight: 400;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+/* Follow a set */
+.fsx-setTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  min-height: 52px;
+}
+.fsx-timer {
+  font-size: 2.75rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.fsx-stepper {
+  display: flex;
+  align-items: center;
+  border: 1.5px solid var(--color-line-strong);
+  border-radius: 12px;
+}
+.fsx-stepper button {
+  width: 48px;
+  height: 46px;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.fsx-stepper output {
+  min-width: 4.25rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.fsx-stepper output span {
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.fsx-sets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+.fsx-sets li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.375rem 0.75rem;
+  border-radius: 10px;
+  background: var(--color-mist);
+  font-size: 0.8125rem;
+}
+.fsx-sets li[data-done='true'] {
+  background: var(--color-volt);
+}
+.fsx-sets b {
+  font-size: 1.375rem;
+  font-weight: 400;
+}
+.fsx-summary {
+  margin: 0.75rem 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.fsx-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+}
+.fsx-links button {
+  min-height: 44px;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Video beside the text on desktop and on a phone held sideways. */
+@media (min-width: 48rem), (orientation: landscape) and (max-height: 30rem) {
+  .fsx-stage {
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .fsx-media {
+    grid-row: 1 / 3;
+    min-height: 0;
+    padding-left: env(safe-area-inset-left);
+    overflow-y: auto;
+  }
+  .fsx-frame video {
+    max-height: calc(100dvh - 120px);
+  }
+  .fsx-text,
+  .fsx-foot {
+    padding-right: calc(1rem + env(safe-area-inset-right));
+  }
+}
+@media (min-width: 48rem) and (min-height: 30.01rem) {
+  .fsx-dialog {
+    width: min(68rem, calc(100vw - 3rem));
+    height: min(42rem, calc(100dvh - 3rem));
+    margin: auto;
+    border-radius: 18px;
+  }
+}
+/* Too small for two columns or a fixed video, for example when zoomed in or with very large text: scroll it all. */
+@media (max-width: 30rem) and (max-height: 30rem) {
+  .fsx-stage {
+    position: relative;
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .fsx-media,
+  .fsx-text {
+    overflow: visible;
+  }
+  .fsx-frame video {
+    max-height: 60dvh;
+  }
+}
+/* Same for a narrow player with very large text. Here em follows the reader's text size, which media queries miss. */
+@container (max-width: 15em) {
+  .fsx-bar {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .fsx-barTitle {
+    text-align: left;
+  }
+  .fsx-stage {
+    position: relative;
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .fsx-media,
+  .fsx-text {
+    overflow: visible;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fsx-hero img,
+  .fsx-thumb img,
+  .fsx-go {
+    transition: none;
+  }
+  .fsx-hero:hover img,
+  .fsx-card:hover img,
+  .fsx-strip:hover .fsx-go {
+    transform: none;
+  }
+}
