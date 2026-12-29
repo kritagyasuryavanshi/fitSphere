@@ -18,6 +18,9 @@ export default function WaterPage() {
         </p>
       </div>
       <WaterCalculator />
+      <Link href="/learn/sc/water-and-hydration" className="self-start text-[16px] underline underline-offset-4">
+        Read the guide: Water and hydration
+      </Link>
       <NutritionDisclaimer />
       <p className="m-0 text-[14px] text-muted">Sources: EFSA scientific opinion on water intake, 2010; ACSM position stand on exercise and fluid replacement, 2007.</p>
     </main>

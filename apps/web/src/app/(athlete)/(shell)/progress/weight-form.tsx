@@ -16,7 +16,7 @@ export function WeightForm() {
   }, {});
   return (
     <form action={action} noValidate className="flex flex-col gap-3">
-      <Input label="Today's weight (kg)" name="weight" inputMode="decimal" autoComplete="off" value={value} onChange={(e) => setValue(e.target.value)} error={state.error} />
+      <Input label="Today's weight (kg)" name="weight" inputMode="decimal" autoComplete="off" value={value} onChange={(e) => setValue(e.target.value)} error={state.error} disabled={!hydrated} />
       <p role="status" className="m-0 min-h-5 text-[14px] text-success">
         {state.saved ? `Saved ${state.saved} kg for today.` : ''}
       </p>

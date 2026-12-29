@@ -64,4 +64,41 @@ test.describe('Progress', () => {
     await page.goto('/progress');
     await expect(page).toHaveURL(/\/progress\/gym$/);
   });
+
+  test('a new athlete sees one next step, not zeros; a returning one sees the week and a tip they can close', async ({ page, isMobile }) => {
+    const email = await signInAs(page, ['athlete']);
+    const athlete = await userIdByEmail(email);
+    await page.goto('/progress/gym');
+    const next = page.getByRole('region', { name: 'Your next step' });
+    await expect(next.getByRole('link', { name: 'Start a free plan' })).toHaveAttribute('href', '/start');
+    await expect(next.getByRole('link', { name: 'Log my own workout' })).toHaveAttribute('href', '/train');
+    await expect(page.locator('dl[aria-label="Summary"]')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Your week' })).toHaveCount(0);
+
+    // Boxing counts for the week, and says nothing about the gym: the gym view still shows where to start.
+    const week = page.getByRole('region', { name: 'Your week' });
+    expect((await admin().from('session_logs').insert({ athlete_id: athlete, category_id: 'boxing', title: 'Rounds', on_date: india(-7), completed_at: new Date().toISOString() })).error).toBeNull();
+    await page.reload();
+    await expect(week).toBeVisible();
+    await expect(next).toBeVisible();
+    expect((await admin().from('session_logs').delete().eq('athlete_id', athlete)).error).toBeNull();
+
+    // Finished sessions count even with no sets written down.
+    const rows = [-7, -8, -9].map((d) => ({ athlete_id: athlete, category_id: 'gym', title: 'Upper A', on_date: india(d), completed_at: new Date().toISOString() }));
+    expect((await admin().from('session_logs').insert(rows)).error).toBeNull();
+    await page.reload();
+    // The page streams in, so wait for the numbers before saying what is not there.
+    await expect(page.locator('dl[aria-label="Summary"]')).toBeVisible();
+    await expect(next).toHaveCount(0);
+    // On a Monday to Wednesday, some of these days fall in the week before last, so only the day a week ago is certain.
+    await expect(page.getByRole('region', { name: 'Your week' })).toContainText(/0 sessions finished so far\. By this day last week: [123], and [123] in the whole week\./);
+
+    const tip = page.getByRole('region', { name: 'Open FitSphere from your home screen' });
+    if (isMobile && page.viewportSize()!.width < 768) {
+      await tip.getByRole('button', { name: 'Not now' }).click();
+      await page.reload();
+      await expect(page.getByRole('region', { name: 'Your week' })).toBeVisible();
+    }
+    await expect(tip).toHaveCount(0);
+  });
 });

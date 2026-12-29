@@ -12,7 +12,7 @@ import { BottomTabs, HeaderLinks, type NavItem } from './nav-links';
 const publicLinks: NavItem[] = [
   { href: '/learn', label: 'Learn' },
   { href: '/exercises', label: 'Exercises' },
-  { href: '/nutrition', label: 'Nutrition' },
+  { href: '/nutrition', label: 'Food' },
   { href: '/form-check', label: 'Form check' },
   { href: '/start', label: 'Start free' },
   { href: '/programs', label: 'Programs' },
@@ -53,7 +53,8 @@ function adminLinks(viewer: Viewer, desktop: boolean): NavItem[] {
 
 function Logo({ badge }: { badge?: string }) {
   return (
-    <Link href="/" className="group flex items-center gap-2.5 hover:text-ink">
+    // The name wraps out of sight when very large text leaves no room, so the menu stays on the screen.
+    <Link href="/" className="group flex h-9 min-w-0 flex-wrap items-center gap-x-2.5 overflow-hidden hover:text-ink">
       <span aria-hidden="true" className="grid size-8 place-items-center rounded-[10px] bg-ink transition-transform duration-300 ease-out group-hover:rotate-[-8deg] md:size-9">
         <span className="size-3 rounded-full bg-volt" />
       </span>
@@ -74,7 +75,7 @@ function Frame({ label, logo, links, right }: { label: string; logo: ReactNode; 
       <nav aria-label={label} className="wrap flex h-16 items-center justify-between gap-5">
         {logo}
         {links}
-        <div className="flex items-center gap-1 md:gap-3">{right}</div>
+        <div className="flex flex-none items-center gap-1 md:gap-3">{right}</div>
       </nav>
       </header>
     </>
@@ -136,13 +137,13 @@ async function PublicLinks() {
   return <HeaderLinks items={isAthlete(viewer) ? linksFor(aiModel() !== null) : publicLinks} wide />;
 }
 
-// The visitor's phone tab bar: only pages that work without an account, and Join. The menu keeps the rest.
+// The visitor's phone tab bar: only pages that work without an account. Join is in the header, once; the menu keeps the rest.
 const visitorTabs: NavItem[] = [
   { href: '/', label: 'Home', icon: 'home', exact: true },
   { href: '/learn', label: 'Learn', icon: 'play' },
   { href: '/exercises', label: 'Exercises', icon: 'dumbbell' },
+  { href: '/nutrition', label: 'Food', icon: 'bowl' },
   { href: '/form-check', label: 'Form check', icon: 'camera' },
-  { href: '/sign-in', label: 'Join', icon: 'user' },
 ];
 
 async function AthleteTabs() {
@@ -160,7 +161,7 @@ export function PublicTabs() {
   );
 }
 
-/** Visitors: Learn, Exercises, Nutrition, Form check, Programs, Coaches and For coaches; Join free; a menu on phones. Athletes: their own links. */
+/** Visitors: Learn, Exercises, Food, Form check, Programs, Coaches and For coaches; Join free; a menu on phones. Athletes: their own links. */
 export function PublicHeader() {
   return (
     <Frame
@@ -193,13 +194,18 @@ async function AthleteAvatar() {
         <Link href="/coach" className="px-1 text-[14px] font-medium underline underline-offset-4">
           Coach tools
         </Link>
+      ) : viewer.roles.includes('admin') ? (
+        // An owner who coaches gets there through the coach tools, so a small phone keeps one link here.
+        <Link href="/admin" className="px-1 text-[14px] font-medium underline underline-offset-4">
+          Owner
+        </Link>
       ) : null}
       <Avatar viewer={viewer} label={`${viewer.name || 'You'}, your account`} />
     </>
   );
 }
 
-/** Athletes: Today, Learn and Progress. Phones get the same links as bottom tabs. */
+/** Athletes: Today, Explore (/learn), Train, Food and Progress, also as bottom tabs on phones. Desktop adds the rest. */
 export function AthleteShell({ children }: { children: ReactNode }) {
   const athleteLinks = linksFor(aiModel() !== null);
   return (

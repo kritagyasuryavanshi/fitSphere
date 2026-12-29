@@ -18,8 +18,12 @@ test('the owner sees totals, work that waits and each coach, and reaches every a
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
   await expect(page.getByText('People signed up')).toBeVisible();
   const row = page.getByRole('list', { name: 'Coaches' }).getByRole('listitem').filter({ hasText: name });
+  // Ten at a time: a used test database holds many coaches.
+  const more = page.getByRole('button', { name: /more coaches/ });
+  while (!(await row.count()) && (await more.count())) await more.click();
   await expect(row).toContainText('Boxing');
   await expect(row).toContainText('1 athlete, 1 session');
+  await expect(page.getByText(/^Hiring is (open|closed during the beta)\.$/)).toBeVisible();
   // Totals only: no athlete is named.
   await expect(page.getByText('Dev', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: /coach applications? to decide/ })).toHaveAttribute('href', '/admin/people');

@@ -64,6 +64,8 @@ describe('isHardSet', () => {
     expect(isHardSet({ reps: 8, rpe: 7 })).toBe(true);
     expect(isHardSet({ reps: 8, rpe: 6 })).toBe(false);
     expect(isHardSet({ reps: 0, rpe: 10 })).toBe(false);
+    // No effort given: unknown, not hard.
+    expect(isHardSet({ reps: 8, rpe: null })).toBe(false);
   });
 });
 

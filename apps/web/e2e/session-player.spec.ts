@@ -59,7 +59,7 @@ test.describe('Boxing session player', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Skipping rope' })).toBeVisible();
 
     // Leaving and coming back resumes at the next drill.
-    await page.getByRole('link', { name: 'End session' }).click();
+    await page.getByRole('link', { name: 'Pause' }).click();
     await page.getByRole('link', { name: 'Continue session: Jab and footwork' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Skipping rope' })).toBeVisible();
     await expect(page.getByText('Drill 2 of 2')).toBeVisible();
@@ -68,7 +68,8 @@ test.describe('Boxing session player', () => {
     await expect(timer).toHaveText('0:00');
     await log.getByLabel('Technique 3 of 5').check({ force: true });
     await log.getByLabel('Effort 6 of 10').check({ force: true });
-    await log.getByRole('button', { name: 'Save and finish' }).click();
+    await log.getByRole('button', { name: 'Save and see summary' }).click();
+    await page.getByRole('button', { name: 'Finish session' }).click();
 
     // The summary's totals come from the saved logs.
     await expect(page).toHaveURL(/\/session\/[0-9a-f-]+\/done\?date=/);

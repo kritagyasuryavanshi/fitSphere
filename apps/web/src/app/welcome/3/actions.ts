@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { signUpUser } from '../guard';
-import { AI_METRICS_NOTICE, gymGoals, gymPlaces, liftingExperience, pick, yesNo } from '../options';
+import { AI_METRICS_NOTICE, gymGoals, gymPlaces, liftingExperience, pick, savedAnswers, strengthSports, yesNo } from '../options';
 import { ASK_AI_VISIBLE } from '@/lib/athlete-links';
 
 export type StepThreeValues = { goal: string; place: string; lifting: string; weight: string; height: string; aiConsent: string };
@@ -21,9 +21,10 @@ function measure(raw: string, min: number, max: number): number | null | 'bad' {
 }
 
 export async function saveStepThree(_prev: StepThreeState, formData: FormData): Promise<StepThreeState> {
-  const { supabase, sports, stepTwoDone } = await signUpUser();
+  const { supabase, sports, answers, stepTwoDone } = await signUpUser();
   if (!stepTwoDone) redirect('/welcome/2');
-  if (!sports.includes('gym')) redirect('/welcome/4');
+  const strength = sports.filter((s) => strengthSports.includes(s));
+  if (!strength.length) redirect('/welcome/4');
   const field = (key: string) => String(formData.get(key) ?? '');
   const values: StepThreeValues = {
     goal: field('goal'),
@@ -37,7 +38,7 @@ export async function saveStepThree(_prev: StepThreeState, formData: FormData): 
   const height = measure(values.height, 100, 250);
 
   const errors: StepThreeState['errors'] = {};
-  if (!pick(gymGoals, [values.goal]).length) errors.goal = 'Pick your gym goal';
+  if (!pick(gymGoals, [values.goal]).length) errors.goal = 'Pick your training goal';
   if (!pick(gymPlaces, [values.place]).length) errors.place = 'Pick where you train';
   if (!pick(liftingExperience, [values.lifting]).length) errors.lifting = 'Pick your lifting experience';
   if (weight === 'bad' || height === 'bad') errors.body = 'Enter weight in kg (20 to 400) and height in cm (100 to 250), or leave them empty';
@@ -50,7 +51,8 @@ export async function saveStepThree(_prev: StepThreeState, formData: FormData): 
     height_cm: height as number,
     ai_consent: ASK_AI_VISIBLE && values.aiConsent === 'yes',
     notice: AI_METRICS_NOTICE,
-    sport_answers: { gym: { goal: values.goal, place: values.place, lifting: values.lifting } },
+    // Gym and S&C share these questions, and each keeps the time saved in step 2.
+    sport_answers: Object.fromEntries(strength.map((s) => [s, { ...savedAnswers(answers[s]), goal: values.goal, place: values.place, lifting: values.lifting }])),
   });
   if (error) return { values, errors: { form: 'We could not save this. Try again.' } };
 

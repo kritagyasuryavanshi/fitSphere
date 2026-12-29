@@ -27,6 +27,18 @@ const sections: Sections = [
       'Records we keep to run the service safely: your consent choices with their dates, email and in-app notifications we send you, and an admin action log.',
     ],
   ],
+  // Kept in step with lib/train.ts and lib/nutrition-journal.ts. Not in the database, so not in the download or the deletion.
+  [
+    'What stays only in your browser',
+    [
+      'Workouts you log in Train outside a program are saved in the browser you use, under your account: the exercises, sets, reps, loads, rounds, and when you started and finished. It keeps an open workout and your last 50 finished ones.',
+      'While you do a planned session, your browser keeps your place, the numbers you typed, and any set that has not reached us yet, under your account. A waiting set is sent when you are online and signed in to the same account again. Your place and typed numbers stay until you start another session or clear this site’s data.',
+      'The food journal in Food is saved only if you turn on saving. It then keeps your meals, amounts, water, protein goal and chosen view in that browser, with any food names and pack values you type. If you leave saving off, the journal is gone when you close or reload the page.',
+      'Your workouts in Train and your food journal are not sent to FitSphere or your coach, and “Download my data” does not include them. They are not encrypted, so someone else who can use your browser may be able to see them.',
+      'To erase workouts, open Train, finish or discard any open workout, then choose “Erase this history” if it shows. To erase the food journal, open Food, then “More tools”, then “Journal settings”, then “Erase my journal”. Do this in each browser you used.',
+      'Clearing this site’s data in your browser settings also removes them. Logging out or deleting your account does not, so erase them before you delete your account.',
+    ],
+  ],
   [
     'Who sees it',
     [
@@ -101,5 +113,5 @@ const sections: Sections = [
 ];
 
 export default function PrivacyPage() {
-  return <LegalPage title="Privacy policy" updated="15 December 2026" sections={sections} other={{ href: '/legal/terms', label: 'terms of use' }} />;
+  return <LegalPage title="Privacy policy" updated="24 December 2026" sections={sections} other={{ href: '/legal/terms', label: 'terms of use' }} />;
 }

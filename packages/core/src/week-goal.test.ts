@@ -19,6 +19,12 @@ describe('weekProgress (new-user path M6, the weekly goal ring)', () => {
   it('keeps the goal of 3 in a week with nothing planned', () => {
     expect(weekProgress([], '2026-12-10', 0)).toEqual({ done: 0, goal: 3 });
   });
+  it('follows the days a week the athlete chose, and still asks no more than the plan has', () => {
+    expect(weekProgress([], '2026-12-10', undefined, 2)).toEqual({ done: 0, goal: 2 });
+    expect(weekProgress([], '2026-12-10', 0, 4)).toEqual({ done: 0, goal: 4 });
+    expect(weekProgress([], '2026-12-10', 3, 5)).toEqual({ done: 0, goal: 3 });
+    expect(weekProgress([], '2026-12-10', 5, 2)).toEqual({ done: 0, goal: 2 });
+  });
 });
 
 describe('nextSessionDate', () => {

@@ -31,7 +31,7 @@ function CurrentLinks({ items, wide }: { items: NavItem[]; wide?: boolean }) {
 
 function Links({ items, wide, pathname }: { items: NavItem[]; wide?: boolean; pathname: string }) {
   return (
-    <div className={`hidden flex-wrap gap-7 text-[16px] font-medium ${wide ? 'lg:flex lg:gap-4 lg:text-[15px] xl:gap-7 xl:text-[16px]' : 'md:flex'}`}>
+    <div className={`hidden flex-wrap gap-7 text-[16px] font-medium ${wide ? 'lg:flex lg:gap-4 lg:text-[15px] xl:gap-7 xl:text-[16px]' : 'md:flex lg:gap-4 lg:text-[15px] xl:gap-7 xl:text-[16px]'}`}>
       {items.map((item) => {
         const current = isCurrent(pathname, item);
         return (
@@ -73,14 +73,15 @@ function Tabs({ items, label, pathname }: { items: NavItem[]; label: string; pat
       <div aria-hidden="true" className="h-[calc(63px+max(20px,env(safe-area-inset-bottom)))] flex-none md:hidden" />
       <nav
         aria-label={label}
-        className="fixed inset-x-0 bottom-0 z-30 flex touch-manipulation border-t border-line bg-paper pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pb-[max(20px,env(safe-area-inset-bottom))] pt-1.5 md:hidden"
+        // Very large text can make the labels wider than the phone; then the bar scrolls sideways and nothing overlaps.
+        className="fixed inset-x-0 bottom-0 z-30 flex touch-manipulation overflow-x-auto [scrollbar-width:none] border-t border-line bg-paper pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pb-[max(20px,env(safe-area-inset-bottom))] pt-1.5 md:hidden"
       >
         {items.filter((item) => !item.desktop).map((item) => (
           <Link
             key={item.href}
             href={item.href}
             aria-current={isCurrent(pathname, item) ? 'page' : undefined}
-            className="flex min-h-14 min-w-0 flex-1 max-[359px]:flex-auto flex-col items-center justify-center gap-1 whitespace-nowrap text-[11px] min-[400px]:text-[12px] [-webkit-tap-highlight-color:transparent]"
+            className="flex min-h-14 min-w-[18%] flex-[1_0_auto] px-0.5 flex-col items-center justify-center gap-1 whitespace-nowrap text-[11px] min-[400px]:text-[12px] [-webkit-tap-highlight-color:transparent]"
           >
             <Tab item={item} current={isCurrent(pathname, item)} />
           </Link>
@@ -91,8 +92,8 @@ function Tabs({ items, label, pathname }: { items: NavItem[]; label: string; pat
 }
 
 /** A tab marks itself the moment it is tapped, so a slow page still shows the tap landed. Labels stay on one line,
- * so six tabs on a 390 px phone keep their icons and labels level ("Form check" wrapped before). Under 360 px a tab is
- * as wide as its label needs, or "Form check" runs into "Progress". */
+ * so the tabs keep their icons and labels level. Under 360 px a tab is as wide as its label needs, or long labels
+ * (such as "Form check" for visitors) run into the next one. */
 function Tab({ item, current }: { item: NavItem; current: boolean }) {
   const { pending } = useLinkStatus();
   const on = current || pending;

@@ -47,6 +47,25 @@ export const boxingWants: Option[] = [
 
 export const trainingDays: Option[] = ['2', '3', '4', '5', '6'].map((d) => ({ value: d, label: d }));
 
+/** Optional. "any" is a real choice, because a radio cannot be cleared; it is saved as no answer. */
+export const trainingMinutes: Option[] = [
+  { value: '15', label: '15 min' },
+  { value: '30', label: '30 min' },
+  { value: '45', label: '45 min' },
+  { value: '60', label: '60 min or more' },
+  { value: 'any', label: 'Not sure' },
+];
+
+/** The sports that share the goal, place and lifting questions of step 3. */
+export const strengthSports = ['gym', 'sc'];
+
+/** One sport's saved answers, ready to save again: saving a sport replaces all its answers, so each step keeps the others'. */
+export function savedAnswers(answers: Record<string, unknown> | undefined): Record<string, string | string[]> {
+  return Object.fromEntries(
+    Object.entries(answers ?? {}).flatMap(([k, v]): [string, string | string[]][] => (typeof v === 'string' ? [[k, v]] : Array.isArray(v) ? [[k, v.map(String)]] : [])),
+  );
+}
+
 export const equipment: Option[] = [
   { value: 'gloves', label: 'Gloves and wraps' },
   { value: 'heavy_bag', label: 'Heavy bag' },

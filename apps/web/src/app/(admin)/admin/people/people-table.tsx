@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, Checkbox } from '@fitsphere/ui';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { useHydrated } from '@/lib/use-hydrated';
 import { saveRoles } from './actions';
 
@@ -14,14 +14,18 @@ const ROLES = [
   ['admin', 'Admin'],
 ] as const;
 
+const STEP = 20;
+
 export function PeopleTable({ people }: { people: Person[] }) {
+  // Only rows on the screen are in the form, so saving never touches a person who is not shown.
+  const [shown, setShown] = useState(STEP);
   const [state, action, pending] = useActionState(saveRoles, {});
   const hydrated = useHydrated();
 
   return (
     // Keyed on the saved roles, so after a save the boxes show what the database now holds.
     <form action={action} key={people.map((p) => `${p.id}:${p.roles.join()}`).join('|')} className="flex flex-col gap-4">
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[720px] border-collapse text-left text-[15px]">
           <thead>
             <tr className="border-b border-line-strong text-[14px] text-muted">
@@ -32,7 +36,7 @@ export function PeopleTable({ people }: { people: Person[] }) {
             </tr>
           </thead>
           <tbody>
-            {people.map((person) => (
+            {people.slice(0, shown).map((person) => (
               <tr key={person.id} className="border-b border-line align-top">
                 <td className="py-3 pr-4 font-medium">
                   {person.name || '—'}
@@ -62,6 +66,15 @@ export function PeopleTable({ people }: { people: Person[] }) {
           </tbody>
         </table>
       </div>
+      {people.length > shown ? (
+        <Button variant="light" className="self-start" onClick={() => setShown(shown + STEP)}>
+          Show {Math.min(STEP, people.length - shown)} more
+          <span className="sr-only">
+            {' '}
+            people, {shown} of {people.length} shown
+          </span>
+        </Button>
+      ) : null}
       {people.length === 0 ? <p className="m-0 text-[15px] text-muted">Nobody matches that search.</p> : null}
 
       <div className="flex flex-wrap items-center gap-4">

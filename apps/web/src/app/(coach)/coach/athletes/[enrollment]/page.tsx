@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { BestLifts } from '@/components/best-lifts';
+import { planStage } from '@/lib/coach-board';
 import { isUuid } from '@/lib/programs';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/viewer';
@@ -26,14 +27,14 @@ type ItemLog = {
   effort: number | null;
   note: string;
   content_items: { title: string } | null;
-  set_logs: { set_no: number; reps: number; load_kg: number | null; rpe: number }[];
+  set_logs: { set_no: number; reps: number; load_kg: number | null; rpe: number | null }[];
 };
 
 function result(i: ItemLog) {
   if (i.type === 'sets') {
     return [...i.set_logs]
       .sort((a, b) => a.set_no - b.set_no)
-      .map((s) => `${s.load_kg === null ? `${s.reps} reps` : `${s.reps} × ${kg.format(Number(s.load_kg))} kg`} · RPE ${s.rpe}`)
+      .map((s) => `${s.load_kg === null ? `${s.reps} reps` : `${s.reps} × ${kg.format(Number(s.load_kg))} kg`}${s.rpe === null ? '' : ` · RPE ${s.rpe}`}`)
       .join(', ');
   }
   const rounds = i.type === 'rounds' ? `${i.rounds_done} of ${i.rounds_planned} rounds · ` : '';
@@ -84,6 +85,7 @@ async function Athlete({ params }: PageProps<'/coach/athletes/[enrollment]'>) {
   const lastDone = logs.data!.find((l) => l.completed_at);
   const current = versionOn(versions.data!.map((v) => ({ ...v, effectiveFrom: v.effective_from! })), today);
   const at = current ? programDay(e.start_date, current.weeks!, today) : null;
+  const { stage, label } = planStage(e.start_date, current?.weeks, today);
   const c = count.data![0];
   const percent = adherence(c?.completed ?? 0, c?.scheduled ?? 0);
   const answers = prefs.data!.flatMap((p) =>
@@ -98,7 +100,7 @@ async function Athlete({ params }: PageProps<'/coach/athletes/[enrollment]'>) {
       <div className="flex flex-col gap-2">
         <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] md:text-[80px]">{name}</h1>
         <p className="m-0 text-[15px] text-muted">
-          {current?.title ?? 'Program'} · {at ? `week ${at.week}` : 'finished'} · joined {indiaDay.format(new Date(e.joined_at))}
+          {current?.title ?? 'Program'} · {at ? `week ${at.week}` : label} · joined {indiaDay.format(new Date(e.joined_at))}
         </p>
       </div>
 
@@ -109,6 +111,10 @@ async function Athlete({ params }: PageProps<'/coach/athletes/[enrollment]'>) {
             <span className="font-display text-[36px] leading-none md:text-[44px]">{percent === null ? '–' : `${percent}%`}</span>
             <span className="text-[14px] text-ink-soft">
               {c?.completed ?? 0} of {c?.scheduled ?? 0} sessions
+            </span>
+            <span className="text-[13px] text-muted">
+              Planned from {fmt(e.start_date)}
+              {stage === 'finished' ? ', the whole program' : ' up to and including today'}
             </span>
           </dd>
         </div>

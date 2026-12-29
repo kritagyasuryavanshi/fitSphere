@@ -159,6 +159,102 @@ export function playSamples(
   });
 }
 
+/**
+ * Seek and wait for the frame, so each detection reads the right moment. False when the browser never says the seek finished,
+ * or the check was cancelled: that frame is a gap, not a guess at a stale picture. The listeners always come off, and a late
+ * `seeked` from an earlier seek is ignored while the video is still seeking.
+ */
+export function seek(video: HTMLVideoElement, t: number, signal?: AbortSignal) {
+  return new Promise<boolean>((resolve) => {
+    if (signal?.aborted) return resolve(false);
+    // A seek to where the video already is may never fire `seeked`.
+    if (!video.seeking && Math.abs(video.currentTime - t) < 0.001 && video.readyState >= 2) return resolve(true);
+    const done = (ok: boolean) => {
+      clearTimeout(timer);
+      video.removeEventListener('seeked', onSeeked);
+      signal?.removeEventListener('abort', onAbort);
+      resolve(ok);
+    };
+    const onSeeked = () => {
+      if (!video.seeking) done(true);
+    };
+    const onAbort = () => done(false);
+    const timer = setTimeout(() => done(false), 3000);
+    video.addEventListener('seeked', onSeeked);
+    signal?.addEventListener('abort', onAbort, { once: true });
+    video.currentTime = t;
+  });
+}
+
+/**
+ * Read every sample after the first by seeking to its exact time, at the same rate playback aims for. Slower than playback, but
+ * it does not depend on the browser presenting frames on time. Stops early once too many seeks failed to pass missingVideo.
+ */
+export async function seekSamples(
+  end: number,
+  fps: number,
+  signal: AbortSignal,
+  seekTo: (t: number) => Promise<boolean>,
+  sample: (t: number) => Promise<void>,
+  hidden: () => boolean = () => false,
+) {
+  const check = () => {
+    signal.throwIfAborted();
+    // A hidden page may hand back an old picture for a new time.
+    if (hidden()) throw Error('Page hidden');
+  };
+  let total = 1;
+  while (total / fps < end) total++;
+  const deadline = performance.now() + 30000 + total * 500;
+  let missed = 0,
+    inARow = 0;
+  for (let i = 1; i < total; i++) {
+    check();
+    if (performance.now() > deadline) throw Error('Video seeking failed');
+    const ok = await seekTo(i / fps);
+    check();
+    if (ok) {
+      inARow = 0;
+      await sample(i / fps);
+    } else {
+      missed++;
+      if (++inARow >= 2 || total - missed < end * fps * 0.9) throw Error('Video seeking failed');
+    }
+  }
+}
+
+/**
+ * Play the clip once. If that pass fails or loses frames, clear everything and read it again by seeking, never by playing:
+ * a browser that skipped frames once skips them again. Returns true when the frames came from seeking.
+ */
+export async function readClip(pass: {
+  signal: AbortSignal;
+  seekOnly: boolean;
+  play: () => Promise<void>;
+  seekAll: () => Promise<void>;
+  incomplete: () => boolean;
+  hidden: () => boolean;
+  /** Drop the first pass's tracker and frames. Throw to give up instead. */
+  reset: (error: unknown) => Promise<void>;
+}) {
+  const { signal, seekOnly, play, seekAll, incomplete, hidden, reset } = pass;
+  try {
+    if (seekOnly) await seekAll();
+    else {
+      await play();
+      if (incomplete()) throw Error('Incomplete frame sequence');
+    }
+    return seekOnly;
+  } catch (error) {
+    signal.throwIfAborted();
+    if (hidden()) throw error;
+    await reset(error);
+    signal.throwIfAborted();
+  }
+  await seekAll();
+  return true;
+}
+
 // A missing middle section can conceal an entire rep, even when the average looks good.
 export function poorCoverage(m: Movement, frames: Frame[], duration: number) {
   const fast = targetFps(m) > 10;

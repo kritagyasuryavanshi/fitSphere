@@ -18,6 +18,9 @@ export default function ProteinPage() {
         </p>
       </div>
       <ProteinCalculator />
+      <Link href="/learn/sc/protein-for-training" className="self-start text-[16px] underline underline-offset-4">
+        Read the guide: Protein for training
+      </Link>
       <NutritionDisclaimer />
       <p className="m-0 text-[14px] text-muted">Sources: ISSN position stand on protein and exercise (Jäger and others, 2017); Schoenfeld and Aragon, 2018.</p>
     </main>

@@ -9,7 +9,17 @@ type HistoryLog = {
 export const SPORT_GROUPS = { training: ['boxing', 'sc'], gym: ['gym'] } as const;
 export const sportGroup = (category: string) => (category === 'gym' ? SPORT_GROUPS.gym : SPORT_GROUPS.training);
 
-export type ExerciseRecord = { itemId: string; type: RecordType; best: Best; first: Best; isNew: boolean };
+type MuscleSets = { muscle_id: string; name: string; sets: number };
+/** Hard sets per muscle this week with last week's beside them. Muscles trained only last week follow, at 0. */
+export function muscleTrend(now: MuscleSets[], before: MuscleSets[]): (MuscleSets & { before: number })[] {
+  const row = (m: MuscleSets, sets: number, old: number) => ({ muscle_id: m.muscle_id, name: m.name, sets, before: old });
+  return [
+    ...now.map((m) => row(m, m.sets, before.find((b) => b.muscle_id === m.muscle_id)?.sets ?? 0)),
+    ...before.filter((b) => !now.some((m) => m.muscle_id === b.muscle_id)).map((b) => row(b, 0, b.sets)),
+  ];
+}
+
+export type ExerciseRecord ={ itemId: string; type: RecordType; best: Best; first: Best; isNew: boolean };
 
 /**
  * Each exercise's best set over the logs, its first logged best (the baseline), and whether the best on `onDate`

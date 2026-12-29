@@ -1,12 +1,15 @@
 import { allRows } from '@/lib/all-rows';
-import { adherence, calendarWeek, indiaToday } from '@fitsphere/core';
+import { addDays, adherence, calendarWeek, indiaToday } from '@fitsphere/core';
 import { buttonClass } from '@fitsphere/ui';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { BestLifts } from '@/components/best-lifts';
-import { records, SPORT_GROUPS as SPORTS } from '@/lib/progress';
-import { progressView } from '@/lib/sports';
+import { muscleTrend, records, SPORT_GROUPS as SPORTS } from '@/lib/progress';
+import { activeSports, openingView } from '@/lib/sports';
 import { supabaseServer } from '@/lib/supabase/server';
+import { HomeTip } from '@/components/home-tip';
+import { homeTipDue, weekRecap } from '@/lib/week-recap';
+import { BrowserWorkouts } from '../train/browser-workouts';
 import { WeightForm } from './weight-form';
 
 // C-Progress and G-Progress. Every number comes from the M3-10 rules (docs/plans/m3-metrics.md): SQL adherence,
@@ -49,25 +52,40 @@ function Rating({ value }: { value: number }) {
   );
 }
 
-/** The caller checks the athlete role and passes their id; route guards live in each page.tsx. */
-export async function ProgressView({ sport, userId, stay = false }: { sport: keyof typeof SPORTS; userId: string; stay?: boolean }) {
+const pill = (on: boolean) => `inline-flex min-h-11 items-center rounded-pill px-4 text-[14px] font-medium transition-colors duration-200 ${on ? 'bg-ink text-paper' : 'hover:bg-line'}`;
+
+/**
+ * The caller checks the athlete role and passes their id; route guards live in each page.tsx.
+ * `only`: one sport of the training view, for an athlete who does both boxing and S&C.
+ */
+export async function ProgressView({ sport, userId, stay = false, only }: { sport: keyof typeof SPORTS; userId: string; stay?: boolean; only?: 'boxing' | 'sc' }) {
   const supabase = await supabaseServer();
   const today = indiaToday();
   const week = calendarWeek(today);
   const gym = sport === 'gym';
 
-  const { data: programs, error } = await supabase.rpc('my_programs');
+  // The Progress tab opens here, unless the athlete picked this view (stay). It follows the sport they train now.
+  const opening = sport === 'training' && !stay;
+  const [{ data: programs, error }, prefs, last] = await Promise.all([
+    supabase.rpc('my_programs'),
+    supabase.from('athlete_prefs').select('category_id').eq('user_id', userId),
+    opening
+      ? supabase.from('session_logs').select('category_id').eq('athlete_id', userId).not('completed_at', 'is', null).order('on_date', { ascending: false }).order('completed_at', { ascending: false }).limit(1)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
   if (error) throw error;
-  const mine = programs.filter((p) => (SPORTS[sport] as readonly string[]).includes(p.category_id));
-  // The Progress tab opens here. With no boxing or S&C program, a gym athlete (by program, or by the sports chosen at
-  // sign-up) goes to gym progress, unless they picked this tab (stay).
-  if (sport === 'training' && !stay && !mine.length) {
-    const prefs = await supabase.from('athlete_prefs').select('category_id').eq('user_id', userId);
-    if (prefs.error) throw prefs.error;
-    if (programs.some((p) => p.category_id === 'gym') || progressView(prefs.data.map((p) => p.category_id)) === 'gym') redirect('/progress/gym');
-  }
+  if (prefs.error) throw prefs.error;
+  if (last.error) throw last.error;
+  const joined = programs.map((p) => p.category_id);
+  const chosen = prefs.data.map((p) => p.category_id);
+  if (opening && openingView({ lastTrained: last.data[0]?.category_id ?? null, programs: joined, chosen }) === 'gym') redirect('/progress/gym');
 
-  const [counts, history, ratings, muscles, weights] = await Promise.all([
+  const active = activeSports(joined, chosen);
+  const both = !gym && active.includes('boxing') && active.includes('sc');
+  const shown: readonly string[] = only ? [only] : SPORTS[sport];
+  const mine = programs.filter((p) => shown.includes(p.category_id));
+
+  const [counts, history, ratings, muscles, musclesBefore, weights, recent] = await Promise.all([
     Promise.all(mine.map((p) => supabase.rpc('adherence', { athlete: userId, program: p.program_id }))),
     // Every log of the group, page by page past the API's 1,000-row cap.
     allRows((from, to) =>
@@ -75,7 +93,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
         .from('session_logs')
         .select('on_date, item_logs!inner(item_id, type, content_items(title), set_logs(reps, load_kg))')
         .eq('athlete_id', userId)
-        .in('category_id', [...SPORTS[sport]])
+        .in('category_id', [...shown])
         .eq('item_logs.type', 'sets')
         .order('on_date')
         .order('id')
@@ -84,10 +102,15 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
     gym ? Promise.resolve({ data: [], error: null }) : supabase.rpc('skill_ratings', { athlete: userId }),
     gym ? supabase.rpc('hard_sets_per_muscle', { athlete: userId, from_date: week[0]!.date, to_date: week[6]!.date }) : Promise.resolve({ data: [], error: null }),
     gym
+      ? supabase.rpc('hard_sets_per_muscle', { athlete: userId, from_date: addDays(week[0]!.date, -7), to_date: addDays(week[0]!.date, -1) })
+      : Promise.resolve({ data: [], error: null }),
+    gym
       ? supabase.from('body_metrics').select('weight_kg, measured_at').eq('user_id', userId).not('weight_kg', 'is', null).order('measured_at', { ascending: false }).limit(8)
       : Promise.resolve({ data: [], error: null }),
+    // Every sport: the week is one week, whichever view is open.
+    supabase.from('session_logs').select('on_date, category_id').eq('athlete_id', userId).not('completed_at', 'is', null).order('on_date', { ascending: false }).limit(60),
   ]);
-  for (const r of [...counts, history, ratings, muscles, weights]) if (r.error) throw r.error;
+  for (const r of [...counts, history, ratings, muscles, musclesBefore, weights, recent]) if (r.error) throw r.error;
 
   const scheduled = counts.reduce((n, r) => n + (r.data![0]?.scheduled ?? 0), 0);
   const completed = counts.reduce((n, r) => n + (r.data![0]?.completed ?? 0), 0);
@@ -100,19 +123,26 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
   // Skill ratings are for drills; their names come from the library.
   const ratingRows = ratings.data as { item_id: string; rating: number; logs: number }[];
   const drillTitles = ratingRows.length
-    ? await supabase.from('content_items').select('id, title').in('id', ratingRows.map((r) => r.item_id))
+    ? await supabase.from('content_items').select('id, title, disciplines(category_id)').in('id', ratingRows.map((r) => r.item_id))
     : { data: [], error: null };
   if (drillTitles.error) throw drillTitles.error;
   const skills = ratingRows
-    .map((r) => ({ ...r, title: drillTitles.data!.find((d) => d.id === r.item_id)?.title }))
+    // With one sport picked, its own drills only: a drill belongs to the sport it is listed under in the library.
+    .map((r) => ({ ...r, title: drillTitles.data!.find((d) => d.id === r.item_id && (!only || d.disciplines?.category_id === only))?.title }))
     .filter((r): r is typeof r & { title: string } => !!r.title)
     .sort((a, b) => a.title.localeCompare(b.title));
 
   const hardSets = (muscles.data as { sets: number }[]).reduce((n, m) => n + m.sets, 0);
-  const mostSets = Math.max(1, ...(muscles.data as { sets: number }[]).map((m) => m.sets));
+  type MuscleRow = { muscle_id: string; name: string; sets: number };
+  const trend = muscleTrend(muscles.data as MuscleRow[], musclesBefore.data as MuscleRow[]);
+  const mostSets = Math.max(1, ...trend.map((m) => m.sets));
   const bw = (weights.data as { weight_kg: number | null; measured_at: string }[]).map((w) => ({ kg: Number(w.weight_kg), at: w.measured_at }));
   const bwChange = bw.length > 1 ? Math.round((bw[0]!.kg - bw[bw.length - 1]!.kg) * 10) / 10 : null;
   const noun = gym ? 'Workouts' : 'Sessions';
+  const days = (recent.data ?? []).map((r) => r.on_date);
+  const recap = weekRecap(days, today);
+  // Nothing to count yet: one next step says more than a page of zeros. A finished session of this sport counts, also with no sets written down.
+  const fresh = !completed && !(recent.data ?? []).some((r) => shown.includes(r.category_id)) && !history.data!.length && !skills.length;
 
   return (
     <>
@@ -129,7 +159,7 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
               key={href}
               href={href}
               aria-current={on ? 'page' : undefined}
-              className={`inline-flex min-h-11 items-center rounded-pill px-4 text-[14px] font-medium transition-colors duration-200 ${on ? 'bg-ink text-paper' : 'hover:bg-line'}`}
+              className={pill(on)}
             >
               {label}
             </Link>
@@ -137,41 +167,86 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
         </nav>
       </div>
 
-      {!mine.length && !history.data!.length ? (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-panel bg-mist p-6">
-          <p className="m-0 max-w-[620px] text-[16px] text-ink-soft">
-            {gym ? 'No gym program yet.' : 'No boxing or S&C program yet.'} Start a free plan or join your coach&rsquo;s program, and your progress shows here as you log.
-          </p>
-          <Link href="/start" className={buttonClass({ size: 'small' })}>
-            Start a free plan
-          </Link>
+      {both || only ? (
+        <div className="-mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <nav aria-label="Sport" className="flex gap-1 rounded-pill bg-mist p-1">
+            {(
+              [
+                ['/progress?view=training', 'Both', !only],
+                ['/progress?view=training&sport=boxing', 'Boxing only', only === 'boxing'],
+                ['/progress?view=training&sport=sc', 'S&C only', only === 'sc'],
+              ] as const
+            ).map(([href, label, on]) => (
+              <Link key={href} href={href} aria-current={on ? 'page' : undefined} className={pill(on)}>
+                {label}
+              </Link>
+            ))}
+          </nav>
+          {only ? <p className="m-0 text-[14px] text-muted">Records here compare {only === 'boxing' ? 'boxing' : 'S&C'} sessions only.</p> : null}
         </div>
       ) : null}
 
-      <dl aria-label="Summary" className="m-0 grid animate-enter divide-y divide-ink-soft overflow-hidden rounded-panel bg-ink [--d:120ms] md:grid-cols-3 md:divide-x md:divide-y-0">
-        <Stat label={`${noun} done`} value={String(completed)} line={`of ${scheduled} planned so far`} />
-        <Stat label="On plan" value={percent === null ? '–' : `${percent}%`} line="Sessions done out of those planned, to today" meter={percent} />
-        {gym ? (
-          <Stat label="Hard sets this week" value={String(hardSets)} line={`${shortDate.format(new Date(`${week[0]!.date}T00:00:00Z`))} to ${shortDate.format(new Date(`${week[6]!.date}T00:00:00Z`))}`} />
-        ) : (
-          <Stat label="Skills rated" value={String(skills.length)} line="Drills with a technique feel" />
-        )}
-      </dl>
+      {recap ? (
+        <section aria-labelledby="week" className="flex flex-wrap items-center justify-between gap-4 rounded-panel bg-mist p-5 md:p-6">
+          <div className="flex flex-col gap-1">
+            <h2 id="week" className="m-0 text-[20px] font-semibold">
+              Your week
+            </h2>
+            <p className="m-0 text-[16px]">
+              {recap.now} {recap.now === 1 ? 'session' : 'sessions'} finished so far. By this day last week: {recap.before}, and {recap.whole} in the whole week.
+            </p>
+          </div>
+          <Link href="/today" className={buttonClass({ variant: 'ink' })}>
+            See what is next
+          </Link>
+        </section>
+      ) : null}
+
+      {fresh ? (
+        <section aria-labelledby="next" className="flex flex-col items-start gap-3 rounded-panel bg-mist p-5 md:p-6">
+          <h2 id="next" className="m-0 text-[20px] font-semibold">
+            Your next step
+          </h2>
+          <p className="m-0 max-w-[620px] text-[16px] text-ink-soft">
+            {mine.length
+              ? 'Finish your first session. Your records and numbers show here after that.'
+              : `${gym ? 'No gym program yet.' : only ? `No ${only === 'boxing' ? 'boxing' : 'S&C'} program yet.` : 'No boxing or S&C program yet.'} Start a free plan or join your coach’s program, and your progress shows here as you log.`}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Link href={mine.length ? '/today' : '/start'} className={buttonClass({ variant: 'volt' })}>
+              {mine.length ? 'Open Today' : 'Start a free plan'}
+            </Link>
+            <Link href="/train" className={buttonClass({ variant: 'light' })}>
+              Log my own workout
+            </Link>
+          </div>
+        </section>
+      ) : (
+        <dl aria-label="Summary" className="m-0 grid animate-enter divide-y divide-ink-soft overflow-hidden rounded-panel bg-ink [--d:120ms] md:grid-cols-3 md:divide-x md:divide-y-0">
+          <Stat label={`${noun} done`} value={String(completed)} line={`of ${scheduled} planned so far`} />
+          <Stat label="On plan" value={percent === null ? '–' : `${percent}%`} line="Sessions done out of those planned, to today" meter={percent} />
+          {gym ? (
+            <Stat label="Hard sets this week" value={String(hardSets)} line={`${shortDate.format(new Date(`${week[0]!.date}T00:00:00Z`))} to ${shortDate.format(new Date(`${week[6]!.date}T00:00:00Z`))}`} />
+          ) : (
+            <Stat label="Skills rated" value={String(skills.length)} line="Drills with a technique feel" />
+          )}
+        </dl>
+      )}
 
       <div className="flex flex-wrap items-start gap-8">
-        {gym ? (
+        {fresh ? null : gym ? (
           <section aria-labelledby="by-muscle" className="flex min-w-0 flex-[2_1_420px] flex-col gap-3">
             <h2 id="by-muscle" className="m-0 font-display text-[28px] font-normal uppercase leading-none">
               Hard sets per muscle, this week
             </h2>
-            {muscles.data!.length ? (
+            {trend.length ? (
               <ul className="m-0 flex list-none flex-col gap-3 p-0">
-                {(muscles.data as { muscle_id: string; name: string; sets: number }[]).map((m) => (
+                {trend.map((m) => (
                   <li key={m.muscle_id} className="flex flex-col gap-1.5">
                     <div className="flex justify-between text-[15px]">
                       <span>{m.name}</span>
                       <span className="text-muted">
-                        {m.sets} {m.sets === 1 ? 'set' : 'sets'}
+                        {m.sets} {m.sets === 1 ? 'set' : 'sets'} · {m.before} last week
                       </span>
                     </div>
                     <div aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-mist">
@@ -181,9 +256,11 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
                 ))}
               </ul>
             ) : (
-              <p className="m-0 text-[15px] text-muted">No hard sets logged this week yet.</p>
+              <p className="m-0 text-[15px] text-muted">No hard sets logged this week or last week.</p>
             )}
-            <p className="m-0 text-[13px] text-muted">A hard set is at least one rep at effort 7 or more, counted for the exercise&rsquo;s main muscle.</p>
+            <p className="m-0 text-[13px] text-muted">
+              A hard set is at least one rep at effort 7 or more, counted for the exercise&rsquo;s main muscle. Gym workouts only. This week is still open, and last week is the full seven days.
+            </p>
           </section>
         ) : (
           <section aria-labelledby="skills" className="flex min-w-0 flex-[2_1_420px] flex-col gap-3">
@@ -208,6 +285,14 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
               <p className="m-0 text-[15px] text-muted">Log a drill in a session to see its rating here.</p>
             )}
             <p className="m-0 text-[13px] text-muted">Your own technique feel, the average of each drill&rsquo;s last 5 logs. Self-reported.</p>
+            {active.includes('gym') ? (
+              <p className="m-0 text-[15px]">
+                You also train in the gym.{' '}
+                <Link href="/progress/gym" className="font-medium underline underline-offset-4">
+                  See your muscles and gym records
+                </Link>
+              </p>
+            ) : null}
           </section>
         )}
 
@@ -241,61 +326,66 @@ export async function ProgressView({ sport, userId, stay = false }: { sport: key
         ) : null}
       </div>
 
-      <BestLifts athlete={userId} categories={SPORTS[sport]} />
+      <BestLifts athlete={userId} categories={shown} />
 
-      <section aria-labelledby="records" className="flex flex-col gap-3">
-        <h2 id="records" className="m-0 font-display text-[28px] font-normal uppercase leading-none">
-          Records
-        </h2>
-        {recs.length ? (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-[15px]">
-              <thead>
-                <tr className="border-b border-line text-[13px] text-muted">
-                  <th scope="col" className="py-2 pr-3 font-medium">
-                    Exercise
-                  </th>
-                  <th scope="col" className="py-2 pr-3 font-medium">
-                    Best set
-                  </th>
-                  {/* Phones drop the starting point, so the table fits without a sideways scroll. */}
-                  <th scope="col" className="hidden py-2 pr-3 font-medium sm:table-cell">
-                    First logged
-                  </th>
-                  <th scope="col" className="py-2 font-medium">
-                    When
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {recs.map((r) => (
-                  <tr key={r.itemId} className="border-b border-line">
-                    <th scope="row" className="py-2.5 pr-3 font-normal">
-                      {r.title}
+      {fresh ? null : (
+        <section aria-labelledby="records" className="flex flex-col gap-3">
+          <h2 id="records" className="m-0 font-display text-[28px] font-normal uppercase leading-none">
+            Records
+          </h2>
+          {recs.length ? (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-[15px]">
+                <thead>
+                  <tr className="border-b border-line text-[13px] text-muted">
+                    <th scope="col" className="py-2 pr-3 font-medium">
+                      Exercise
                     </th>
-                    <td className="py-2.5 pr-3">
-                      <span className="inline-flex flex-wrap items-center gap-2">
-                        {bestText({ type: r.type, ...r.best })}
-                        {r.isNew ? <span className="rounded-pill bg-volt px-2.5 py-0.5 text-[13px] font-semibold text-ink">New best</span> : null}
-                      </span>
-                    </td>
-                    <td className="hidden py-2.5 pr-3 text-muted sm:table-cell">{bestText({ type: r.type, ...r.first })}</td>
-                    <td className="py-2.5">{when(r.best.date, today)}</td>
+                    <th scope="col" className="py-2 pr-3 font-medium">
+                      Best set
+                    </th>
+                    {/* Phones drop the starting point, so the table fits without a sideways scroll. */}
+                    <th scope="col" className="hidden py-2 pr-3 font-medium sm:table-cell">
+                      First logged
+                    </th>
+                    <th scope="col" className="py-2 font-medium">
+                      When
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-panel border border-dashed border-line-strong p-6">
-            <p className="m-0 text-[16px] text-ink-soft">Log sets in a workout to see your records here.</p>
-            <Link href="/today" className={buttonClass({ variant: 'light', size: 'small' })}>
-              Go to Today
-            </Link>
-          </div>
-        )}
-        <p className="m-0 text-[13px] text-muted">Worked out from your own logs. Self-reported.</p>
-      </section>
+                </thead>
+                <tbody>
+                  {recs.map((r) => (
+                    <tr key={r.itemId} className="border-b border-line">
+                      <th scope="row" className="py-2.5 pr-3 font-normal">
+                        {r.title}
+                      </th>
+                      <td className="py-2.5 pr-3">
+                        <span className="inline-flex flex-wrap items-center gap-2">
+                          {bestText({ type: r.type, ...r.best })}
+                          {r.isNew ? <span className="rounded-pill bg-volt px-2.5 py-0.5 text-[13px] font-semibold text-ink">New best</span> : null}
+                        </span>
+                      </td>
+                      <td className="hidden py-2.5 pr-3 text-muted sm:table-cell">{bestText({ type: r.type, ...r.first })}</td>
+                      <td className="py-2.5">{when(r.best.date, today)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-panel border border-dashed border-line-strong p-6">
+              <p className="m-0 text-[16px] text-ink-soft">Log sets in a workout to see your records here.</p>
+              <Link href="/today" className={buttonClass({ variant: 'light', size: 'small' })}>
+                Go to Today
+              </Link>
+            </div>
+          )}
+          <p className="m-0 text-[13px] text-muted">Worked out from your own logs. Self-reported.</p>
+        </section>
+      )}
+
+      <BrowserWorkouts key={userId} userId={userId} />
+      {homeTipDue(days) ? <HomeTip /> : null}
     </>
   );
 }

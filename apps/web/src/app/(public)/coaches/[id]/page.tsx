@@ -43,6 +43,8 @@ const statementVars = { '--ink': 'var(--color-ink)', '--bg': 'var(--color-paper)
 async function Coach({ params }: PageProps<'/coaches/[id]'>) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
+  // As in generateMetadata: wait for the request before the cookie client is created.
+  await connection();
   const supabase = await supabaseServer();
   const viewer = await getViewer();
   const [profile, name, packages, slots, credentials, stats, lessons, mine, room, programs, reviews, rating, market, open, stories] = await Promise.all([
@@ -128,7 +130,7 @@ async function Coach({ params }: PageProps<'/coaches/[id]'>) {
                       View your coaching
                     </Link>
                   ) : !market.data ? (
-                    <span className="inline-flex min-h-12 items-center rounded-pill bg-ink-soft px-7 text-[16px] font-medium text-mist">Hiring opens soon</span>
+                    <span className="inline-flex min-h-12 items-center rounded-pill bg-ink-soft px-7 text-[16px] font-medium text-mist">Hiring is closed during the beta</span>
                   ) : room.data ? (
                     <Link href={viewer ? `/hire/${id}` : '/sign-in'} className={buttonClass({ variant: 'volt' })}>
                       Hire {name.data}

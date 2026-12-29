@@ -13,6 +13,12 @@ const tasks: { href: string; icon: IconName; title: string; text: string }[] = [
   { href: '/programs', icon: 'user', title: 'Browse programs', text: 'Plans made by coaches. Got an invite link from your coach? Open it to join.' },
 ];
 
+const popular: [string, string][] = [
+  ['Chest workout', '/search?q=chest+workout'],
+  ['Dumbbell exercises', '/search?q=dumbbell'],
+  ['Pick a muscle on the 3D body', '/exercises/body'],
+];
+
 /** The home page's directory: a search box and six starting points. */
 export function HomeFinder() {
   return (
@@ -33,6 +39,15 @@ export function HomeFinder() {
             Search
           </button>
         </form>
+        <ul aria-label="Popular searches" className="m-0 -mt-4 flex list-none flex-wrap gap-2 p-0">
+          {popular.map(([label, href]) => (
+            <li key={href}>
+              <Link href={href} className="inline-flex min-h-11 items-center rounded-pill border border-line-strong bg-paper px-4 text-[15px] font-medium hover:text-ink">
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
         <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
           {tasks.map((t) => (
             <li key={t.href}>

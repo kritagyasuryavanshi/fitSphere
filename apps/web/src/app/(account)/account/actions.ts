@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { forgetJoin } from '@/lib/pending-join';
+import { forgetPlan } from '@/lib/pending-plan';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireSignedIn } from '@/lib/viewer';
 import { aiSwitches } from '../../welcome/options';
@@ -41,6 +43,9 @@ const RAISED: Record<string, string> = {
 export async function logOut(): Promise<void> {
   await requireSignedIn();
   await (await supabaseServer()).auth.signOut();
+  // The next person to sign in on this browser must not land on this one's plan or invite.
+  await forgetPlan();
+  await forgetJoin();
   redirect('/');
 }
 
@@ -80,5 +85,7 @@ export async function deleteAccount(): Promise<void> {
   if (error) throw new Error(`Could not delete the account: ${error.message}`);
   // The account is gone; clear this browser's session cookies without asking the server about a deleted user.
   await supabase.auth.signOut({ scope: 'local' });
+  await forgetPlan();
+  await forgetJoin();
   redirect('/?deleted=1');
 }

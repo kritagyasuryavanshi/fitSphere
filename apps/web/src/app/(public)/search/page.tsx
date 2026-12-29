@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { authorNames, humanise, levelLabel } from '@/lib/content';
 import { db } from '@/lib/db';
-import { exercises, filterExercises } from '@/lib/exercises';
+import { bodyMuscles, exercises, filterExercises, searchWords, suggestQuery } from '@/lib/exercises';
 
 // noindex: Google asks sites to keep their own search results out of its index.
 export const metadata: Metadata = { title: 'Search · FitSphere', robots: { index: false } };
@@ -26,12 +26,25 @@ async function Results({ searchParams }: PageProps<'/search'>) {
   if (!q) return <p className="m-0 mt-8 text-[16px] text-muted">Type a skill, drill or exercise, like jab or squat.</p>;
 
   const supabase = db();
-  const { data, error } = await supabase.rpc('search_content', { q });
-  if (error) throw error;
+  const lessons = async (text: string) => {
+    const { data, error } = await supabase.rpc('search_content', { q: text });
+    if (error) throw error;
+    return data;
+  };
+  // Lessons must match every word, so "chest workout" searches for "chest". A search such as "muscles" has only words
+  // like "workout": it searches lessons as typed, and offers the muscles instead of every exercise.
+  const words = searchWords(q).join(' ');
+  let data = await lessons(words || q);
+  // The exercise list counts as exercises, so it belongs to All and Exercises.
+  let found = words ? filterExercises(exercises(), { q: words }) : [];
+  // Only a search that found nothing anywhere gets its spelling fixed.
+  const fixed = words && !data.length && !found.length ? suggestQuery(exercises(), words) : null;
+  if (fixed) {
+    data = await lessons(fixed);
+    found = filterExercises(exercises(), { q: fixed });
+  }
   const names = await authorNames(data.map((r) => r.author_id));
   const shown = type === 'all' ? data : data.filter((r) => r.kind === type);
-  // The exercise list counts as exercises, so it belongs to All and Exercises.
-  const found = filterExercises(exercises(), { q });
   const listed = (t: string) => (t === 'all' || t === 'exercise' ? found : []);
   const reference = listed(type);
   const total = shown.length + reference.length;
@@ -56,8 +69,28 @@ async function Results({ searchParams }: PageProps<'/search'>) {
         })}
       </nav>
       <p className="m-0 mt-6 text-[16px] font-medium" role="status">
-        {total} {total === 1 ? 'result' : 'results'} for “{q}”
+        {total} {total === 1 ? 'result' : 'results'} for “{fixed ?? q}”
       </p>
+      {fixed ? <p className="m-0 mt-1 text-[15px] text-muted">Nothing matched “{q}”, so this shows “{fixed}”.</p> : null}
+      {!words || !total ? (
+        <section aria-labelledby="muscles" className="mt-6">
+          <h2 id="muscles" className="m-0 text-[20px] font-medium">
+            Exercises by muscle
+          </h2>
+          <ul className="m-0 mt-3 flex list-none flex-wrap gap-2 p-0">
+            {bodyMuscles.map(({ muscle, label }) => (
+              <li key={muscle}>
+                <Link href={`/exercises?${new URLSearchParams({ muscle })}`} className="inline-flex min-h-11 items-center rounded-pill border border-line-strong px-4 text-[15px] font-medium">
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link href="/exercises/body" className="mt-3 inline-flex min-h-11 items-center text-[16px] font-semibold underline underline-offset-4">
+            Pick a muscle on the 3D body
+          </Link>
+        </section>
+      ) : null}
       <ul aria-label="Results" className="m-0 mt-2 flex list-none flex-col p-0">
         {shown.map((r) => {
           const what = r.kind === 'skill' ? 'Skill lesson' : humanise(r.kind);
@@ -94,7 +127,7 @@ async function Results({ searchParams }: PageProps<'/search'>) {
             ))}
           </ul>
           {reference.length > 8 ? (
-            <Link href={`/exercises?${new URLSearchParams({ q })}`} className="mt-4 inline-flex min-h-11 items-center text-[16px] font-semibold underline underline-offset-4">
+            <Link href={`/exercises?${new URLSearchParams({ q: fixed ?? words })}`} className="mt-4 inline-flex min-h-11 items-center text-[16px] font-semibold underline underline-offset-4">
               See all {reference.length} exercises
             </Link>
           ) : null}

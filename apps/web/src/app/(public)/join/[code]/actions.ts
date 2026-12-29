@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { INVITE_CODE } from '@/lib/invite-code';
 import { forgetJoin, rememberJoin } from '@/lib/pending-join';
+import { forgetPlan } from '@/lib/pending-plan';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getViewer } from '@/lib/viewer';
 
@@ -16,10 +17,16 @@ const messages: Record<string, string> = {
   removed_from_program: 'Your coach removed you from this program, so this link does not work for you.',
 };
 
+/** Come back to this invite after sign-in. It replaces a free plan chosen earlier. */
+async function chooseInvite(code: string) {
+  await rememberJoin(code);
+  await forgetPlan();
+}
+
 /** A guest goes to sign in or sign up, and comes back to this invite afterwards. */
 export async function signInToJoin(formData: FormData): Promise<void> {
   const code = String(formData.get('code') ?? '');
-  if (INVITE_CODE.test(code)) await rememberJoin(code);
+  if (INVITE_CODE.test(code)) await chooseInvite(code);
   redirect('/sign-in');
 }
 
@@ -29,7 +36,7 @@ export async function joinProgram(_prev: JoinState, formData: FormData): Promise
   if (!INVITE_CODE.test(code)) return { error: messages.invite_inactive };
   const viewer = await getViewer();
   if (!viewer || viewer.nextStep) {
-    await rememberJoin(code);
+    await chooseInvite(code);
     redirect(viewer?.nextStep ?? '/sign-in');
   }
   // Today needs the athlete role; the database checks it again in join_program.
@@ -42,6 +49,7 @@ export async function joinProgram(_prev: JoinState, formData: FormData): Promise
     return { error: known ? messages[known] : 'We could not add you to this program. Try again.' };
   }
   await forgetJoin();
+  await forgetPlan();
   // The page reads the enrollment and shows "You are in".
   revalidatePath(`/join/${code}`);
   redirect(`/join/${code}`);

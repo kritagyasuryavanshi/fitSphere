@@ -7,6 +7,7 @@ import { requireRole } from '@/lib/viewer';
 import { openConversation } from '@/app/(account)/messages/actions';
 import { AssignForm } from './assign-form';
 import { DecideForm } from './decide-form';
+import { InviteLinks } from '../invite-links';
 
 export const metadata: Metadata = { title: 'Clients · FitSphere Coach' };
 
@@ -17,11 +18,13 @@ const sent = (iso: string) => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia
 async function Clients() {
   const viewer = await requireRole('coach');
   const supabase = await supabaseServer();
-  const [rows, profile, owned] = await Promise.all([
+  const [rows, profile, owned, market] = await Promise.all([
     supabase.rpc('coach_requests'),
     supabase.rpc('my_coach_profile').maybeSingle(),
     supabase.from('programs').select('id, title, program_versions(published_at)').eq('coach_id', viewer.userId).order('title'),
+    supabase.rpc('marketplace_open'),
   ]);
+  if (market.error) throw market.error;
   if (rows.error) throw rows.error;
   if (profile.error) throw profile.error;
   if (owned.error) throw owned.error;
@@ -40,7 +43,21 @@ async function Clients() {
 
   return (
     <>
-      {profile.data?.status !== 'live' && profile.data?.status !== 'suspended' ? (
+      {!market.data ? (
+        <section aria-label="Hiring is closed" className="flex flex-col items-start gap-3 rounded-panel bg-mist p-5">
+          <p className="m-0 text-[18px] font-semibold">Hiring is closed during the beta</p>
+          <p className="m-0 max-w-[64ch] text-[16px] text-ink-soft">
+            New athletes cannot send you a request or pay you here yet. You can still coach the athletes you know: send them a program&rsquo;s invite link. They then show up under Athletes, not here.
+          </p>
+          {programs.length ? (
+            <InviteLinks programs={programs} />
+          ) : (
+            <Link href="/coach/programs" className="flex min-h-11 items-center text-[15px] font-semibold underline underline-offset-4">
+              Publish a program to get its invite link
+            </Link>
+          )}
+        </section>
+      ) : profile.data?.status !== 'live' &&profile.data?.status !== 'suspended' ? (
         // Before going live nobody can hire the coach, so the page says why it is empty and what to do.
         <section aria-label="Not live yet" className="flex flex-col items-start gap-2 rounded-panel bg-mist p-5">
           <p className="m-0 text-[16px] font-medium">Athletes can hire you once your marketplace profile is live.</p>
@@ -85,7 +102,7 @@ async function Clients() {
             ))}
           </ul>
         ) : (
-          <p className="m-0 text-[15px] text-muted">No requests right now.</p>
+          <p className="m-0 text-[15px] text-muted">{market.data ? 'No requests right now.' : 'No requests. They start when hiring opens.'}</p>
         )}
       </section>
 

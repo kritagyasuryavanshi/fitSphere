@@ -2,11 +2,14 @@ import { buttonClass } from '@fitsphere/ui';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { CoachCard } from '@/components/coach-card';
 import { FilterForm } from '@/app/(public)/learn/[category]/filter-form';
+import { ShowMore } from '@/components/show-more';
 import { MomentLoader } from '@/components/moment-loader';
 import { eyebrow, h2, h3, lead } from '@/components/type';
+import { hiringOpen, hiringStatus } from '@/lib/hiring';
 import { rupeesToPaise } from '@/lib/money';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getViewer } from '@/lib/viewer';
@@ -71,6 +74,8 @@ async function Directory({ searchParams }: PageProps<'/coaches'>) {
   const minPaise = f.min ? rupeesToPaise(f.min) : null;
   const maxPaise = f.max ? rupeesToPaise(f.max) : null;
 
+  // The cookie client reads Date.now() as soon as it is created, which a prerender refuses, so wait for the request first.
+  await connection();
   const supabase = await supabaseServer();
   const viewer = await getViewer();
   const [choices, shown, mine] = await Promise.all([
@@ -147,12 +152,15 @@ async function Directory({ searchParams }: PageProps<'/coaches'>) {
           ) : null}
         </div>
         {shown.data.length ? (
-          <ul className={`m-0 mt-4 grid list-none gap-6 p-0 md:grid-cols-2 lg:grid-cols-3`}>
-            {shown.data.map((c) => (
-              <CoachCard key={c.coach_id} c={c} shortlist={viewer?.userId === c.coach_id ? null : { on: listed.has(c.coach_id), signedIn: !!viewer }} />
-            ))}
-            {showFilters ? null : (
-              <li className="flex flex-col justify-between gap-6 rounded-card border border-line-strong p-6">
+          <ShowMore
+            // A new search starts from its first coaches.
+            key={JSON.stringify(f)}
+            noun="coaches"
+            className="m-0 mt-4 grid list-none gap-6 p-0 md:grid-cols-2 lg:grid-cols-3"
+            items={[
+              ...shown.data.map((c) => <CoachCard key={c.coach_id} c={c} shortlist={viewer?.userId === c.coach_id ? null : { on: listed.has(c.coach_id), signedIn: !!viewer }} />),
+              ...(showFilters ? [] : [
+              <li key="founding" className="flex flex-col justify-between gap-6 rounded-card border border-line-strong p-6">
                 <div className="flex flex-col gap-3">
                   <h2 className={h3}>Founding coaches wanted</h2>
                   <p className="m-0 text-[16px] leading-[1.5]">FitSphere is starting with a few coaches in boxing, strength and conditioning, and the gym. Build programs, share one link, and see who trained.</p>
@@ -160,9 +168,10 @@ async function Directory({ searchParams }: PageProps<'/coaches'>) {
                 <Link href="/for-coaches" className="draw self-start pb-0.5 text-[16px] font-semibold">
                   Coach with FitSphere
                 </Link>
-              </li>
-            )}
-          </ul>
+              </li>,
+              ]),
+            ]}
+          />
         ) : (
           <p className="mt-4 text-[16px]">
             {filtered ? (
@@ -180,6 +189,15 @@ async function Directory({ searchParams }: PageProps<'/coaches'>) {
   );
 }
 
+async function Status() {
+  const open = await hiringOpen();
+  return (
+    <p className="m-0 min-h-6 text-[16px] font-semibold text-volt">
+      {hiringStatus(open)} {open ? '' : 'You can still shortlist a coach.'}
+    </p>
+  );
+}
+
 // The hero is the window less the 65px fixed header; the directory is at least one whole window.
 const split = 'grid grid-cols-1 items-start gap-x-6 gap-y-10 md:grid-cols-12';
 
@@ -194,7 +212,10 @@ export default function CoachesPage(props: PageProps<'/coaches'>) {
             <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.94] [--d:80ms] md:text-[clamp(64px,6.4vw,104px)]">
               Find a <span className="text-volt">boxing, strength or gym coach.</span>
             </h1>
-            <p className={`${lead} animate-enter text-mist [--d:160ms]`}>Coaches are joining now. See who is live, check their price and credentials, and shortlist the ones you like. Nobody pays to be listed higher.</p>
+            <p className={`${lead} animate-enter text-mist [--d:160ms]`}>This is a beta with only a few coaches. See who is live, check their price and credentials, and shortlist the ones you like.</p>
+            <Suspense fallback={<p className="m-0 min-h-6" />}>
+              <Status />
+            </Suspense>
             <div className="flex animate-enter flex-wrap gap-3 [--d:240ms]">
               <a href="#directory" className={buttonClass({ variant: 'volt' })}>
                 Browse the coaches

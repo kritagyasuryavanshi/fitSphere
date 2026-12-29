@@ -83,6 +83,8 @@ test('a session starts and logs by keyboard alone', async ({ page }, testInfo) =
   await page.clock.install();
   await signInAs(page, ['athlete']);
   await page.goto(joinPath);
+  // It is off until the page is ready, and a button that is off cannot take focus.
+  await expect(page.getByRole('button', { name: 'Join program' })).toBeEnabled();
   await page.getByRole('button', { name: 'Join program' }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByText(/You are in/)).toBeVisible();

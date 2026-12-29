@@ -1,0 +1,16 @@
+Explore movement illustrations
+
+Source: https://github.com/namnq/workout-free-videos/tree/v2.2.0
+License: CC0-1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+
+b01 standing-barbell-curl
+c01 dumbbell-bench-press
+c06 push-up
+g04 bodyweight-glute-bridge
+q07 dumbbell-goblet-squat
+s02 dumbbell-lateral-raise
+
+Each JPG is a poster from the corresponding video. The squat loop
+uses the descent played in reverse for the return to standing.
+The illustrations are AI-generated and have not been coach-reviewed.

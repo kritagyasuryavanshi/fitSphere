@@ -1319,14 +1319,14 @@ isOneToOne: false
                   ]
                 },"set_logs": {
                   Row: {
-                    "id": string,"item_log_id": string,"load_kg": number | null,"logged_at": string,"reps": number,"rpe": number,"set_no": number
+                    "id": string,"item_log_id": string,"load_kg": number | null,"logged_at": string,"reps": number,"rpe": number | null,"set_no": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"item_log_id": string,"load_kg"?: number | null,"logged_at"?: string,"reps": number,"rpe": number,"set_no": number
+                    "id"?: string,"item_log_id": string,"load_kg"?: number | null,"logged_at"?: string,"reps": number,"rpe"?: number | null,"set_no": number
                   }
                   Update: {
-                    "id"?: string,"item_log_id"?: string,"load_kg"?: number | null,"logged_at"?: string,"reps"?: number,"rpe"?: number,"set_no"?: number
+                    "id"?: string,"item_log_id"?: string,"load_kg"?: number | null,"logged_at"?: string,"reps"?: number,"rpe"?: number | null,"set_no"?: number
                   }
                   Relationships: [
                     {
@@ -1667,6 +1667,9 @@ isOneToOne: false
                            },
 "cancel_coaching":
 { Args: { "engagement": string,"reason"?: string }; Returns: string
+                           },
+"change_set":
+{ Args: { "change": Json,"item_position": number,"on_date": string,"seen": Json,"session": string,"set_no": number }; Returns: Json
                            },
 "claim_emails":
 { Args: { "max_rows"?: number,"templates": (string)[] }; Returns: {
@@ -2196,6 +2199,9 @@ isOneToOne: false
                            },
 "sweep_engagements":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"undo_set":
+{ Args: { "item_position": number,"on_date": string,"session": string,"set_no": number }; Returns: undefined
                            },
 "valid_prescription":
 { Args: { "p": Json,"t": Database["public"]['Enums']["prescription_type"] }; Returns: boolean

@@ -23,9 +23,10 @@ test('a new boxer opts into reminders, finishes day 1, and sees what they learne
     await log.scrollIntoViewIfNeeded();
     await log.getByLabel('Technique 4 of 5').check({ force: true });
     await log.getByLabel('Effort 5 of 10').check({ force: true });
-    await log.getByRole('button', { name: /Save and (next drill|finish)/ }).click();
+    await log.getByRole('button', { name: /Save and (next drill|see summary)/ }).click();
     if (i < 6) await expect(page.getByText(`Drill ${i + 2} of 7`)).toBeVisible();
   }
+  await page.getByRole('button', { name: 'Finish session' }).click();
   await expect(page.getByRole('heading', { name: 'Session done.' })).toBeVisible();
   const learned = page.getByRole('region', { name: 'What you learned' });
   await expect(learned).toContainText('Stance:');

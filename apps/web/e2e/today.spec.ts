@@ -62,6 +62,7 @@ test.describe('Today', () => {
     await expect(jab).toContainText(/Boxing · Boxing Fundamentals \d+, week 1 · Vikram/);
     await expect(jab).toContainText('3 × 2 min · rest 45 s');
     await expect(jab).toContainText('Snap it back to the chin.');
+    await jab.getByText('See what is in it').click();
     await expect(jab.getByRole('link', { name: 'The Jab' })).toHaveAttribute('href', '/learn/boxing/jab');
     const power = sessions.getByRole('article', { name: 'Rotational power' });
     await expect(power).toContainText(/Strength & Conditioning · Ring Engine \d+, week 1 · Ananya/);
@@ -86,7 +87,13 @@ test.describe('Today', () => {
     await join(page, joinPath);
     await page.goto('/today');
     await expect(page.getByText('Rest day', { exact: true })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Rest day' })).toContainText(/Next: .+ · Southpaw stance/);
+    const card = page.getByRole('region', { name: 'Rest day' });
+    await expect(card).toContainText(/Next: .+ · Southpaw stance/);
+    // Training anyway is one tap from the card.
+    await expect(card.getByRole('link', { name: 'Browse exercises' })).toHaveAttribute('href', '/exercises');
+    await card.getByRole('link', { name: 'Start a workout' }).click();
+    await expect(page).toHaveURL(/\/train$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Workout now' })).toBeVisible();
   });
 
   test('a version that starts tomorrow decides tomorrow, not the version in effect today', async ({ page }) => {

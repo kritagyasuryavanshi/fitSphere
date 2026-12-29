@@ -47,9 +47,14 @@
     overflow-x: clip;
   }
 
-  /* Anchors and keyboard focus stop clear of the sticky header. */
+  /* Anchors and keyboard focus stop clear of the sticky header, and of the phone tab bar. */
   html {
     scroll-padding-top: 80px;
+  }
+  @media (max-width: 767px) {
+    html {
+      scroll-padding-bottom: calc(80px + max(20px, env(safe-area-inset-bottom)));
+    }
   }
 
   body {

@@ -57,7 +57,7 @@ select throws_ok(format($$ select public.log_set(%L, public.india_today(), 1, 1,
 select throws_ok(format($$ select public.log_set(%L, public.india_today(), 1, 1, 8, 52.345, 7) $$, (select v from ids where name = 's')), '22023', 'bad_log', 'a load with three decimals is refused');
 select throws_ok(format($$ select public.log_set(%L, public.india_today(), 1, 1, 8, -5, 7) $$, (select v from ids where name = 's')), '22023', 'bad_log', 'a negative load is refused');
 select throws_ok(format($$ select public.log_set(%L, public.india_today(), 1, 1, 8, 50, 0) $$, (select v from ids where name = 's')), '22023', 'bad_log', 'effort below 1 is refused');
-select throws_ok(format($$ select public.log_set(%L, public.india_today(), 1, 1, 8, 50, null) $$, (select v from ids where name = 's')), '22023', 'bad_log', 'effort is required');
+select lives_ok(format($$ select public.log_set(%L, public.india_today(), 1, 1, 8, 50, null) $$, (select v from ids where name = 's')), 'effort is optional');
 select throws_ok(format($$ select public.log_set(%L, public.india_today(), 1, 21, 8, 50, 7) $$, (select v from ids where name = 's')), '22023', 'bad_log', 'set 21 is refused');
 select throws_ok(format($$ select public.log_set(%L, public.india_today(), 3, 1, 8, 50, 7) $$, (select v from ids where name = 's')), '22023', 'bad_log', 'a rounds drill takes no sets');
 select throws_ok(format($$ select public.log_set(%L, public.india_today() + 1, 1, 1, 8, 50, 7) $$, (select v from ids where name = 's')), '22023', 'not_scheduled', 'a future date is refused');

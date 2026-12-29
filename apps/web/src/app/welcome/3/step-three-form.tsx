@@ -14,8 +14,8 @@ export function StepThreeForm({ saved }: { saved: StepThreeValues }) {
 
   return (
     <form action={action} noValidate className="flex flex-col gap-7">
-      <h1 className="sr-only">Your gym goal</h1>
-      <Group name="goal" legend="Your gym goal" hint="We suggest programs and rep ranges that fit it. Change it any time." error={errors.goal}>
+      <h1 className="sr-only">Your training goal</h1>
+      <Group name="goal" legend="Your strength and gym goal" hint="We use it to pick a plan. Change it any time." error={errors.goal}>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-2">
           {gymGoals.map((o) => (
             <RadioCard key={o.value} name="goal" value={o.value} label={o.label} description={o.hint} defaultChecked={values.goal === o.value} />

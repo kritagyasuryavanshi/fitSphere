@@ -25,6 +25,8 @@ async function Form() {
     experience: String(boxing.experience ?? ''),
     wants: Array.isArray(boxing.wants) ? boxing.wants.map(String) : [],
     days: basics ? String(basics.days_per_week) : '',
+    // Step 2 saves the same time on every sport.
+    minutes: String(sports.map((s) => answers[s]?.minutes).find(Boolean) ?? ''),
     equipment: basics?.equipment ?? [],
     injuries: basics?.injury_notes ?? '',
     aiConsent: consentValue(consent?.granted),

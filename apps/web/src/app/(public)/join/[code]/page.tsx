@@ -2,6 +2,7 @@ import { Button, buttonClass } from '@fitsphere/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { INVITE_CODE } from '@/lib/invite-code';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -23,6 +24,8 @@ function Notice({ title, children }: { title: string; children: React.ReactNode 
 async function Invite({ params }: PageProps<'/join/[code]'>) {
   const { code } = await params;
   if (!INVITE_CODE.test(code)) notFound();
+  // The cookie client reads Date.now() as soon as it is created, which a prerender refuses, so wait for the request first.
+  await connection();
   const [viewer, supabase] = await Promise.all([getViewer(), supabaseServer()]);
   const { data, error } = await supabase.rpc('invite_info', { code });
   if (error) throw error;

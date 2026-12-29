@@ -14,13 +14,20 @@ import { Suspense } from 'react';
 import { itemNoun } from '@/lib/content';
 import { describePrescription, type Numbers, type PrescriptionType } from '@/lib/program-draft';
 import { playable } from '@/lib/session-player';
+import { nextSessions, pastSessions } from '@/lib/session-preview';
 import { recommendStarter } from '@/lib/starter';
 import { StartForm } from '@/app/(public)/start/start-form';
 import { firstSport } from '@/lib/sports';
 import { supabaseServer } from '@/lib/supabase/server';
 import { ASK_AI_VISIBLE } from '@/lib/athlete-links';
 import { requireRole } from '@/lib/viewer';
+import { StoryCard } from '@/components/story-card';
+import { comeback } from '@/lib/comeback';
+import { weekStory } from '@/lib/story-card';
+import { SendWaitingSets } from '../../(player)/session/[id]/waiting-sets';
+import { WorkoutNow } from '../train/browser-workouts';
 import { InviteLinkForm } from './invite-link-form';
+import { NutritionToday } from './nutrition-today';
 
 export const metadata: Metadata = { title: 'Today · FitSphere' };
 
@@ -56,9 +63,12 @@ function Header({ today, line }: { today: string; line: string }) {
       <p className="m-0 animate-enter text-[15px] text-faint">
         {longDate.format(dateOf(today))} · {line}
       </p>
-      <h1 className="m-0 animate-enter font-display text-[52px] font-normal uppercase leading-[0.92] [--d:60ms] md:text-[80px]">
-        Today
-      </h1>
+      <div className="flex flex-wrap items-end gap-x-6">
+        <h1 className="m-0 animate-enter font-display text-[40px] font-normal uppercase leading-[0.92] [--d:60ms] md:text-[80px]">Today</h1>
+        <Link href="/form-check" className="-my-1 flex min-h-11 items-center text-[15px] text-line-strong underline underline-offset-4 hover:text-paper">
+          Check my form
+        </Link>
+      </div>
     </div>
   );
 }
@@ -79,7 +89,7 @@ function SessionAction({
 }) {
   if (log?.completed_at) {
     return (
-      <div className="mt-auto flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <span className="inline-flex items-center gap-1.5 rounded-pill bg-volt px-3 py-1.5 text-[14px] font-semibold text-ink">
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.2">
             <path d="M2.5 7.5l3 3 6-7" />
@@ -100,10 +110,61 @@ function SessionAction({
     <Link
       href={`/session/${id}`}
       aria-label={`${log ? 'Continue session' : 'Start session'}: ${name}`}
-      className={`${buttonClass({ variant: 'volt' })} mt-auto self-start`}
+      className={`${buttonClass({ variant: 'volt' })} min-h-14 w-full text-[17px] md:w-auto md:self-start`}
     >
       {log ? 'Continue session' : 'Start session'}
     </Link>
+  );
+}
+
+/** What the phone tab bar has no room for. */
+const more = (
+  <nav aria-label="More for you" className="flex flex-wrap gap-x-6 gap-y-1">
+    {(
+      [
+        ['/form-check', 'Form check'],
+        ['/exercises', 'Exercises'],
+        ['/coaching', 'Your coaching'],
+        ['/account/programs', 'My programs'],
+      ] as const
+    ).map(([href, label]) => (
+      <Link key={href} href={href} className="flex min-h-11 items-center gap-1.5 text-[15px] font-medium">
+        <span className="draw">{label}</span> <span aria-hidden="true">→</span>
+      </Link>
+    ))}
+  </nav>
+);
+
+type Preview = { key: string; name: string; line: string; href: string | null; drills: string[] };
+
+/** Sessions on other days: look at what is in them, and log a past one that was not finished. */
+function Previews({ id, title, sessions }: { id: string; title: string; sessions: Preview[] }) {
+  if (!sessions.length) return null;
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <h2 id={id} className="m-0 text-[20px] font-semibold">
+        {title}
+      </h2>
+      <ul className="m-0 flex list-none flex-col border-t border-line p-0">
+        {sessions.map((s) => (
+          <li key={s.key} className="flex flex-wrap items-start justify-between gap-x-4 border-b border-line py-1">
+            <details className="min-w-0 flex-1">
+              <summary className="min-h-11 cursor-pointer py-2.5 text-[16px] font-medium">
+                {s.name} <span className="text-[14px] font-normal text-muted">{s.line}</span>
+              </summary>
+              <ol className="m-0 flex list-none flex-col gap-1.5 p-0 pb-3 text-[15px] text-ink-soft">
+                {s.drills.length ? s.drills.map((d, i) => <li key={i}>{d}</li>) : <li>No drills listed</li>}
+              </ol>
+            </details>
+            {s.href ? (
+              <Link href={s.href} className="flex min-h-11 items-center text-[15px] font-medium underline underline-offset-4">
+                Log it<span className="sr-only"> now: {s.name}, {s.line}</span>
+              </Link>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -111,7 +172,9 @@ async function Today() {
   const viewer = await requireRole('athlete');
   const supabase = await supabaseServer();
   const today = indiaToday();
-  const [{ data: programs, error }, latestFeedback] = await Promise.all([
+  const days = calendarWeek(today);
+  const workoutNow = <WorkoutNow key={viewer.userId} userId={viewer.userId} from={days[0]!.date} to={days[6]!.date} />;
+  const [{ data: programs, error }, latestFeedback, basics, weekLogs] = await Promise.all([
     supabase.rpc('my_programs'),
     // The newest coach feedback from the last 14 days, also after leaving every program; older ones live on Coach feedback.
     supabase
@@ -123,9 +186,22 @@ async function Today() {
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
+    supabase.from('athlete_basics').select('days_per_week, equipment, injury_notes').eq('user_id', viewer.userId).maybeSingle(),
+    // The weekly goal ring (new-user path M6): days with a finished session this calendar week.
+    supabase
+      .from('session_logs')
+      .select('on_date, category_id')
+      .eq('athlete_id', viewer.userId)
+      .not('completed_at', 'is', null)
+      .gte('on_date', days[0]!.date)
+      .lte('on_date', days[6]!.date),
   ]);
   if (error) throw error;
   if (latestFeedback.error) throw latestFeedback.error;
+  if (basics.error) throw basics.error;
+  if (weekLogs.error) throw weekLogs.error;
+  const chosenDays = basics.data?.days_per_week;
+  const trainedDates = weekLogs.data.map((l) => l.on_date);
   const feedbackCard = latestFeedback.data ? (
     <section
       aria-labelledby="coach-feedback"
@@ -146,18 +222,21 @@ async function Today() {
 
   if (!programs.length) {
     // Point at the athlete's own sport, never boxing by default; with no live sport chosen, the whole library.
-    const [prefs, live, starters, basics] = await Promise.all([
+    const [prefs, live, starters] = await Promise.all([
       supabase.from('athlete_prefs').select('category_id, answers').eq('user_id', viewer.userId),
       supabase.from('categories').select('id, name').eq('is_live', true).order('sort'),
       supabase.rpc('starter_plans'),
-      supabase.from('athlete_basics').select('equipment').eq('user_id', viewer.userId).maybeSingle(),
     ]);
+    const goal = weekProgress(trainedDates, today, undefined, chosenDays);
     if (prefs.error) throw prefs.error;
-    if (basics.error) throw basics.error;
     if (live.error) throw live.error;
     if (starters.error) throw starters.error;
-    const suggested = recommendStarter(prefs.data, live.data, starters.data, basics.data?.equipment ?? []);
-    const plan = suggested?.plan;
+    const suggested = recommendStarter(prefs.data, live.data, starters.data, {
+      days: basics.data?.days_per_week,
+      equipment: basics.data?.equipment,
+      limits: !!basics.data?.injury_notes,
+    });
+    const plan = suggested.plan;
     const sport = live.data.find(
       (c) =>
         c.id ===
@@ -168,36 +247,81 @@ async function Today() {
     );
     return (
       <>
-        <div className="rounded-panel bg-ink p-5 text-paper md:p-8">
+        <SendWaitingSets athlete={viewer.userId} />
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 rounded-panel bg-ink p-5 text-paper md:p-8">
           <Header today={today} line={`Welcome, ${viewer.name}`} />
+          {/* Only plan sessions count, so a ring at zero would say nothing before the first plan. */}
+          {goal.done ? (
+            <WeekRing done={goal.done} goal={goal.goal} />
+          ) : chosenDays ? (
+            <p className="m-0 text-[15px] text-line-strong">
+              Your goal: {chosenDays} {chosenDays === 1 ? 'day' : 'days'} a week
+            </p>
+          ) : null}
         </div>
         {feedbackCard}
         {plan ? (
           <section
             aria-labelledby="plan"
-            className="flex flex-col items-start gap-4 rounded-panel border-2 border-volt bg-ink p-6 text-paper md:p-8"
+            className="flex flex-col items-start gap-3 rounded-panel border-2 border-volt bg-ink p-5 text-paper md:gap-4 md:p-8"
           >
-            <p className="m-0 text-[14px] uppercase tracking-wide text-volt">Free plan for you</p>
+            <p className="m-0 text-[14px] uppercase tracking-wide text-volt">{suggested.fit === 'match' ? 'Free plan for you' : 'Closest free plan'}</p>
             <h2 id="plan" className="m-0 font-display text-[40px] font-normal uppercase leading-none">
               {plan.title}
             </h2>
-            <p className="m-0 max-w-[56ch] text-[16px] text-mist">{plan.summary}</p>
-            {suggested?.coachFirst ? (
-              <p className="m-0 max-w-[56ch] text-[16px] text-paper">
-                You already train, so a coach can take you further than a beginner plan.{' '}
-                <Link href="/coaches" className="font-semibold text-volt underline underline-offset-4">
-                  Find a coach
-                </Link>
-              </p>
+            {basics.data?.injury_notes ? (
+              <p className="m-0 max-w-[56ch] text-[15px]">Not adjusted for the injury or limit you told us about. Read the notes below first.</p>
             ) : null}
             <div className="flex flex-wrap items-center gap-4">
-              <StartForm program={plan.program_id} label="Start your first session" />
+              <StartForm program={plan.program_id} slug={plan.slug} label="Start your first session" />
               <Link href={`/start/${plan.slug}`} className="text-[15px] text-paper underline">
                 See all {plan.weeks} weeks
               </Link>
             </div>
+            <p className="m-0 max-w-[56ch] text-[16px] text-mist">{plan.summary}</p>
+            {suggested.notes.length ? (
+              <ul className="m-0 flex max-w-[56ch] list-none flex-col gap-1.5 p-0 text-[15px] text-paper">
+                {suggested.notes.map((n) => (
+                  <li key={n}>{n}</li>
+                ))}
+              </ul>
+            ) : null}
+            {suggested.coachFirst ? (
+              <p className="m-0 max-w-[56ch] text-[16px] text-paper">
+                This is a beginner plan, and you already train, so it may be too easy. You cannot hire a coach during the beta, but you can{' '}
+                <Link href="/coaches" className="font-semibold text-volt underline underline-offset-4">
+                  see which coaches are live
+                </Link>
+                .
+              </p>
+            ) : null}
           </section>
-        ) : null}
+        ) : (
+          <section aria-labelledby="plan" className="flex flex-col items-start gap-4 rounded-panel bg-ink p-6 text-paper md:p-8">
+            <h2 id="plan" className="m-0 font-display text-[40px] font-normal uppercase leading-none">
+              No free plan fits yet
+            </h2>
+            {suggested.notes.map((n) => (
+              <p key={n} className="m-0 max-w-[56ch] text-[16px] text-mist">
+                {n}
+              </p>
+            ))}
+            <p className="m-0 max-w-[56ch] text-[16px] text-mist">You can still do single lessons in the time and place you have.</p>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link href={sport ? `/learn/${sport.id}` : '/learn'} className={buttonClass({ variant: 'volt' })}>
+                Pick a lesson
+              </Link>
+              <Link href="/welcome/2" className="text-[15px] text-paper underline">
+                Change my answers
+              </Link>
+              <Link href="/start" className="text-[15px] text-paper underline">
+                See all free plans
+              </Link>
+            </div>
+          </section>
+        )}
+        {workoutNow}
+        <NutritionToday />
         <section aria-labelledby="none" className="flex flex-col items-start gap-4 rounded-panel bg-mist p-6 md:p-8">
           <h2 id="none" className="m-0 font-display text-[32px] font-normal uppercase leading-none">
             No program yet
@@ -218,6 +342,7 @@ async function Today() {
             </Link>
           </div>
         </section>
+        {more}
       </>
     );
   }
@@ -270,15 +395,31 @@ async function Today() {
       date,
     );
   const todays = due(today);
-  const week = calendarWeek(today).map((d) => ({ ...d, sessions: due(d.date) }));
+  const week = days.map((d) => ({ ...d, sessions: due(d.date) }));
   const next = todays.length
     ? null
     : Array.from({ length: 28 }, (_, i) => addDays(today, i + 1))
         .map((date) => ({ date, sessions: due(date) }))
         .find((d) => d.sessions.length);
 
-  // Drills only for today's sessions. A drill shows as a link only while it is published.
-  const itemRows = todays.length
+  const past = pastSessions(due, today);
+  const upcoming = nextSessions(due, today);
+  // A past session is finished on the date it was scheduled for.
+  const pastLogs = past.length
+    ? await supabase
+        .from('session_logs')
+        .select('session_id, on_date')
+        .eq('athlete_id', viewer.userId)
+        .not('completed_at', 'is', null)
+        .gte('on_date', addDays(today, -7))
+        .lt('on_date', today)
+    : { data: [], error: null };
+  if (pastLogs.error) throw pastLogs.error;
+  const missed = past.filter((s) => !pastLogs.data.some((l) => l.session_id === s.id && l.on_date === s.date));
+  const shown = [...todays, ...missed, ...upcoming];
+
+  // Drills only for the sessions on this page. A drill shows as a link only while it is published.
+  const itemRows = shown.length
     ? await supabase
         .from('session_items')
         .select(
@@ -286,10 +427,20 @@ async function Today() {
         )
         .in(
           'session_id',
-          todays.map((s) => s.id),
+          shown.map((s) => s.id),
         )
     : { data: [], error: null };
   if (itemRows.error) throw itemRows.error;
+  const preview = (s: (typeof missed)[number], canLog: boolean): Preview => {
+    const items = itemRows.data.filter((i) => i.session_id === s.id).sort((a, b) => a.position - b.position);
+    return {
+      key: `${s.programId}-${s.id}-${s.date}`,
+      name: s.title.trim() || `Week ${s.week}, day ${s.day}`,
+      line: `${shortDate.format(dateOf(s.date))} · ${byEnrollment.get(s.programId)!.title}`,
+      href: canLog && playable(items) ? `/session/${s.id}?date=${s.date}` : null,
+      drills: items.map((i) => `${i.content_items?.title ?? 'No longer in the library'} · ${describePrescription(i.type as PrescriptionType, i.prescription as Numbers)}`),
+    };
+  };
   // Today's logs decide Start, Continue or Done on each card.
   const logRows = todays.length
     ? await supabase
@@ -303,38 +454,161 @@ async function Today() {
         )
     : { data: [], error: null };
   if (logRows.error) throw logRows.error;
-  // The weekly goal ring (new-user path M6): days with a finished session this calendar week, out of 3.
-  const weekLogs = await supabase
-    .from('session_logs')
-    .select('on_date')
-    .eq('athlete_id', viewer.userId)
-    .not('completed_at', 'is', null)
-    .gte('on_date', week[0]!.date)
-    .lte('on_date', week[6]!.date);
-  if (weekLogs.error) throw weekLogs.error;
-  const goal = weekProgress(
-    weekLogs.data.map((l) => l.on_date),
-    today,
-    week.filter((d) => d.sessions.length).length,
-  );
+  const goal = weekProgress(trainedDates, today, week.filter((d) => d.sessions.length).length, chosenDays);
+  const trainedSports = [...new Set(weekLogs.data.map((l) => l.category_id))].map((id) => categories.get(id) ?? id);
 
   // Sessions still to do come first; finished ones drop below. Sort is stable, so the plan's order holds otherwise.
   const isDone = (id: string) => !!logRows.data.find((l) => l.session_id === id)?.completed_at;
   const ordered = [...todays].sort((a, b) => Number(isDone(a.id)) - Number(isDone(b.id)));
 
+  const missedPreviews = missed.map((s) => preview(s, true));
+  const openToday = todays.some((s) => !isDone(s.id));
+  // After today's sessions are done, a missed one is not offered on top of them.
+  const back =
+    todays.length && !openToday
+      ? null
+      : comeback({
+          missed: missedPreviews.map((p) => ({ ...p, playable: !!p.href })),
+          openToday,
+          trainedLately: pastLogs.data.length > 0 || logRows.data.some((l) => l.completed_at),
+        });
+
   return (
     <>
+      <SendWaitingSets athlete={viewer.userId} />
       <div className="flex flex-col gap-4 rounded-panel bg-ink p-5 text-paper md:gap-6 md:p-8">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <Header today={today} line={`${greeting()}, ${viewer.name}`} />
           <WeekRing done={goal.done} goal={goal.goal} />
         </div>
-        <p className="m-0 text-[16px] font-medium text-faint">
+        <p className={`m-0 text-[16px] font-medium text-faint ${todays.length ? 'max-md:sr-only' : ''}`}>
           {todays.length
             ? `${todays.length} ${todays.length === 1 ? 'session' : 'sessions'} today`
             : 'Rest day'}
         </p>
+      </div>
 
+      {back ? (
+        <section aria-labelledby="comeback" className="flex flex-col items-start gap-3 rounded-panel border border-line-strong p-6">
+          <h2 id="comeback" className="m-0 text-[20px] font-semibold">
+            {back.pick ? 'Pick up where you left off' : "Start with today's session"}
+          </h2>
+          <p className="m-0 max-w-[60ch] text-[16px] text-ink-soft">
+            {missed.length === 1 ? 'One session was not finished' : `${missed.length} sessions were not finished`} in the last 7 days. You do not need to make up{' '}
+            {missed.length === 1 ? 'for it' : 'for them all'}.{' '}
+            {back.pick ? 'If you feel rested, do this one today, or skip it and carry on with your next session.' : 'Do what is planned for today and carry on from there.'}
+          </p>
+          {back.ease ? (
+            <p className="m-0 max-w-[60ch] text-[15px]">
+              After a quiet week, fewer rounds or lighter weights are fine. If you stopped because of pain or illness, ask a doctor or physio first.
+            </p>
+          ) : null}
+          {back.pick ? (
+            <>
+              <Link href={back.pick.href!} className={buttonClass({ variant: 'ink' })}>
+                Do it now: {back.pick.name}
+              </Link>
+              <p className="m-0 text-[14px] text-muted">{back.pick.line}. It is logged on the day it was planned.</p>
+            </>
+          ) : null}
+        </section>
+      ) : null}
+
+      {todays.length ? (
+        <ul aria-label="Today's sessions" className="m-0 grid list-none gap-4 p-0 md:grid-cols-2">
+          {ordered.map((s) => {
+            const p = byEnrollment.get(s.programId)!;
+            const at = programDay(p.start_date, p.weeks, today)!;
+            const items = itemRows.data
+              .filter((i) => i.session_id === s.id)
+              .sort((a, b) => a.position - b.position);
+            const name = s.title.trim() || `Week ${at.week}, day ${at.day}`;
+            return (
+              <li key={`${s.programId}-${s.id}`}>
+                <article aria-label={name} className="flex h-full flex-col gap-2 rounded-panel border border-line bg-paper p-5 md:gap-4 md:p-6 transition-[border-color] duration-200 hover:border-line-strong">
+                  <p className="m-0 text-[14px] text-muted">
+                    {categories.get(p.category_id)} · {p.title}, week {at.week} ·{' '}
+                    {p.coach_name || 'FitSphere plan'}
+                  </p>
+                  <h2 className="m-0 font-display text-[36px] font-normal uppercase leading-none">{name}</h2>
+                  <SessionAction
+                    id={s.id}
+                    name={name}
+                    date={today}
+                    canPlay={playable(items)}
+                    log={logRows.data.find((l) => l.session_id === s.id)}
+                  />
+                  <p className="m-0 text-[14px] text-muted">
+                    {items.length
+                      ? `${items.length} ${items.length === 1 ? 'drill' : 'drills'}`
+                      : 'No drills listed'}
+                  </p>
+                  {items.length ? (
+                    <details>
+                      <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-medium">
+                        See what is in it
+                      </summary>
+                      <ol className="m-0 flex list-none flex-col border-t border-line p-0">
+                        {items.map((it) => {
+                          const content = it.content_items;
+                          return (
+                            <li key={it.position} className="flex flex-col gap-0.5 border-b border-line py-2.5">
+                              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                                {content?.disciplines && (content.status === 'published' || content.athletes_only) ? (
+                                  <Link
+                                    href={content.athletes_only ? `/videos/${it.item_id}` : `/learn/${content.disciplines.category_id}/${content.slug}`}
+                                    className="text-[16px] font-medium underline-offset-4 hover:underline"
+                                  >
+                                    {content.title}
+                                  </Link>
+                                ) : (
+                                  <span className="text-[16px] font-medium">No longer in the library</span>
+                                )}
+                                <span className="text-[14px] text-muted">
+                                  {describePrescription(it.type as PrescriptionType, it.prescription as Numbers)}
+                                </span>
+                              </div>
+                              {it.cue ? <span className="text-[14px] text-ink-soft">{it.cue}</span> : null}
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    </details>
+                  ) : null}
+                </article>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <section aria-label="Rest day" className="flex flex-col gap-2 rounded-panel bg-mist p-6 md:p-8">
+          <p className="m-0 text-[18px] font-medium">No session today. Rest and recover.</p>
+          {next ? (
+            <p className="m-0 text-[15px] text-ink-soft">
+              Next: {shortDate.format(dateOf(next.date))} ·{' '}
+              {next.sessions
+                .map((s) => s.title.trim() || byEnrollment.get(s.programId)!.title)
+                .join(', ')}{' '}
+            </p>
+          ) : (
+            <p className="m-0 text-[15px] text-ink-soft">
+              No more sessions are planned in your programs for the next four weeks.
+            </p>
+          )}
+          <p className="m-0 mt-2 text-[15px] text-ink-soft">Want to move anyway? It is optional.</p>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/train" className={buttonClass({ variant: 'ink' })}>
+              Start a workout
+            </Link>
+            <Link href="/exercises" className={buttonClass({ variant: 'light' })}>
+              Browse exercises
+            </Link>
+          </div>
+        </section>
+      )}
+
+      {/* Below the session, so Start is on a phone's first screen. */}
+      <div className="rounded-panel bg-ink p-3 text-paper md:p-6">
         <ol aria-label="This week" className="m-0 grid list-none grid-cols-7 gap-1.5 p-0 md:gap-2">
           {week.map((d) => {
             const isToday = d.date === today;
@@ -370,91 +644,14 @@ async function Today() {
         </ol>
       </div>
 
-      {todays.length ? (
-        <ul aria-label="Today's sessions" className="m-0 grid list-none gap-4 p-0 md:grid-cols-2">
-          {ordered.map((s) => {
-            const p = byEnrollment.get(s.programId)!;
-            const at = programDay(p.start_date, p.weeks, today)!;
-            const items = itemRows.data
-              .filter((i) => i.session_id === s.id)
-              .sort((a, b) => a.position - b.position);
-            const name = s.title.trim() || `Week ${at.week}, day ${at.day}`;
-            return (
-              <li key={`${s.programId}-${s.id}`}>
-                <article aria-label={name} className="flex h-full flex-col gap-4 rounded-panel border border-line bg-paper p-6 transition-[border-color] duration-200 hover:border-line-strong">
-                  <p className="m-0 text-[14px] text-muted">
-                    {categories.get(p.category_id)} · {p.title}, week {at.week} ·{' '}
-                    {p.coach_name || 'FitSphere plan'}
-                  </p>
-                  <h2 className="m-0 font-display text-[36px] font-normal uppercase leading-none">{name}</h2>
-                  <p className="m-0 text-[14px] text-muted">
-                    {items.length
-                      ? `${items.length} ${items.length === 1 ? 'drill' : 'drills'}`
-                      : 'No drills listed'}
-                  </p>
-                  <ol className="m-0 flex list-none flex-col border-t border-line p-0">
-                    {items.map((it) => {
-                      const content = it.content_items;
-                      return (
-                        <li key={it.position} className="flex flex-col gap-0.5 border-b border-line py-2.5">
-                          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                            {content?.disciplines && (content.status === 'published' || content.athletes_only) ? (
-                              <Link
-                                href={content.athletes_only ? `/videos/${it.item_id}` : `/learn/${content.disciplines.category_id}/${content.slug}`}
-                                className="text-[16px] font-medium underline-offset-4 hover:underline"
-                              >
-                                {content.title}
-                              </Link>
-                            ) : (
-                              <span className="text-[16px] font-medium">No longer in the library</span>
-                            )}
-                            <span className="text-[14px] text-muted">
-                              {describePrescription(it.type as PrescriptionType, it.prescription as Numbers)}
-                            </span>
-                          </div>
-                          {it.cue ? <span className="text-[14px] text-ink-soft">{it.cue}</span> : null}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                  <SessionAction
-                    id={s.id}
-                    name={name}
-                    date={today}
-                    canPlay={playable(items)}
-                    log={logRows.data.find((l) => l.session_id === s.id)}
-                  />
-                </article>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <section aria-label="Rest day" className="flex flex-col gap-2 rounded-panel bg-mist p-6 md:p-8">
-          <p className="m-0 text-[18px] font-medium">No session today. Rest and recover.</p>
-          {next ? (
-            <p className="m-0 text-[15px] text-ink-soft">
-              Next: {shortDate.format(dateOf(next.date))} ·{' '}
-              {next.sessions
-                .map((s) => s.title.trim() || byEnrollment.get(s.programId)!.title)
-                .join(', ')}{' '}
-            </p>
-          ) : (
-            <p className="m-0 text-[15px] text-ink-soft">
-              No more sessions are planned in your programs for the next four weeks.
-            </p>
-          )}
-        </section>
-      )}
+      <Previews id="missed" title="Not finished in the last 7 days" sessions={missedPreviews} />
+      <Previews id="upcoming" title="Coming up" sessions={upcoming.map((s) => preview(s, false))} />
+      {workoutNow}
+      <NutritionToday />
 
       {feedbackCard}
-
-      <Link
-        href="/account/programs"
-        className="flex min-h-11 items-center gap-1.5 self-start text-[15px] font-medium"
-      >
-        <span className="draw">My programs</span> <span aria-hidden="true">→</span>
-      </Link>
+      {goal.done ? <StoryCard story={weekStory({ done: goal.done, goal: goal.goal, sports: trainedSports })} /> : null}
+      {more}
     </>
   );
 }
@@ -514,7 +711,7 @@ function WeekRing({ done, goal }: { done: number; goal: number }) {
   const filled = Math.min(done, goal) / goal;
   return (
     <p className="m-0 flex animate-enter items-center gap-3 text-[15px] font-medium [--d:120ms]">
-      <svg aria-hidden="true" width="56" height="56" viewBox="0 0 40 40" className="-rotate-90">
+      <svg aria-hidden="true" viewBox="0 0 40 40" className="size-10 -rotate-90 md:size-14">
         <circle cx="20" cy="20" r={r} fill="none" strokeWidth="5" className="stroke-ink-soft" />
         <circle
           cx="20"

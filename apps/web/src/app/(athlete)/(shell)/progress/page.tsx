@@ -5,10 +5,12 @@ import { ProgressView } from './progress-view';
 
 export const metadata: Metadata = { title: 'Progress · FitSphere' };
 
-// C-Progress: boxing and S&C. The tab adds ?view=training, so a chosen tab always stays put.
+// C-Progress: boxing and S&C. The tab adds ?view=training, so a chosen tab always stays put; ?sport= shows one of the two.
 async function Training({ searchParams }: { searchParams: PageProps<'/progress'>['searchParams'] }) {
   const viewer = await requireRole('athlete');
-  return <ProgressView sport="training" userId={viewer.userId} stay={(await searchParams).view === 'training'} />;
+  const { view, sport } = await searchParams;
+  const only = sport === 'boxing' || sport === 'sc' ? sport : undefined;
+  return <ProgressView sport="training" userId={viewer.userId} stay={view === 'training' || !!only} only={only} />;
 }
 
 export default function ProgressPage({ searchParams }: PageProps<'/progress'>) {

@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { records } from './progress';
+import { muscleTrend, records } from './progress';
+
+describe('muscleTrend', () => {
+  const chest = { muscle_id: 'chest', name: 'Chest' };
+  const back = { muscle_id: 'back', name: 'Back' };
+  it("puts last week beside this week, and keeps a muscle that was trained in only one of them", () => {
+    expect(muscleTrend([{ ...chest, sets: 6 }], [{ ...chest, sets: 4 }, { ...back, sets: 3 }])).toEqual([
+      { ...chest, sets: 6, before: 4 },
+      { ...back, sets: 0, before: 3 },
+    ]);
+    expect(muscleTrend([{ ...back, sets: 2 }], [])).toEqual([{ ...back, sets: 2, before: 0 }]);
+  });
+});
 
 const log = (on_date: string, item_id: string, sets: [number, number | null][]) => ({
   on_date,

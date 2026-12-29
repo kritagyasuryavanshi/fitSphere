@@ -31,6 +31,7 @@ async function People({ searchParams }: { searchParams: PageProps<'/admin/people
 
   return (
     <>
+      <Applications viewerId={viewer.userId} />
       <section aria-labelledby="invite" className="flex flex-col gap-3">
         <h2 id="invite" className="m-0 text-[22px] font-medium">
           Invite to the beta
@@ -55,7 +56,6 @@ async function People({ searchParams }: { searchParams: PageProps<'/admin/people
           </p>
         ) : null}
       </section>
-      <Applications viewerId={viewer.userId} />
       <h2 className="m-0 text-[22px] font-medium">Everyone</h2>
       <Form action="/admin/people" role="search" className="flex max-w-[420px] items-center gap-2 border border-line-strong px-3.5 focus-within:outline-2 focus-within:outline-ink">
         <Icon name="search" size={20} />

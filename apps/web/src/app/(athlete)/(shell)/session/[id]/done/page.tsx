@@ -8,6 +8,8 @@ import { isUuid } from '@/lib/programs';
 import { isIsoDate } from '@/lib/session-player';
 import { records, sportGroup } from '@/lib/progress';
 import { minutesBetween, summarise, type SummaryItem } from '@/lib/session-summary';
+import { StoryCard } from '@/components/story-card';
+import { sessionStory } from '@/lib/story-card';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/viewer';
 import { NoteForm } from './note-form';
@@ -42,7 +44,7 @@ async function Done({ params, searchParams }: PageProps<'/session/[id]/done'>) {
   const { data: log, error } = await supabase
     .from('session_logs')
     .select(
-      'id, program_id, title, category_id, started_at, completed_at, note, item_logs(position, type, rounds_done, rounds_planned, technique, effort, set_logs(set_no, reps, load_kg, rpe))',
+      'id, program_id, title, category_id, categories(name), started_at, completed_at, note, item_logs(position, type, rounds_done, rounds_planned, technique, effort, set_logs(set_no, reps, load_kg, rpe))',
     )
     .eq('athlete_id', viewer.userId)
     .eq('session_id', id)
@@ -371,6 +373,7 @@ async function Done({ params, searchParams }: PageProps<'/session/[id]/done'>) {
           </div>
         </aside>
       </div>
+      <StoryCard story={sessionStory({ sport: log.categories?.name ?? 'Training', minutes, rounds: s.roundsDone, sets: s.sets })} />
     </>
   );
 }

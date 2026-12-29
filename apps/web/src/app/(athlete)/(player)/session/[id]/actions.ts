@@ -4,13 +4,13 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { whole } from '@/lib/program-draft';
 import { isUuid } from '@/lib/programs';
+import type { Op, SetValues } from '@/lib/session-log';
 import { isIsoDate, isLoad } from '@/lib/session-player';
 import { supabaseServer } from '@/lib/supabase/server';
-import { requireRole } from '@/lib/viewer';
+import { getViewer, requireRole } from '@/lib/viewer';
 
 export type DrillLog = { session: string; date: string; position: number; rounds: number | null; technique: number; effort: number; note: string };
 export type ActionResult = { error: string } | { ok: true };
-
 
 /** Saves one drill. The database checks the session is scheduled for this athlete on this date. */
 export async function logDrill(input: DrillLog): Promise<ActionResult> {
@@ -48,40 +48,51 @@ export async function logDrill(input: DrillLog): Promise<ActionResult> {
   return { ok: true };
 }
 
-export type SetLog = { session: string; date: string; position: number; setNo: number; reps: number; loadKg: number | null; rpe: number };
+/** retry: nothing is wrong with the set, so it waits and is sent again. */
+export type SendResult = { ok: true } | { error: string; theirs?: SetValues | null } | { retry: 'signedOut' | 'account' | 'server' };
 
-/** Saves one set of an exercise. The database checks the session is scheduled for this athlete on this date. */
-export async function logSet(input: SetLog): Promise<ActionResult> {
-  await requireRole('athlete');
+/**
+ * Saves one set, or takes it back when `set` is null. The database checks the session is scheduled for this athlete on
+ * this date. Safe to send twice: a set replaces itself. `athlete` is who logged it, because a set can wait in a browser
+ * while another person signs in, and both can follow the same plan.
+ */
+export async function sendSet(athlete: string, op: Pick<Op, 'session' | 'date' | 'position' | 'setNo' | 'set' | 'seen'>): Promise<SendResult> {
+  // Sent in the background, so an expired sign-in must not pull the athlete out of the workout.
+  if (!(await getViewer())) return { retry: 'signedOut' };
+  const viewer = await requireRole('athlete');
+  if (viewer.userId !== athlete) return { retry: 'account' };
+  const { set } = op;
   if (
-    !isUuid(input.session) ||
-    !isIsoDate(input.date) ||
-    !whole(input.position, 1, 1000) ||
-    !whole(input.setNo, 1, 20) ||
-    !whole(input.reps, 0, 200) ||
-    !(input.loadKg === null || (typeof input.loadKg === 'number' && isLoad(input.loadKg))) ||
-    !whole(input.rpe, 1, 10)
+    !isUuid(op.session) ||
+    !isIsoDate(op.date) ||
+    !whole(op.position, 1, 1000) ||
+    !whole(op.setNo, 1, 20) ||
+    !Array.isArray(op.seen) ||
+    (set !== null &&
+      (!whole(set.reps, 0, 200) || !(set.loadKg === null || (typeof set.loadKg === 'number' && isLoad(set.loadKg))) || !(set.rpe === null || whole(set.rpe, 1, 10))))
   ) {
-    return { error: 'Enter reps from 0 to 200, a load up to 500 kg with at most two decimals, and how hard it was.' };
+    return { error: 'Enter reps from 0 to 200 and a load up to 500 kg with at most two decimals.' };
   }
-  const supabase = await supabaseServer();
-  const { error } = await supabase.rpc('log_set', {
-    session: input.session,
-    on_date: input.date,
-    item_position: input.position,
-    set_no: input.setNo,
-    reps: input.reps,
-    load_kg: input.loadKg as number,
-    rpe: input.rpe,
+  // Only the three numbers, in case an old browser copy holds more.
+  const values = (v: SetValues | null) => v && { reps: v.reps, loadKg: v.loadKg, rpe: v.rpe };
+  const { data, error } = await (await supabaseServer()).rpc('change_set', {
+    session: op.session,
+    on_date: op.date,
+    item_position: op.position,
+    set_no: op.setNo,
+    change: values(set),
+    seen: op.seen.map(values),
   });
   if (error) {
     if (error.message.includes('not_scheduled')) return { error: 'This session is no longer in your programs. Your earlier sets are saved.' };
-    if (error.message.includes('bad_log')) return { error: 'Those numbers do not fit this set. Check reps and load and try again.' };
-    console.error('log_set failed', error.code, error.message);
-    return { error: 'We could not save this set. Check your connection and try again.' };
+    if (error.message.includes('bad_log')) return { error: 'Those numbers do not fit this set. Check them and try again.' };
+    if (error.message.includes('already_finished')) return { error: 'This session is finished, so its sets can be corrected but not removed.' };
+    console.error('change_set failed', error.code, error.message);
+    return { retry: 'server' };
   }
+  if (data) return { error: 'This set was changed on another phone or tab.', theirs: (data as { theirs: SetValues | null }).theirs };
   revalidatePath('/today');
-  revalidatePath(`/session/${input.session}`);
+  revalidatePath(`/session/${op.session}`);
   return { ok: true };
 }
 

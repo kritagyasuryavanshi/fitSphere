@@ -8,15 +8,15 @@ test('a guest sees the public header; on a phone, the menu', async ({ page }, te
   const header = page.getByRole('navigation', { name: 'Main' });
   if (isPhone(testInfo.project.name)) {
     await expect(header.getByRole('link', { name: 'Join', exact: true })).toBeVisible();
-    // Visitors get their own tab bar: pages that work without an account, and Join.
+    // Visitors get their own tab bar: pages that work without an account. Join is in the header, once.
     const tabs = page.getByRole('navigation', { name: 'Browse' });
     await expect(tabs.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
-    for (const label of ['Learn', 'Exercises', 'Form check', 'Join']) await expect(tabs.getByRole('link', { name: label, exact: true })).toBeVisible();
+    for (const label of ['Learn', 'Exercises', 'Food', 'Form check']) await expect(tabs.getByRole('link', { name: label, exact: true })).toBeVisible();
     await expect(tabs).toHaveCSS('position', 'fixed');
     await header.getByRole('link', { name: 'Menu' }).click();
     await expect(page).toHaveURL('/menu');
     const menu = page.getByRole('navigation', { name: 'Menu' });
-    for (const label of ['Learn', 'Exercises', 'Nutrition', 'Form check', 'Coaches', 'For coaches', 'Privacy', 'Terms']) {
+    for (const label of ['Learn', 'Exercises', 'Food', 'Form check', 'Coaches', 'For coaches', 'Privacy', 'Terms']) {
       await expect(menu.getByRole('link', { name: label, exact: true })).toBeVisible();
     }
     await page.getByRole('link', { name: 'Close menu' }).click();
@@ -42,7 +42,13 @@ test('an athlete lands on Today with the athlete header, and bottom tabs on a ph
   const tabs = page.getByRole('navigation', { name: 'App' }).last();
   if (isPhone(testInfo.project.name)) {
     await expect(tabs.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
-    for (const label of ['Learn', 'Form check', 'Progress']) await expect(tabs.getByRole('link', { name: label })).toBeVisible();
+    for (const [label, href] of [['Explore', '/learn'], ['Train', '/train'], ['Food', '/nutrition'], ['Progress', '/progress']] as const) {
+      await expect(tabs.getByRole('link', { name: label })).toHaveAttribute('href', href);
+    }
+    // The tab bar has no room for these, so Today links them.
+    const more = page.getByRole('navigation', { name: 'More for you' });
+    await expect(more.getByRole('link', { name: 'Form check' })).toHaveAttribute('href', '/form-check');
+    await expect(more.getByRole('link', { name: 'Your coaching' })).toHaveAttribute('href', '/coaching');
     // Fixed, not sticky: iOS Safari lags a sticky bar behind its toolbar and drops taps (bug-phone-tab-bar).
     await expect(tabs).toHaveCSS('position', 'fixed');
     // The narrowest phones: five labels side by side (Ask AI is hidden), none running into the next.
@@ -53,6 +59,7 @@ test('an athlete lands on Today with the athlete header, and bottom tabs on a ph
   } else {
     const header = page.getByRole('navigation', { name: 'App' }).first();
     await expect(header.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
+    for (const label of ['Train', 'Form check', 'Coaching']) await expect(header.getByRole('link', { name: label, exact: true })).toBeVisible();
     // Role queries skip hidden elements, so only the header counts: the tab bar is hidden on desktop.
     await expect(page.getByRole('navigation', { name: 'App' })).toHaveCount(1);
   }
@@ -64,10 +71,10 @@ test('a signed-in athlete keeps the athlete links on public pages such as Learn'
   if (isPhone(testInfo.project.name)) {
     const tabs = page.getByRole('navigation', { name: 'App' }).last();
     await expect(tabs.getByRole('link', { name: 'Today' })).toBeVisible();
-    await expect(tabs.getByRole('link', { name: 'Learn' })).toHaveAttribute('aria-current', 'page');
+    await expect(tabs.getByRole('link', { name: 'Explore' })).toHaveAttribute('aria-current', 'page');
   } else {
     const header = page.getByRole('navigation', { name: 'Main' });
-    for (const label of ['Today', 'Nutrition', 'Progress']) await expect(header.getByRole('link', { name: label, exact: true })).toBeVisible();
+    for (const label of ['Today', 'Food', 'Progress']) await expect(header.getByRole('link', { name: label, exact: true })).toBeVisible();
     await expect(header.getByRole('link', { name: 'For coaches' })).toHaveCount(0);
   }
 });
