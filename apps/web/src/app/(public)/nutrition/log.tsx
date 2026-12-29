@@ -196,7 +196,7 @@ function Amounts({ row, name, onPick }: { row: Row; name: string; onPick: (grams
         </>
       ) : row.id === PANEER_ID ? (
         <>
-          <span className="text-[15px] font-medium">How much of the pack did you eat?</span>
+          <span className="text-[15px] font-medium leading-tight">How much of the pack did you eat?</span>
           {[200, 500].map((pack) => (
             <div key={pack} className="grid grid-cols-[3.25rem_repeat(3,minmax(0,1fr))] items-center gap-1.5">
               <span className="text-[14px] leading-tight">{pack} g pack</span>
@@ -214,22 +214,56 @@ function Amounts({ row, name, onPick }: { row: Row; name: string; onPick: (grams
   );
 }
 
-function ReviewRow({ row, excluded, tried, onEdit, onRemove }: { row: Row; excluded: boolean; tried: boolean; onEdit: (patch: Partial<Row>) => void; onRemove?: () => void }) {
+/** The links for one food. They sit in its row, or under Save meal when it is the only food and needs an amount. */
+function RowLinks({ row, onEdit, onRemove }: { row: Row; onEdit: (patch: Partial<Row>) => void; onRemove?: () => void }) {
+  const food = foodIn(row);
+  const reference = logFood(row.id);
+  const name = labelOf(row);
+  // Open from the start only when the person must choose a food. Later it stays as they left it.
+  const [choosing] = useState(!row.tikka && (!row.id || row.id === OWN));
+  return (
+    <>
+      <details open={choosing} className="open:basis-full">
+        <summary className="flex min-h-11 cursor-pointer items-center text-[14px] underline underline-offset-4">Change food</summary>
+        <Select
+          label={`Food for “${row.from}”`}
+          value={row.id}
+          onChange={(e) => {
+            const id = e.target.value;
+            const next = foods.find((f) => f.id === id);
+            // A weight the person gave stays. A portion or size belonged to the old food, so it goes.
+            const grams = row.typed ? row.grams : food && next ? String(next.grams) : '';
+            // Any other choice answers the dry or gravy question, so its buttons go and cannot replace that choice.
+            onEdit({ id, note: '', name: row.name || row.from, grams, pack: false, quick: row.quick || !grams, tikka: row.tikka && (id === '' || id === DRY_TIKKA) });
+          }}
+        >
+          <option value="">Choose a food</option>
+          <option value={OWN}>{row.pack ? 'My pack' : 'Not in the list'}: {cleanName(row.name) || row.from}</option>
+          <FoodOptions list={foods} more={row.id === UK_PANEER ? logFoods : newLogFoods} />
+        </Select>
+      </details>
+      {reference ? <Source food={reference} onPack={() => onEdit({ id: OWN, name: reference.name, note: '', pack: true, tikka: false })} /> : null}
+      {onRemove ? <button type="button" className="min-h-11 cursor-pointer text-[14px] underline underline-offset-4" aria-label={`Remove ${name} from this meal`} onClick={onRemove}>
+        Remove
+      </button> : null}
+    </>
+  );
+}
+
+function ReviewRow({ row, below, excluded, tried, onEdit, onRemove }: { row: Row; /** Its links are under Save meal, and its grams are beside its name. */ below: boolean; excluded: boolean; tried: boolean; onEdit: (patch: Partial<Row>) => void; onRemove?: () => void }) {
   const food = foodIn(row);
   const reference = logFood(row.id);
   const grams = gramsIn(row);
   const name = labelOf(row);
   const gravy = row.tikka && row.id === OWN;
   const undecided = row.tikka && !row.id;
-  // Open from the start only when the person must choose a food. Later it stays as they left it.
-  const [choosing] = useState(!row.tikka && (!row.id || row.id === OWN));
   const problem = problemIn(row);
   const badGrams = !validGrams(grams) && (tried || row.grams.trim() !== '');
-  // A size is easier than grams, so the sizes come first.
+  // A size is easier than grams, so the sizes come first. A lone food has its grams beside its name, to keep Save meal in reach.
   const asks = row.quick && !undecided && (!food || (row.count && sizesFor(row.id, row.count)));
   const gramsBox = (
     <label className="flex flex-none items-center gap-2 text-[15px] font-medium">
-      {asks ? 'Or enter the grams' : 'Grams'}
+      {asks && !below ? 'Or enter the grams' : 'Grams'}
       <input
         aria-label={`Grams of ${name}`}
         aria-invalid={badGrams || undefined}
@@ -245,7 +279,7 @@ function ReviewRow({ row, excluded, tried, onEdit, onRemove }: { row: Row; exclu
     <li className="flex flex-col gap-1.5 border-b border-line py-4 first:pt-0 last:border-0 last:pb-0">
       <div className="flex items-center gap-3">
         <h3 className="m-0 min-w-0 flex-1 break-words text-[17px] font-semibold leading-tight">{name}</h3>
-        {asks ? null : gramsBox}
+        {asks && !below ? null : gramsBox}
       </div>
       {row.tikka ? (
         <div role="group" aria-label="Dry or gravy?" className="flex flex-wrap items-center gap-1.5">
@@ -260,7 +294,7 @@ function ReviewRow({ row, excluded, tried, onEdit, onRemove }: { row: Row; exclu
       {asks ? (
         <>
           <Amounts row={row} name={name} onPick={(grams) => onEdit({ grams: String(grams), typed: false, note: '' })} />
-          {gramsBox}
+          {below ? null : gramsBox}
         </>
       ) : null}
       {row.note ? <p className={text}>{row.note}</p> : null}
@@ -280,36 +314,14 @@ function ReviewRow({ row, excluded, tried, onEdit, onRemove }: { row: Row; exclu
       ) : null}
       {excluded && (food || reference) ? <p className={warning}>{name} has, or may have, something you leave out.</p> : null}
       {tried && problem ? <p className={warning}>{problem}</p> : null}
-      <div className="flex flex-wrap items-center gap-x-4">
+      <div className="flex flex-wrap items-center gap-x-4 empty:hidden">
         {food ? <p className={hint}>{validGrams(grams) ? `About ${measureText({ food, grams })}` : `One portion is ${measureText(portion(food))}, about ${food.grams} g.`}</p> : null}
         {food && !validGrams(grams) ? (
           <Button size="small" variant="light" aria-label={`Use one portion of ${name}`} onClick={() => onEdit({ grams: String(food.grams), typed: false, note: '' })}>
             Use one portion
           </Button>
         ) : null}
-        <details open={choosing} className="open:basis-full">
-          <summary className="flex min-h-11 cursor-pointer items-center text-[14px] underline underline-offset-4">Change food</summary>
-          <Select
-            label={`Food for “${row.from}”`}
-            value={row.id}
-            onChange={(e) => {
-              const id = e.target.value;
-              const next = foods.find((f) => f.id === id);
-              // A weight the person gave stays. A portion or size belonged to the old food, so it goes.
-              const grams = row.typed ? row.grams : food && next ? String(next.grams) : '';
-              // Any other choice answers the dry or gravy question, so its buttons go and cannot replace that choice.
-              onEdit({ id, note: '', name: row.name || row.from, grams, pack: false, quick: row.quick || !grams, tikka: row.tikka && (id === '' || id === DRY_TIKKA) });
-            }}
-          >
-            <option value="">Choose a food</option>
-            <option value={OWN}>{row.pack ? 'My pack' : 'Not in the list'}: {cleanName(row.name) || row.from}</option>
-            <FoodOptions list={foods} more={row.id === UK_PANEER ? logFoods : newLogFoods} />
-          </Select>
-        </details>
-        {reference ? <Source food={reference} onPack={() => onEdit({ id: OWN, name: reference.name, note: '', pack: true, tikka: false })} /> : null}
-        {onRemove ? <button type="button" className="min-h-11 cursor-pointer text-[14px] underline underline-offset-4" aria-label={`Remove ${name} from this meal`} onClick={onRemove}>
-          Remove
-        </button> : null}
+        {below ? null : <RowLinks row={row} onEdit={onEdit} onRemove={onRemove} />}
       </div>
     </li>
   );
@@ -338,6 +350,13 @@ function Review({ draft, today, exclude, keep, onChange, onAdd, onBack, onSave }
   const [tried, setTried] = useState(false);
   const [checked, setChecked] = useState('');
   const { rows } = draft;
+  // One known food that still needs an amount. Fixed when the review opens, so its links do not move while they are used.
+  const [lone] = useState(() => {
+    const [first] = draft.rows;
+    return draft.rows.length === 1 && first.quick && (first.tikka || (first.id !== '' && first.id !== OWN)) ? first.key : null;
+  });
+  const below = rows.length === 1 && rows[0].key === lone ? rows[0] : null;
+  const edit = (row: Row, patch: Partial<Row>) => onChange({ ...draft, rows: rows.map((r) => (r.key === row.key ? { ...r, ...patch } : r)) });
   const ready = rows.length > 0 && rows.every((row) => !problemIn(row));
   // With foods to leave out, a match or a food we know nothing about needs a clear yes. A changed list needs a new one.
   const risky = exclude.length ? rows.filter((row) => mayHave(row, exclude)) : [];
@@ -363,9 +382,10 @@ function Review({ draft, today, exclude, keep, onChange, onAdd, onBack, onSave }
             <ReviewRow
               key={row.key}
               row={row}
+              below={row === below}
               tried={tried}
               excluded={risky.includes(row)}
-              onEdit={(patch) => onChange({ ...draft, rows: rows.map((r) => (r.key === row.key ? { ...r, ...patch } : r)) })}
+              onEdit={(patch) => edit(row, patch)}
               // With one food, Back does the same.
               onRemove={rows.length > 1 ? () => onChange({ ...draft, rows: rows.filter((r) => r.key !== row.key) }) : undefined}
             />
@@ -379,7 +399,7 @@ function Review({ draft, today, exclude, keep, onChange, onAdd, onBack, onSave }
           </p>
         ) : items.length ? (
           <div>
-            <p className="m-0 text-[16px] font-semibold">{countText([{ items }])}</p>
+            <p className="m-0 text-[16px] font-semibold leading-tight">{countText([{ items }])}</p>
             {/* When nothing is known, the line above already says so. */}
             {(['protein', 'kcal'] as const).some((key) => knownTotal([{ items }], key).amount !== null) ? <MissingNote meals={[{ items }]} /> : null}
           </div>
@@ -402,6 +422,11 @@ function Review({ draft, today, exclude, keep, onChange, onAdd, onBack, onSave }
             Back
           </Button>
         </div>
+        {below ? (
+          <div role="group" aria-label={`More about ${labelOf(below)}`} className="flex flex-wrap items-center gap-x-4">
+            <RowLinks row={below} onEdit={(patch) => edit(below, patch)} />
+          </div>
+        ) : null}
         {keep}
         <p className={hint}>Amounts are estimates. Extra oil, ghee or salt is not counted.</p>
         <FoodPicker label="Add another food" action="Add" grey list={foods} onPick={(f) => onAdd({ from: f.name, id: f.id, grams: String(f.grams) })} more={newLogFoods} onPickMore={(f) => onAdd({ from: f.name, id: f.id })} />
