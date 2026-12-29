@@ -177,7 +177,7 @@ function Amounts({ row, name, onPick }: { row: Row; name: string; onPick: (grams
   const counted = row.count && sizesFor(row.id, row.count);
   const many = row.count?.n ?? 1;
   const pick = (grams: number, label: string, big: string, about = '', below = `${grams} g`) => (
-    <Button key={label} size="small" variant={row.grams === String(grams) ? 'ink' : 'light'} className="min-h-12 flex-col gap-0! px-1! leading-tight" aria-label={label} aria-pressed={row.grams === String(grams)} onClick={() => onPick(grams)}>
+    <Button key={label} size="small" variant={row.grams === String(grams) ? 'ink' : 'light'} className="min-h-[48px]! flex-col gap-0! px-[2px]! leading-tight" aria-label={label} aria-pressed={row.grams === String(grams)} onClick={() => onPick(grams)}>
       <span>{big}</span>
       <span className="text-[13px] font-normal">
         {about}
@@ -198,7 +198,7 @@ function Amounts({ row, name, onPick }: { row: Row; name: string; onPick: (grams
         <>
           <span className="text-[15px] font-medium leading-tight">How much of the pack did you eat?</span>
           {[200, 500].map((pack) => (
-            <div key={pack} className="grid grid-cols-[3.25rem_repeat(3,minmax(0,1fr))] items-center gap-1.5">
+            <div key={pack} className="grid grid-cols-[52px_repeat(3,minmax(44px,1fr))] items-center gap-[6px]">
               <span className="text-[14px] leading-tight">{pack} g pack</span>
               {packParts.filter((p) => p.pack === pack).map((p) => pick(p.grams, `${p.name} of a ${pack} g pack, ${p.grams} g`, p.part))}
             </div>
@@ -262,7 +262,7 @@ function ReviewRow({ row, below, excluded, tried, onEdit, onRemove }: { row: Row
   // A size is easier than grams, so the sizes come first. A lone food has its grams beside its name, to keep Save meal in reach.
   const asks = row.quick && !undecided && (!food || (row.count && sizesFor(row.id, row.count)));
   const gramsBox = (
-    <label className="flex flex-none items-center gap-2 text-[15px] font-medium">
+    <label className="flex max-w-full flex-none items-center gap-[8px] text-[15px] font-medium">
       {asks && !below ? 'Or enter the grams' : 'Grams'}
       <input
         aria-label={`Grams of ${name}`}
@@ -271,14 +271,14 @@ function ReviewRow({ row, below, excluded, tried, onEdit, onRemove }: { row: Row
         autoComplete="off"
         value={row.grams}
         onChange={(e) => onEdit({ grams: e.target.value, typed: e.target.value.trim() !== '', note: '' })}
-        className={`box-border min-h-12 w-20 rounded-xl bg-paper px-3 text-right text-[16px] font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${badGrams ? 'border-2 border-danger' : 'border border-line-strong'}`}
+        className={`box-border min-h-[48px] w-[80px] rounded-xl bg-paper px-[12px] text-right text-[16px] font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${badGrams ? 'border-2 border-danger' : 'border border-line-strong'}`}
       />
     </label>
   );
   return (
     <li className="flex flex-col gap-1.5 border-b border-line py-4 first:pt-0 last:border-0 last:pb-0">
-      <div className="flex items-center gap-3">
-        <h3 className="m-0 min-w-0 flex-1 break-words text-[17px] font-semibold leading-tight">{name}</h3>
+      <div className="flex flex-wrap items-center gap-x-[12px] gap-y-[6px]">
+        <h3 className="m-0 min-w-0 grow basis-[min(100%,5.5rem)] break-words text-[17px] font-semibold leading-tight">{name}</h3>
         {asks && !below ? null : gramsBox}
       </div>
       {row.tikka ? (
